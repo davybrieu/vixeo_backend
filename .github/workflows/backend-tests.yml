@@ -29,6 +29,11 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
+      # An empty .env: without it, phpdotenv's attempt to read the file is reported as a warning by
+      # every test (phpunit.xml gives the tests their settings).
+      - name: Create an empty .env
+        run: touch .env
+
       - name: Run email OTP tests
         run: php artisan test tests/Feature/Api/V1/EmailOtpTest.php --compact
 

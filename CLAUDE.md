@@ -478,7 +478,10 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   elle doit rester verte), « Messaging tests » (`messaging-tests.yml`, les tests de la messagerie
   quand ses fichiers changent) et « Update Composer lock » (`update-composer-lock.yml` : met à jour
   `composer.lock` pour Reverb et Resend quand `composer.json` change et pousse sur `main`, ce qui
-  redéploie). Lancer Pint (`pint --test` propre) et Pest avant chaque push.
+  redéploie). Lancer Pint (`pint --test` propre) et Pest avant chaque push. Les workflows de tests
+  créent un `.env` vide (sinon chaque test signale l'absence du fichier). Dépendances mises à jour
+  le 30/11/2026 (demande du développeur) : toutes à leur dernière version, `actions/checkout@v7` ;
+  Packagist n'est pas joignable depuis le conteneur : une mise à jour se fait par la CI.
 
 - Pour l'instant, le travail se fait **directement sur `main`** (demande du développeur).
 - `main` est déployée automatiquement par Laravel Forge (Push to deploy, domaine API uniquement) : voir [`docs/deploiement.md`](docs/deploiement.md).
