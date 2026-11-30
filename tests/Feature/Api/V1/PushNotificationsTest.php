@@ -271,7 +271,7 @@ describe('the app’s registration', function () {
             ->and($sent[0]['token'])->toBe('fcm-mine')
             ->and($sent[0]['notification']['title'])->toBe('Notification de test')
             ->and($sent[0]['android']['notification']['channel_id'])->toBe('general')
-            ->and($sent[0]['data']['path'])->toBe('/profil/notifications');
+            ->and($sent[0]['data']['path'])->toBe('/profile/notifications');
     });
 
     it('forgets an app FCM no longer knows', function () {
@@ -371,7 +371,7 @@ describe('the real-time channel of Windows', function () {
                 && $event->broadcastWith() === [
                     'title' => 'Notification de test',
                     'body' => 'Les notifications de Vixeo fonctionnent sur cet appareil.',
-                    'path' => '/profil/notifications',
+                    'path' => '/profile/notifications',
                     'channel' => 'general',
                     'tag' => 'test',
                     'image' => null,
@@ -407,7 +407,7 @@ describe('the real-time channel of Windows', function () {
         expect(EpisodeNotification::count())->toBe(2);
         Event::assertDispatched(PushNotified::class, fn (PushNotified $event) => $event->devices === [$windows->id]
             && $event->message->channel === 'episodes'
-            && $event->message->path === '/titre/tv/100088');
+            && $event->message->path === '/title/tv/100088');
     });
 
     it('sends the social activity to the apps of both kinds', function () {
@@ -417,7 +417,7 @@ describe('the real-time channel of Windows', function () {
         $windows = pushDevice($profile, 'unused', ['token' => null, 'token_hash' => null, 'target' => 'realtime', 'platform' => 'windows']);
         listeningApps([$windows->id]);
 
-        $report = app(PushDevices::class)->send(PushDevice::all(), new PushMessage('Nouvel abonné', 'Léa vous suit.', '/membre/lea', PushMessage::SOCIAL));
+        $report = app(PushDevices::class)->send(PushDevice::all(), new PushMessage('Nouvel abonné', 'Léa vous suit.', '/member/lea', PushMessage::SOCIAL));
 
         expect($report)->toBe(['sent' => 2, 'failed' => 0, 'removed' => 0])
             ->and(collect($sent)->pluck('fid')->all())->toBe(['fid-phone']);
@@ -449,7 +449,7 @@ describe('new episodes (vixeo:push-episodes)', function () {
 
         expect($sent)->toHaveCount(4);
         $lupin = collect($sent)->firstWhere('notification.title', 'Lupin');
-        expect($lupin['data']['path'])->toBe('/titre/tv/100088')
+        expect($lupin['data']['path'])->toBe('/title/tv/100088')
             ->and($lupin['android']['notification']['channel_id'])->toBe('episodes')
             ->and($lupin['android']['notification']['tag'])->toBe('tv-100088')
             ->and($lupin['notification']['image'])->toContain('/w780/');
@@ -550,14 +550,14 @@ describe('a message by hand (vixeo:push)', function () {
         pushDevice($b, 'fcm-b');
         pushDevice($b, 'fcm-gone');
 
-        $this->artisan('vixeo:push', ['message' => 'Nouvelle version disponible', '--all' => true, '--path' => '/accueil'])
+        $this->artisan('vixeo:push', ['message' => 'Nouvelle version disponible', '--all' => true, '--path' => '/home'])
             ->expectsConfirmation('Envoyer à 3 appareil(s) (tous les comptes) ?', 'yes')
             ->expectsOutputToContain('2 envoi(s) réussi(s), 0 échec(s), 1 appareil(s) oublié(s)')
             ->assertSuccessful();
 
         expect(collect($sent)->pluck('token')->sort()->values()->all())->toBe(['fcm-a', 'fcm-b'])
             ->and($sent[0]['notification'])->toBe(['title' => 'Vixeo', 'body' => 'Nouvelle version disponible'])
-            ->and($sent[0]['data']['path'])->toBe('/accueil')
+            ->and($sent[0]['data']['path'])->toBe('/home')
             ->and(PushDevice::count())->toBe(2);
     });
 

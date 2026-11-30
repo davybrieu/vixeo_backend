@@ -237,7 +237,7 @@ describe('push', function () {
         expect($sent)->toHaveCount(1)
             ->and($sent[0]['token'])->toBe('on')
             ->and($sent[0]['notification'])->toBe(['title' => 'Nouvel abonné', 'body' => 'Max (@max) vous suit.'])
-            ->and($sent[0]['data'])->toBe(['path' => '/membre/max'])
+            ->and($sent[0]['data'])->toBe(['path' => '/member/max'])
             ->and($sent[0]['android']['notification']['channel_id'])->toBe('social');
     });
 

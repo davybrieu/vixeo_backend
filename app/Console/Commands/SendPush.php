@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  * the apps of some accounts:
  *
  *     php artisan vixeo:push "Nouvelle version disponible" --all
- *     php artisan vixeo:push "Bonjour" --user=davy@exemple.fr --title="Vixeo" --path=/titre/tv/1399
+ *     php artisan vixeo:push "Bonjour" --user=davy@exemple.fr --title="Vixeo" --path=/title/tv/1399
  */
 class SendPush extends Command
 {
@@ -22,7 +22,7 @@ class SendPush extends Command
         {--title=Vixeo : titre de la notification}
         {--all : tous les appareils inscrits}
         {--user=* : ID ou adresse e-mail d\'un compte (plusieurs possibles)}
-        {--path= : page de l\'appli ouverte par un appui, ex. /titre/tv/1399}
+        {--path= : page de l\'appli ouverte par un appui, ex. /title/tv/1399}
         {--force : sans demander de confirmation}';
 
     protected $description = 'Send a push notification to every app, or to the apps of some accounts';
@@ -46,7 +46,7 @@ class SendPush extends Command
 
         $path = $this->option('path');
         if ($path !== null && ! str_starts_with((string) $path, '/')) {
-            $this->error('--path est une page de l\'appli qui commence par « / », ex. /titre/tv/1399.');
+            $this->error('--path est une page de l\'appli qui commence par « / », ex. /title/tv/1399.');
 
             return self::INVALID;
         }

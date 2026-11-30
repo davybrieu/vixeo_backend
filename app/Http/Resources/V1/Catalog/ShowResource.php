@@ -99,7 +99,7 @@ class ShowResource extends JsonResource
             /** « Vous pourriez aussi aimer » in all (its « Voir tout »). */
             'recommended_count' => (int) ($r['recommended_total'] ?? count(F::array($r, 'recommended'))),
             /** The title's page on the site, sent by « Partager » (opened by the Android app). */
-            'share_url' => config('vixeo.app_url').'/titre/'.MediaType::Tv->value.'/'.(int) $r['id'],
+            'share_url' => config('vixeo.app_url').'/title/'.MediaType::Tv->value.'/'.(int) $r['id'],
         ];
     }
 }

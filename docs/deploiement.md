@@ -120,7 +120,7 @@ l'hébergement du frontend Web.
 - Les migrations, modèles, contrôleurs API, services métier, commandes Artisan, scheduler,
   queues, notifications push, Reverb et proxy TV restent dans ce dépôt.
 - Les liens publics de profils renvoyés par l'API utilisent `VIXEO_APP_URL` et la route Flutter
-  `/membre/{username}`.
+  `/member/{username}`.
 - Les fichiers `/.well-known/assetlinks.json` et le routage des profils publics doivent être
   servis par le frontend sur `vixeo.app`.
 - Les releases Android et Windows continuent d'être publiées par GitHub Actions dans

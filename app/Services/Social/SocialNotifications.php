@@ -121,14 +121,14 @@ class SocialNotifications
         $actor = $notification->actor;
         $who = sprintf('%s (@%s)', $actor->name, $actor->username);
         [$title, $body, $path] = match ($notification->type) {
-            SocialNotification::FOLLOW => ['Nouvel abonné', "{$who} vous suit.", "/membre/{$actor->username}"],
+            SocialNotification::FOLLOW => ['Nouvel abonné', "{$who} vous suit.", "/member/{$actor->username}"],
             SocialNotification::FOLLOW_REQUEST => ['Demande d’abonnement', "{$who} demande à vous suivre.", '/notifications'],
-            SocialNotification::FOLLOW_ACCEPTED => ['Demande acceptée', "{$who} a accepté votre demande d’abonnement.", "/membre/{$actor->username}"],
+            SocialNotification::FOLLOW_ACCEPTED => ['Demande acceptée', "{$who} a accepté votre demande d’abonnement.", "/member/{$actor->username}"],
             SocialNotification::REVIEW_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre avis sur %s : « %s »', $who, $notification->rating?->title ?? 'un titre', self::excerpt($notification->comment?->body)), '/notifications'],
             SocialNotification::LIST_LIKE => ['J’aime', sprintf('%s aime votre liste « %s ».', $who, $notification->list?->title ?? ''), '/notifications'],
             SocialNotification::LIST_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre liste « %s » : « %s »', $who, $notification->list?->title ?? '', self::excerpt($notification->comment?->body)), '/notifications'],
-            SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::excerpt($notification->titleComment?->body)), '/commentaires/'.(int) $notification->title_comment_id],
-            SocialNotification::TITLE_COMMENT_LIKE => ['J’aime', sprintf('%s aime votre commentaire sur %s.', $who, $notification->titleComment?->title ?? 'un titre'), '/commentaires/'.(int) $notification->title_comment_id],
+            SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::excerpt($notification->titleComment?->body)), '/comments/'.(int) $notification->title_comment_id],
+            SocialNotification::TITLE_COMMENT_LIKE => ['J’aime', sprintf('%s aime votre commentaire sur %s.', $who, $notification->titleComment?->title ?? 'un titre'), '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::MODERATION => ['Modération', (string) ($notification->data['text'] ?? ''), '/notifications'],
             default => ['J’aime', sprintf('%s aime votre avis sur %s.', $who, $notification->rating?->title ?? 'un titre'), '/notifications'],
         };

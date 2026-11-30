@@ -91,7 +91,7 @@ Pour chaque profil qui a au moins un appareil avec `new_episodes` :
    dernier), rien n'est envoyé : la notification attend le matin ;
 5. **une notification par série** : titre = la série, texte « S2 · É3 « Le Pont » est
    disponible. » ou « 8 nouveaux épisodes de la saison 2 sont disponibles. », image de fond de la
-   série, un appui ouvre sa fiche (`data.path` = `/titre/tv/{id}`) ; canal Android `episodes`,
+   série, un appui ouvre sa fiche (`data.path` = `/title/tv/{id}`) ; canal Android `episodes`,
    `tag` `tv-{id}` (une nouvelle notification de la même série remplace l'ancienne).
 
 Un épisode n'est marqué annoncé que si l'envoi a réussi sur au moins un appareil : FCM en panne,
@@ -120,7 +120,7 @@ php artisan vixeo:push-episodes --dry-run          # affiche sans envoyer ni mar
 
 # Un message écrit à la main (canal Android « general »)
 php artisan vixeo:push "Nouvelle version disponible" --all
-php artisan vixeo:push "Bonjour !" --user=davy@exemple.fr --user=12 --title="Vixeo" --path=/titre/tv/1399
+php artisan vixeo:push "Bonjour !" --user=davy@exemple.fr --user=12 --title="Vixeo" --path=/title/tv/1399
 ```
 
 `vixeo:push` envoie à **tous les appareils inscrits** (`--all`) ou à ceux des comptes donnés

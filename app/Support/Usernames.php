@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Usernames of the profiles (« pseudo »). A public profile is opened in the Flutter app at /membre/{username}; usernames must not collide
+ * Usernames of the profiles (« pseudo »). A public profile is opened in the Flutter app at /member/{username}; usernames must not collide
  * with application routes ([RESERVED]).
  */
 final class Usernames
@@ -19,11 +19,15 @@ final class Usernames
         'apk', 'confidentialite', 'sitemap', 'robots', 'installer', 'faq', 'telecharger',
         'telechargement', 'download', 'android', 'windows', 'ios', 'api', 'docs', 'build',
         'storage', 'assets', 'static', 'favicon', 'legal', 'privacy', 'terms', 'cgu', 'mentions',
-        // App.
+        // App: its pages with a one-word address, in English since 30/11/2026 (developer's request).
+        'splash', 'profiles', 'profile', 'releases', 'reviews', 'comments', 'feed', 'lists', 'list',
+        'member', 'members', 'person', 'people', 'title', 'titles', 'channel', 'channels', 'browse',
+        'play', 'welcome', 'movies', 'shows', 'watchlist', 'notifications', 'messages', 'description',
+        // App: its former French addresses.
         'demarrage', 'connexion', 'inscription', 'accueil', 'films', 'series', 'liste', 'recherche',
         'personne', 'personnes', 'titre', 'titres', 'chaine', 'chaines', 'lecture', 'membre',
-        'membres', 'profil', 'profils', 'avis', 'parametres', 'compte', 'notifications', 'plugins',
-        'messages', 'description', 'fil', 'listes', 'bienvenue', 'journal', 'bilan',
+        'membres', 'profil', 'profils', 'avis', 'parametres', 'compte', 'plugins', 'fil', 'listes',
+        'bienvenue', 'journal', 'bilan',
         // Kept.
         'vixeo', 'www', 'app', 'apps', 'admin', 'administrateur', 'moderation', 'support', 'aide',
         'help', 'contact', 'about', 'login', 'logout', 'register', 'settings', 'search', 'home',

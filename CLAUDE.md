@@ -83,8 +83,14 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **API uniquement** : toutes les routes applicatives renvoient du JSON, y compris les 404 et
   erreurs inattendues. Aucun site de présentation, route Inertia, rendu Blade de site, SSR ou
   build frontend dans ce dépôt.
+- **Adresses de l'appli en anglais** (demande du développeur, 30/11/2026) : toute adresse de
+  l'appli que l'API donne (liens `share_url`, chemins `data.path` des notifications, exemples de
+  `vixeo:push --path=`) est en anglais, comme les routes de l'appli : `/member/{username}`,
+  `/title/{type}/{id}`, `/comments/{id}`, `/profile/notifications`, `/home`. Les routes de
+  l'API (`routes/api.php`) et leurs noms sont en anglais aussi. Toute page de l'appli d'un seul mot
+  est réservée dans `App\Support\Usernames::RESERVED`.
 - **Liens publics de profils** : l'API renvoie `share_url` sous
-  `VIXEO_APP_URL/membre/{username}`. Le frontend Flutter Web gère cette route et sert
+  `VIXEO_APP_URL/member/{username}`. Le frontend Flutter Web gère cette route et sert
   `/.well-known/assetlinks.json` pour Android App Links.
 - **Jamais d'ancienne adresse** : quand une route API change d'adresse, l'ancienne est supprimée
   (ni redirection ni alias ; elle répond 404).
@@ -333,7 +339,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
   `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi
-  `share_url` (`VIXEO_APP_URL/titre/{type}/{id}`, « Partager » de l'appli).
+  `share_url` (`VIXEO_APP_URL/title/{type}/{id}`, « Partager » de l'appli).
 - **Requêtes** : hors production, `Model::preventLazyLoading()` (`AppServiceProvider`) fait
   échouer une relation lue dans une boucle sans `with()` (N+1) : les tests l'attrapent.
 - **Messagerie** (doc : `docs/messagerie.md`, le développeur, 22/11/2026, comme Instagram) :

@@ -19,7 +19,7 @@ final readonly class PushMessage
     public function __construct(
         public string $title,
         public string $body,
-        /** Page of the app, e.g. /titre/tv/1399 (null: the app opens normally). */
+        /** Page of the app, e.g. /title/tv/1399 (null: the app opens normally). */
         public ?string $path = null,
         public string $channel = self::GENERAL,
         /** A notification with the same tag replaces the previous one on the device. */

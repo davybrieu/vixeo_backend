@@ -134,7 +134,7 @@ it('returns a movie page', function () {
         ->and($movie['cast_count'])->toBe(count(Tmdb::movieDetails()['credits']['cast']))
         ->and($movie['crew_count'])->toBeGreaterThan(0)
         ->and($movie['recommended_count'])->toBeGreaterThanOrEqual(count($movie['recommended']))
-        ->and($movie['share_url'])->toBe(config('vixeo.app_url').'/titre/movie/550');
+        ->and($movie['share_url'])->toBe(config('vixeo.app_url').'/title/movie/550');
 
     Http::assertSent(fn (Request $request) => str_contains($request['append_to_response'], 'release_dates'));
 });
@@ -166,7 +166,7 @@ it('returns a TV show page', function () {
         // « Terminée · 2011 – 2019 » in the apps.
         ->and($show['last_air_date'])->not->toBeNull()
         ->and($show['cast_count'])->toBe(count(Tmdb::showDetails()['aggregate_credits']['cast']))
-        ->and($show['share_url'])->toBe(config('vixeo.app_url').'/titre/tv/1399');
+        ->and($show['share_url'])->toBe(config('vixeo.app_url').'/title/tv/1399');
 });
 
 it('returns a season with its episodes', function () {

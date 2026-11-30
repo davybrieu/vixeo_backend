@@ -448,7 +448,7 @@ class SocialProfileController extends Controller
         return [
             ...$this->identity($profile),
             /** The page of the profile on the site, shared from the app (« Partager »). */
-            'share_url' => config('vixeo.app_url').'/membre/'.rawurlencode((string) $profile->username),
+            'share_url' => config('vixeo.app_url').'/member/'.rawurlencode((string) $profile->username),
             /** Cover id (GET /covers): the banner of its page. */
             'cover' => $profile->cover,
             /** Its own cover, shown instead of `cover`; null = `cover`. */

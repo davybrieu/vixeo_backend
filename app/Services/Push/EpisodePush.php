@@ -193,7 +193,7 @@ class EpisodePush
         return new PushMessage(
             title: (string) (TmdbFormat::string($show, 'name') ?? __('New episode')),
             body: $body,
-            path: "/titre/tv/{$showId}",
+            path: "/title/tv/{$showId}",
             channel: PushMessage::EPISODES,
             tag: "tv-{$showId}",
             image: TmdbFormat::image(TmdbFormat::string($show, 'backdrop_path'), 'w780'),

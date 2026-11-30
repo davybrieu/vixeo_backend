@@ -100,7 +100,7 @@ class PushDeviceController extends Controller
         $report = $this->devices->send(collect([$device]), new PushMessage(
             title: __('Test notification'),
             body: __('Vixeo notifications work on this device.'),
-            path: '/profil/notifications',
+            path: '/profile/notifications',
             tag: 'test',
         ));
         abort_if($report['removed'] > 0, 409, __('This device is not registered for notifications.'));

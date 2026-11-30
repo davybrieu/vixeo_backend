@@ -2,7 +2,7 @@
 
 Demande du développeur, 21/11/2026, sur le modèle de Twitter. Le reste des pages de profil (pseudo,
 biographie, abonnés, listes publiques, « Partager ») est décrit dans `CLAUDE.md` (« Recherche de
-membres »). Les liens publics ouvrent le frontend Flutter à `VIXEO_APP_URL/membre/{username}`.
+membres »). Les liens publics ouvrent le frontend Flutter à `VIXEO_APP_URL/member/{username}`.
 
 ## Réseaux sociaux du profil
 
@@ -22,7 +22,7 @@ n'est chargé depuis ces réseaux : aucun service tiers).
 (demande du développeur), montrée à la place de l'avatar partout où le profil apparaît :
 `photo_url` du profil (`GET /profiles`), des cartes du réseau social (`SocialCards::identity` :
 recherche, abonnés, fil, avis, commentaires, page d'un membre), de la messagerie, de l'auteur d'une
-notification et de la page de profil Flutter (`VIXEO_APP_URL/membre/{username}`). `null` : l'avatar.
+notification et de la page de profil Flutter (`VIXEO_APP_URL/member/{username}`). `null` : l'avatar.
 
 - `POST /profiles/{id}/photo` (multipart, champ `photo` : JPEG, PNG ou WebP, 128 à 4 096 pixels de
   côté, 8 Mo au plus ; 30 par heure) : l'appli envoie le carré qu'on a cadré ; l'API en garde le
@@ -133,7 +133,7 @@ tout une fois suspendu ou masqué par la modération (`App\Services\Social\Audie
 ### Fil d'actualité : « Pour toi » et « Abonnements »
 
 « Fil d'actualité » dans les applis (renommé le 23/11/2026, demande du développeur ; l'adresse de
-l'appli reste `/fil`). Deux onglets, **« Pour toi » par défaut** (demande du développeur,
+l'appli est `/feed`, en anglais comme toutes ses adresses depuis le 30/11/2026). Deux onglets, **« Pour toi » par défaut** (demande du développeur,
 23/11/2026). Le fil montre **les avis, les titres vus, les J'aime et les listes** (demande du
 développeur, 23/11/2026).
 
@@ -231,7 +231,7 @@ autant de niveaux qu'on veut) et des J'aime. Table `title_comments` (`media_type
 - Notifications `title_comment_reply` (une réponse à mon commentaire) et `title_comment_like`,
   avec `title_comment` (`id` du fil à ouvrir, titre, début du texte) ; colonne
   `social_notifications.title_comment_id`, supprimée avec le commentaire. Push : « Léa (@lea) a
-  répondu à votre commentaire sur Dune : « … » », chemin `/commentaires/{id}`.
+  répondu à votre commentaire sur Dune : « … » », chemin `/comments/{id}`.
 - `comments_count` de `GET /social/titles/{type}/{id}` : tous les commentaires du titre, réponses
   comprises (« Commentaires » de la fiche). Export du compte : `title_comments`.
 

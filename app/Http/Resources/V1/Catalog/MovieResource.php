@@ -91,7 +91,7 @@ class MovieResource extends JsonResource
             /** « Vous pourriez aussi aimer » in all (its « Voir tout »). */
             'recommended_count' => (int) ($r['recommended_total'] ?? count(F::array($r, 'recommended'))),
             /** The title's page on the site, sent by « Partager » (opened by the Android app). */
-            'share_url' => config('vixeo.app_url').'/titre/'.MediaType::Movie->value.'/'.(int) $r['id'],
+            'share_url' => config('vixeo.app_url').'/title/'.MediaType::Movie->value.'/'.(int) $r['id'],
         ];
     }
 }
