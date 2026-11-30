@@ -12,6 +12,7 @@ use App\Http\Requests\Api\V1\Messages\MessagesPageRequest;
 use App\Http\Requests\Api\V1\Messages\SendMessageRequest;
 use App\Http\Resources\V1\Messages\ChatMemberResource;
 use App\Http\Resources\V1\Messages\ConversationResource;
+use App\Http\Resources\V1\Messages\MessageReceiptResource;
 use App\Http\Resources\V1\Messages\MessageRequestResource;
 use App\Http\Resources\V1\Messages\MessageResource;
 use App\Models\MessageBlock;
@@ -41,6 +42,7 @@ class DirectMessageController extends Controller
     public function index(Request $request): JsonResponse
     {
         $me = $this->me($request);
+        $this->conversations->deliver($me);
         $conversations = $this->conversations->inbox($me);
 
         return response()->json([
@@ -60,6 +62,8 @@ class DirectMessageController extends Controller
     public function count(Request $request): JsonResponse
     {
         $me = $this->me($request);
+        // The app is open: what came is delivered (« Distribué » in the « Infos » of a message).
+        $this->conversations->deliver($me);
 
         return response()->json([
             'unread_count' => $this->conversations->unreadCount($me),
@@ -75,7 +79,10 @@ class DirectMessageController extends Controller
      */
     public function requests(Request $request): JsonResponse
     {
-        return response()->json(['data' => MessageRequestResource::collection($this->conversations->requests($this->me($request)))]);
+        $me = $this->me($request);
+        $this->conversations->deliver($me);
+
+        return response()->json(['data' => MessageRequestResource::collection($this->conversations->requests($me))]);
     }
 
     /**
@@ -137,6 +144,7 @@ class DirectMessageController extends Controller
     {
         $me = $this->me($request);
         $found = $this->conversations->find($me, $conversation);
+        $this->conversations->deliver($me, $found);
         [$messages, $hasMore] = $this->conversations->page($found, $request->before());
         $others = $this->conversations->others($found, $me);
         $direct = $found->isGroup() ? null : $others->first();
@@ -223,6 +231,30 @@ class DirectMessageController extends Controller
         $this->conversations->delete($me, $this->conversations->find($me, $conversation), $message);
 
         return response()->json(['deleted' => true]);
+    }
+
+    /**
+     * A message's receipts.
+     *
+     * One of the active profile's messages (« Infos »): when it was sent, then each other member
+     * with when the message reached its app (`delivered_at`) and when it read it (`read_at`), null
+     * when not yet. Read ones first, then delivered ones. A message is delivered when the member's
+     * app reads its conversations, its count of unread messages, its requests or the conversation;
+     * messages sent before 30/11/2026 have no delivery time unless they were read.
+     */
+    public function info(Request $request, int $conversation, int $message): JsonResponse
+    {
+        $me = $this->me($request);
+        [$sent, $receipts] = $this->conversations->receipts($me, $this->conversations->find($me, $conversation), $message);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $sent->id,
+                /** ISO 8601, with the time zone. */
+                'sent_at' => (string) $sent->created_at?->toIso8601String(),
+                'recipients' => MessageReceiptResource::collection($receipts),
+            ],
+        ]);
     }
 
     /** Mark the conversation read. */

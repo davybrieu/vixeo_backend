@@ -366,9 +366,102 @@ class Conversations
         });
     }
 
+    /**
+     * The messages of the others that reached [me]'s app since the last time are delivered now
+     * (« Distribué » in the « Infos » of a message): called when the app reads its conversations,
+     * the count of its unread messages, its requests, a conversation, or marks it read. Each
+     * member keeps the last message delivered to it (`delivered_message_id`), so a call reads only
+     * what came after: one query when nothing is new. [conversation]: only that one. How many
+     * messages were delivered.
+     */
+    public function deliver(Profile $me, ?Conversation $conversation = null): int
+    {
+        $rows = DB::table('direct_messages')
+            ->join('direct_conversation_members as members', 'members.conversation_id', '=', 'direct_messages.conversation_id')
+            ->join('direct_conversations as conversations', 'conversations.id', '=', 'direct_messages.conversation_id')
+            ->where('members.profile_id', $me->id)
+            ->whereNull('members.left_at')
+            ->where('conversations.status', '!=', Conversation::REJECTED)
+            ->when($conversation !== null, fn ($query) => $query->where('direct_messages.conversation_id', $conversation->id))
+            ->whereRaw('direct_messages.id > coalesce(members.delivered_message_id, 0)')
+            ->get([
+                'direct_messages.id',
+                'direct_messages.sender_profile_id',
+                'direct_messages.deleted_at',
+                'members.id as member_id',
+            ]);
+        if ($rows->isEmpty()) {
+            return 0;
+        }
+
+        $now = now();
+        $delivered = 0;
+        $ids = $rows
+            ->filter(fn (object $row) => (int) $row->sender_profile_id !== $me->id && $row->deleted_at === null)
+            ->map(fn (object $row) => (int) $row->id);
+        foreach ($ids->chunk(500) as $chunk) {
+            $delivered += DB::table('direct_message_deliveries')->insertOrIgnore(
+                $chunk->map(fn (int $id) => ['message_id' => $id, 'profile_id' => $me->id, 'delivered_at' => $now])->values()->all(),
+            );
+        }
+        // Each member to the last message of its conversation that existed when they were read:
+        // a later one (a higher id) is delivered next time. One query, never backwards.
+        $last = (int) $rows->max(fn (object $row) => (int) $row->id);
+        ConversationMember::query()
+            ->whereIn('id', $rows->map(fn (object $row) => (int) $row->member_id)->unique()->values()->all())
+            ->whereRaw('coalesce(delivered_message_id, 0) < ?', [$last])
+            ->update(['delivered_message_id' => DB::raw(
+                '(select max(direct_messages.id) from direct_messages'
+                .' where direct_messages.conversation_id = direct_conversation_members.conversation_id'
+                ." and direct_messages.id <= {$last})"
+            )]);
+
+        return $delivered;
+    }
+
+    /**
+     * When [me]'s message [messageId] reached the app of each other member and when they read it
+     * (the « Infos » of a message): read ones first, then delivered ones, then the others, each
+     * group in time order. A message read was delivered at the latest when it was read. 404 for a
+     * message of another member.
+     *
+     * @return array{0: DirectMessage, 1: list<MessageReceipt>}
+     */
+    public function receipts(Profile $me, Conversation $conversation, int $messageId): array
+    {
+        $message = $conversation->messages()
+            ->whereKey($messageId)
+            ->where('sender_profile_id', $me->id)
+            ->with(['reads', 'deliveries'])
+            ->first();
+        abort_if($message === null, 404);
+
+        $reads = $message->reads->keyBy('profile_id');
+        $deliveries = $message->deliveries->keyBy('profile_id');
+        $receipts = $this->others($conversation, $me)->map(function (ConversationMember $member) use ($reads, $deliveries) {
+            $read = $reads->get($member->profile_id)?->read_at;
+            $delivered = $deliveries->get($member->profile_id)?->delivered_at;
+            if ($read !== null && ($delivered === null || $read->lt($delivered))) {
+                $delivered = $read;
+            }
+
+            return new MessageReceipt($member, $delivered, $read);
+        });
+
+        $order = fn (MessageReceipt $receipt): string => match (true) {
+            $receipt->readAt !== null => '0'.$receipt->readAt->format('U.u'),
+            $receipt->deliveredAt !== null => '1'.$receipt->deliveredAt->format('U.u'),
+            default => '2'.mb_strtolower((string) $receipt->member->profile?->name),
+        };
+
+        return [$message, $receipts->sortBy($order)->values()->all()];
+    }
+
     /** The messages of the others are read by [me]; how many were not yet. */
     public function markRead(Profile $me, Conversation $conversation): int
     {
+        // Read, so delivered: at the latest now.
+        $this->deliver($me, $conversation);
         $unread = $this->unread($conversation->messages()->getQuery(), $me)->pluck('id');
         $read = 0;
         $now = now();

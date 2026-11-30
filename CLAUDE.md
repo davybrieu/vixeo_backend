@@ -346,9 +346,13 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Messagerie** (doc : `docs/messagerie.md`, le développeur, 22/11/2026, comme Instagram) :
   conversations directes (une **demande** d'abord, acceptée ou refusée), **groupes** (administrateurs,
   31 membres), photos et vidéos (disque privé, servies aux membres seulement), accusés de lecture,
+  **distribution** (30/11/2026 : `direct_message_deliveries`, `Conversations::deliver` quand l'appli
+  lit ses conversations, son nombre de non lus, ses demandes ou une conversation) et **« Infos »
+  d'un message** (`GET /messages/{id}/{message}/info` : envoyé, distribué et lu, par membre),
   suppression d'un message pour tous, blocage ; comptes avec un pseudo. Écritures :
   `App\Services\Messaging\Conversations` **uniquement** (modèles `Conversation`,
-  `ConversationMember`, `DirectMessage`, `MessageAttachment`, `MessageRead`, `MessageBlock` ; tables
+  `ConversationMember`, `DirectMessage`, `MessageAttachment`, `MessageRead`, `MessageDelivery`,
+  `MessageBlock` ; tables
   `direct_*`), listes en un nombre fixe de requêtes. Un groupe n'a pas de paire de profils
   (`profile_low_id` / `profile_high_id` nuls) : supprimer un profil ne supprime pas le groupe des
   autres. Supprimer un profil ou un compte passe d'abord par `Conversations::forgetProfiles`

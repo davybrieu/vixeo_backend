@@ -50,6 +50,20 @@ Code : `App\Http\Controllers\Api\V1\DirectMessageController` (routes), `App\Serv
   lu), `created_at` (**ISO 8601 avec le fuseau**), `attachments`.
 - `POST /messages/{id}` `{body}` (5 000 caractères au plus) → `201 {data: message}`.
 - `POST /messages/{id}/read` : lit les messages des autres (accusés de lecture, `unread_count`).
+- **Distribution** (« Distribué » dans les « Infos » d'un message, demande du développeur,
+  30/11/2026) : un message des autres est **distribué** à un membre quand son appli lit ses
+  conversations (`GET /messages`), le nombre de ses messages non lus (`GET /messages/count`, à
+  chaque retour au premier plan et changement de page), ses demandes, la conversation, ou la lit
+  (`Conversations::deliver`). Table `direct_message_deliveries` (message, profil, `delivered_at`,
+  une fois) ; chaque membre garde le dernier message qui lui a été distribué
+  (`direct_conversation_members.delivered_message_id`) : une lecture ne cherche que ce qui est venu
+  après (une requête quand rien n'est nouveau, trois sinon, quel que soit le nombre de
+  conversations). Les messages envoyés avant le 30/11/2026 n'ont pas d'heure de distribution, sauf
+  s'ils ont été lus : un message lu a été distribué au plus tard à sa lecture.
+- `GET /messages/{id}/{message}/info` : les « Infos » d'un de **mes** messages (404 pour celui d'un
+  autre) : `sent_at`, puis chaque autre membre (`id`, `username`, `name`, `avatar`, `photo_url`,
+  `role`) avec `delivered_at` et `read_at` (ISO 8601 avec le fuseau, null : pas encore) ; ceux qui
+  l'ont lu d'abord, puis ceux à qui il a été distribué, puis les autres.
 - `DELETE /messages/{id}/{message}` : son propre message, **pour tout le monde** (la ligne reste,
   `deleted: true`, « Ce message a été supprimé. », fichiers effacés).
 

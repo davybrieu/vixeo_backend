@@ -4483,6 +4483,77 @@
                 }
             }
         },
+        "/v1/messages/{conversation}/{message}/info": {
+            "get": {
+                "operationId": "v1.messages.info",
+                "description": "One of the active profile's messages (\u00ab Infos \u00bb): when it was sent, then each other member\nwith when the message reached its app (`delivered_at`) and when it read it (`read_at`), null\nwhen not yet. Read ones first, then delivered ones. A message is delivered when the member's\napp reads its conversations, its count of unread messages, its requests or the conversation;\nmessages sent before 30/11/2026 have no delivery time unless they were read.",
+                "summary": "A message's receipts",
+                "tags": [
+                    "DirectMessage"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "sent_at": {
+                                                    "type": "string",
+                                                    "description": "ISO 8601, with the time zone."
+                                                },
+                                                "recipients": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MessageReceiptResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "sent_at",
+                                                "recipients"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/messages/{conversation}/group": {
             "put": {
                 "operationId": "v1.messages.groups.update",
@@ -13945,6 +14016,63 @@
                     "tv"
                 ],
                 "title": "MediaType"
+            },
+            "MessageReceiptResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "avatar": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Id of its avatar in the catalog (GET /avatars)."
+                    },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "`admin` (runs a group) or `member`."
+                    },
+                    "delivered_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the message reached the member's app (ISO 8601, with the time zone); null: not\nyet, or not known (sent before the deliveries were kept, and not read)."
+                    },
+                    "read_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the member read it (ISO 8601, with the time zone); null: not yet."
+                    }
+                },
+                "required": [
+                    "id",
+                    "username",
+                    "name",
+                    "avatar",
+                    "photo_url",
+                    "role",
+                    "delivered_at",
+                    "read_at"
+                ],
+                "title": "MessageReceiptResource"
             },
             "MessageRequestResource": {
                 "type": "object",

@@ -177,6 +177,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::delete('{conversation}/request', [DirectMessageController::class, 'decline'])->name('decline');
                 Route::post('{conversation}/attachments', [DirectMessageController::class, 'attach'])->middleware('throttle:message-attachments')->name('attachments.store');
                 Route::delete('{conversation}/{message}', [DirectMessageController::class, 'deleteMessage'])->whereNumber('message')->name('destroy');
+                Route::get('{conversation}/{message}/info', [DirectMessageController::class, 'info'])->whereNumber('message')->name('info');
                 Route::put('{conversation}/group', [DirectMessageController::class, 'updateGroup'])->name('groups.update');
                 Route::post('{conversation}/group/members', [DirectMessageController::class, 'addGroupMembers'])->name('groups.members.store');
                 Route::delete('{conversation}/group/members/{username}', [DirectMessageController::class, 'removeGroupMember'])->name('groups.members.destroy');

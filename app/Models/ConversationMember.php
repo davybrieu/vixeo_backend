@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $profile_id
  * @property string $role
  * @property Carbon|null $left_at
+ * @property int|null $delivered_message_id the last message delivered to the member's app
  */
 class ConversationMember extends Model
 {

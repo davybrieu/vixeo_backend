@@ -57,4 +57,10 @@ class DirectMessage extends Model
     {
         return $this->hasMany(MessageRead::class, 'message_id');
     }
+
+    /** @return HasMany<MessageDelivery, $this> */
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(MessageDelivery::class, 'message_id');
+    }
 }

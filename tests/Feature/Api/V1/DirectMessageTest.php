@@ -90,6 +90,83 @@ it('handles message requests, acceptance, read receipts and blocking', function 
     actingAsProfile($alice)->postJson("/api/v1/messages/{$conversation}", ['body' => 'Merci'])->assertCreated();
 });
 
+it('tells when a message was sent, delivered and read', function () {
+    $alice = messagingProfile('alice');
+    $bob = messagingProfile('bob');
+    $conversation = conversationWith($alice, $bob);
+
+    $this->travelTo(now()->setTime(14, 0));
+    $message = actingAsProfile($alice)->postJson("/api/v1/messages/{$conversation}", ['body' => 'Salut'])->json('data.id');
+    actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")
+        ->assertOk()
+        ->assertJsonPath('data.id', $message)
+        ->assertJsonPath('data.recipients.0.username', 'bob')
+        ->assertJsonPath('data.recipients.0.delivered_at', null)
+        ->assertJsonPath('data.recipients.0.read_at', null);
+
+    // Bob's app is open (its badge): the message reached it.
+    $this->travelTo(now()->setTime(14, 5));
+    actingAsProfile($bob)->getJson('/api/v1/messages/count')->assertOk();
+    $info = actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")->assertOk()->json('data');
+    expect($info['sent_at'])->toMatch('/[+-]\d\d:\d\d$|Z$/')
+        ->and(Carbon\Carbon::parse($info['recipients'][0]['delivered_at'])->format('H:i'))->toBe('14:05')
+        ->and($info['recipients'][0]['read_at'])->toBeNull();
+    // Delivered once: asking again keeps the first time.
+    $this->travelTo(now()->setTime(14, 10));
+    actingAsProfile($bob)->getJson('/api/v1/messages')->assertOk();
+    expect(DB::table('direct_message_deliveries')->count())->toBe(1);
+
+    actingAsProfile($bob)->postJson("/api/v1/messages/{$conversation}/read")->assertOk();
+    $info = actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")->json('data');
+    expect(Carbon\Carbon::parse($info['recipients'][0]['delivered_at'])->format('H:i'))->toBe('14:05')
+        ->and(Carbon\Carbon::parse($info['recipients'][0]['read_at'])->format('H:i'))->toBe('14:10');
+
+    // Only the sender sees them; never its own messages delivered to itself.
+    actingAsProfile($bob)->getJson("/api/v1/messages/{$conversation}/{$message}/info")->assertNotFound();
+    expect(DB::table('direct_message_deliveries')->where('profile_id', $alice->id)->count())->toBe(0);
+});
+
+it('gives the receipts of a group message, read ones first', function () {
+    $alice = messagingProfile('alice');
+    messagingProfile('bob', ['name' => 'Bob']);
+    messagingProfile('carol', ['name' => 'Carol']);
+    $dave = messagingProfile('dave', ['name' => 'Dave']);
+    $carol = Profile::query()->where('username', 'carol')->firstOrFail();
+    $conversation = actingAsProfile($alice)->postJson('/api/v1/messages/groups', ['name' => 'Cinéma', 'usernames' => ['bob', 'carol', 'dave']])
+        ->json('conversation_id');
+    $message = actingAsProfile($alice)->postJson("/api/v1/messages/{$conversation}", ['body' => 'Ce soir ?'])->json('data.id');
+
+    // Dave reads it, Carol's app receives it, Bob's doesn't.
+    actingAsProfile($dave)->postJson("/api/v1/messages/{$conversation}/read")->assertOk();
+    actingAsProfile($carol)->getJson("/api/v1/messages/{$conversation}")->assertOk();
+
+    $recipients = actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")->assertOk()->json('data.recipients');
+    expect(array_column($recipients, 'username'))->toBe(['dave', 'carol', 'bob'])
+        ->and($recipients[0]['read_at'])->not->toBeNull()
+        ->and($recipients[0]['delivered_at'])->not->toBeNull()
+        ->and($recipients[1]['read_at'])->toBeNull()
+        ->and($recipients[1]['delivered_at'])->not->toBeNull()
+        ->and($recipients[2]['delivered_at'])->toBeNull();
+});
+
+it('has no delivery time for the messages sent before deliveries were kept', function () {
+    $alice = messagingProfile('alice');
+    $bob = messagingProfile('bob');
+    $conversation = conversationWith($alice, $bob);
+    $message = actingAsProfile($alice)->postJson("/api/v1/messages/{$conversation}", ['body' => 'Ancien'])->json('data.id');
+    // As the migration left it: the messages already sent are behind Bob's last delivered one.
+    DB::table('direct_conversation_members')->where('profile_id', $bob->id)->update(['delivered_message_id' => $message]);
+
+    actingAsProfile($bob)->getJson('/api/v1/messages/count')->assertOk();
+    actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")
+        ->assertJsonPath('data.recipients.0.delivered_at', null);
+
+    // Read: delivered at the latest then.
+    actingAsProfile($bob)->postJson("/api/v1/messages/{$conversation}/read")->assertOk();
+    $recipient = actingAsProfile($alice)->getJson("/api/v1/messages/{$conversation}/{$message}/info")->json('data.recipients.0');
+    expect($recipient['delivered_at'])->toBe($recipient['read_at'])->not->toBeNull();
+});
+
 it('counts the unread messages of every conversation, requests included', function () {
     $me = messagingProfile('me');
     $alice = messagingProfile('alice');
@@ -155,7 +232,8 @@ it('lists the conversations with a fixed number of queries', function () {
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    // Sanctum, the profile, the conversations, their members, profiles and last messages, the requests.
+    // Sanctum, the profile, the conversations, their members, profiles and last messages, the requests,
+    // and the messages delivered (read, written, the members' last delivered message).
     expect($queries)->toBeLessThanOrEqual(9);
 });
 
