@@ -86,6 +86,13 @@ return [
         'country' => env('API_CINEMA_COUNTRY', 'FR'),
         'daily_requests' => (int) env('API_CINEMA_DAILY_REQUESTS', 100),
         'days' => (int) env('API_CINEMA_DAYS', 7),
+        // What is copied: `nearby` (by default), the showtimes around the places the apps look at
+        // (enough for the free plan); `country`, every showtime of the country (Pro plan at least).
+        'scope' => env('API_CINEMA_SCOPE', 'nearby'),
+        // Around each place: the radius asked of API Cinéma (above 10 km: Pro plan).
+        'radius_km' => (int) env('API_CINEMA_RADIUS_KM', 10),
+        // A place is copied again after this many hours, while the apps look at it (14 days).
+        'refresh_hours' => (int) env('API_CINEMA_REFRESH_HOURS', 12),
         'timezone' => env('API_CINEMA_TIMEZONE', 'Europe/Paris'),
         // The cinemas' logos: the icon of their website (App\Services\Cinemas\CinemaLogos).
         'logo_service' => env('CINEMA_LOGO_SERVICE', 'https://www.google.com/s2/favicons'),

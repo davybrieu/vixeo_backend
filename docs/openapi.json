@@ -3543,7 +3543,7 @@
         "/v1/cinemas/nearby": {
             "get": {
                 "operationId": "v1.cinemas.nearby",
-                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOST\u2026, formats). Today: from now\non",
+                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOST\u2026, formats). Today: from now\non. The place is recorded (on a grid of about 2 km, without the account) so that its\nshowtimes are copied: a place never copied is copied right after the response",
                 "tags": [
                     "Cin\u00e9mas",
                     "Cinema"
@@ -3574,7 +3574,7 @@
                     {
                         "name": "radius_km",
                         "in": "query",
-                        "description": "Distance at most, in km (default 20, 100 at most).",
+                        "description": "Distance at most, in km (default: the radius copied around each place, 10; 100 at most).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -3638,11 +3638,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "When the showtimes were last brought up to date (null: never)."
+                                                    "description": "When the showtimes of this place were last brought up to date (null: never)."
                                                 },
                                                 "available": {
                                                     "type": "boolean",
                                                     "description": "Vixeo copies showtimes (an API Cin\u00e9ma key on the server, or some already copied)."
+                                                },
+                                                "syncing": {
+                                                    "type": "boolean",
+                                                    "description": "The showtimes of this place are being copied for the first time: come back in a few minutes."
                                                 }
                                             },
                                             "required": [
@@ -3652,7 +3656,8 @@
                                                 "date",
                                                 "radius_km",
                                                 "synced_at",
-                                                "available"
+                                                "available",
+                                                "syncing"
                                             ]
                                         }
                                     },

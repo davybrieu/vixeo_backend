@@ -10,15 +10,20 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The only place that calls API Cinéma (https://api-cinema.com, docs/cinemas.md), with Vixeo's key
- * (`API_CINEMA_KEY`). Its quota is small, so every request is counted: at most
- * `services.api_cinema.daily_requests` a day (in `services.api_cinema.timezone`), spread over the
- * day's runs, and never past what API Cinéma says is left this week (`X-Weekly-Quota-Remaining`).
- * After a 429 (per-minute or weekly quota), nothing until its `Retry-After`.
+ * (`API_CINEMA_KEY`). Its quota is small (100 requests a week on the free plan), so every request
+ * is counted and the requests are **earned over time**: what is left this week
+ * (`X-Weekly-Quota-Remaining`, until `X-Weekly-Quota-Reset`, Monday 00:00 UTC), or before API
+ * Cinéma said it, what is left of `services.api_cinema.daily_requests` today, is spread evenly
+ * until then; what a run doesn't use is kept for a later one (a place to copy at once), never more
+ * than what is left. After a 429 (per-minute or weekly quota), nothing until its `Retry-After`.
  */
 class ApiCinema
 {
     /** `cinemas:sync` runs every 30 minutes. */
     public const RUN_EVERY_MINUTES = 30;
+
+    /** Requests a first run may make, before any was earned. */
+    public const FIRST_REQUESTS = 5;
 
     public function __construct(
         private SyncState $state,
@@ -30,8 +35,9 @@ class ApiCinema
     }
 
     /**
-     * How many requests this run may make: what is left today, spread evenly over the runs left
-     * today (and this week, when API Cinéma said how much is left).
+     * How many requests this run may make: the ones earned since the last run (at the pace that
+     * spends what is left by the end of the week, or of the day before API Cinéma said its quota),
+     * plus what earlier runs didn't use, within what is left today and this week.
      */
     public function allowance(?CarbonImmutable $now = null): int
     {
@@ -42,18 +48,29 @@ class ApiCinema
             return 0;
         }
 
-        $left = max(0, (int) config('services.api_cinema.daily_requests') - (int) ($budget['used'] ?? 0));
-        $allowance = (int) ceil($left / $this->runsUntil($now, $now->endOfDay()));
-
-        if (isset($budget['weekly_remaining'], $budget['weekly_reset'])) {
-            $reset = CarbonImmutable::parse($budget['weekly_reset']);
-            $weekly = max(0, (int) $budget['weekly_remaining']);
-            if ($reset->isFuture()) {
-                $allowance = min($allowance, (int) ceil($weekly / $this->runsUntil($now, $reset)));
-            }
+        $dailyLeft = max(0, (int) config('services.api_cinema.daily_requests') - (int) ($budget['used'] ?? 0));
+        $left = $dailyLeft;
+        $until = $now->endOfDay();
+        $reset = isset($budget['weekly_reset']) ? CarbonImmutable::parse($budget['weekly_reset']) : null;
+        if (isset($budget['weekly_remaining']) && $reset !== null && $reset->gt($now)) {
+            $left = min($dailyLeft, max(0, (int) $budget['weekly_remaining']));
+            $until = $reset;
         }
 
-        return $allowance;
+        $credit = isset($budget['credit']) ? (float) $budget['credit'] : (float) self::FIRST_REQUESTS;
+        $since = isset($budget['credit_at']) ? CarbonImmutable::parse($budget['credit_at']) : null;
+        if ($since !== null) {
+            $elapsed = max(0, $now->getTimestamp() - $since->getTimestamp());
+            $period = max(60, $until->getTimestamp() - $since->getTimestamp());
+            $credit += $left * min(1.0, $elapsed / $period);
+        }
+        $credit = min($credit, (float) $left);
+
+        $budget['credit'] = round($credit, 4);
+        $budget['credit_at'] = $now->toIso8601String();
+        $this->state->put('budget', $budget);
+
+        return (int) floor($credit);
     }
 
     /** Requests made today (in the configured timezone). */
@@ -81,6 +98,9 @@ class ApiCinema
         $now = $this->now();
         $budget = $this->budget($now);
         $budget['used'] = (int) ($budget['used'] ?? 0) + 1;
+        if (isset($budget['credit'])) {
+            $budget['credit'] = max(0, (float) $budget['credit'] - 1);
+        }
         $this->state->put('budget', $budget);
 
         try {
@@ -129,7 +149,7 @@ class ApiCinema
         if (($budget['day'] ?? null) !== $day) {
             $budget = ['day' => $day, 'used' => 0] + array_intersect_key(
                 $budget,
-                array_flip(['blocked_until', 'weekly_remaining', 'weekly_reset']),
+                array_flip(['blocked_until', 'weekly_remaining', 'weekly_reset', 'credit', 'credit_at']),
             );
         }
 
@@ -144,7 +164,7 @@ class ApiCinema
     private function remember(Response $response, array $budget): void
     {
         $remaining = $response->header('X-Weekly-Quota-Remaining');
-        $reset = self::instant($response->header('X-Weekly-Quota-Reset'));
+        $reset = $this->instant($response->header('X-Weekly-Quota-Reset'));
         if ($remaining !== '' && is_numeric($remaining) && $reset !== null) {
             $budget['weekly_remaining'] = (int) $remaining;
             $budget['weekly_reset'] = $reset->toIso8601String();
@@ -165,22 +185,23 @@ class ApiCinema
         $this->state->put('budget', $budget);
     }
 
-    /** The runs of `cinemas:sync` from [now] to [until], this one included. */
-    private function runsUntil(CarbonImmutable $now, CarbonImmutable $until): int
-    {
-        $minutes = max(0, $now->diffInMinutes($until, false));
-
-        return max(1, (int) ceil($minutes / self::RUN_EVERY_MINUTES));
-    }
-
-    /** A reset date: epoch seconds or an ISO 8601 instant. */
-    private static function instant(string $value): ?CarbonImmutable
+    /**
+     * A reset moment: API Cinéma gives the seconds left until it (« 302400 »); an epoch timestamp
+     * or an ISO 8601 instant are read too.
+     */
+    private function instant(string $value): ?CarbonImmutable
     {
         if ($value === '') {
             return null;
         }
         try {
-            return is_numeric($value) ? CarbonImmutable::createFromTimestamp((int) $value) : CarbonImmutable::parse($value);
+            if (is_numeric($value)) {
+                $seconds = (int) $value;
+
+                return $seconds < 1_000_000_000 ? $this->now()->addSeconds(max(0, $seconds)) : CarbonImmutable::createFromTimestamp($seconds);
+            }
+
+            return CarbonImmutable::parse($value);
         } catch (\Throwable) {
             return null;
         }

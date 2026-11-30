@@ -2,26 +2,35 @@
 
 namespace App\Services\Cinemas;
 
+use App\Models\Cinema;
+use App\Models\CinemaArea;
 use App\Models\CinemaMovie;
 use App\Models\CinemaShowtime;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
  * The copy of API Cinéma's cinemas and showtimes (docs/cinemas.md), one run of `cinemas:sync`
- * every 30 minutes, as many requests as [ApiCinema::allowance] gives:
+ * every 30 minutes (and right after a look at a place never copied), as many requests as
+ * [ApiCinema::allowance] gives. Old showtimes cleaned first (before today), films shown nowhere
+ * forgotten. Then, by `services.api_cinema.scope`:
  *
- * 1. old showtimes cleaned (before today), films shown nowhere forgotten;
- * 2. the catalogue of cinemas (names, addresses, coordinates) walked again every week;
- * 3. the showtimes: a **full walk** of the next `services.api_cinema.days` days, page by page
- *    (cursor kept between runs): new ones added, known ones updated; at its end, the showtimes of
- *    those days it didn't see are deleted (cancelled or removed). Then **incremental** walks
- *    (`updated_since`, the `syncedAt` of the previous walk): only what changed, removed showtimes
- *    included (`removedAt`). A plan without `updated_since` (403 `plan_required`), or a checkpoint
- *    older than API Cinéma keeps removals (30 days), goes back to full walks.
+ * - `nearby` (by default: the free plan's 100 requests a week can't copy a country): the places
+ *   the apps looked at (CinemaAreas), one after the other, the never copied first: their cinemas
+ *   (`near`, `radius_km`, every week), then a **walk** of their showtimes from now to the end of
+ *   the `services.api_cinema.days` days, page by page (cursor kept between runs): new ones added,
+ *   known ones updated; at its end, the showtimes of its cinemas and days it didn't see are
+ *   deleted (cancelled or removed). A place is walked again after `refresh_hours`.
+ * - `country`: the catalogue of cinemas walked every week, then a **full walk** of every showtime
+ *   of the country, from now to the end of the days, ended the same way. Then **incremental**
+ *   walks (`updated_since`, the `syncedAt` of the previous walk): only what changed, removed
+ *   showtimes included (`removedAt`). A plan without `updated_since` (403 `plan_required`), or a
+ *   checkpoint older than API Cinéma keeps removals (30 days), goes back to full walks.
  *
- * Every write is an upsert by API Cinéma's id: a page read twice changes nothing.
+ * Every write is an upsert by API Cinéma's id: a page read twice changes nothing. Walks are
+ * numbered by one counter (`walks`), so a showtime's `walk` says which walk saw it last.
  */
 class ShowtimeSync
 {
@@ -44,10 +53,10 @@ class ShowtimeSync
     ) {}
 
     /**
-     * One run. [maxRequests]: at most this many requests (default: the share of today's budget);
-     * [restart]: a new full walk of the showtimes.
+     * One run. [maxRequests]: at most this many requests (default: the ones earned,
+     * ApiCinema::allowance); [restart]: new walks of the showtimes.
      *
-     * @return array{requests: int, cinemas: int, showtimes: int, removed: int, cleaned: int, mode: string|null, completed: bool, stopped: string|null}
+     * @return array{requests: int, cinemas: int, showtimes: int, removed: int, cleaned: int, areas: int, mode: string|null, completed: bool, stopped: string|null}
      */
     public function run(?int $maxRequests = null, bool $restart = false): array
     {
@@ -57,6 +66,7 @@ class ShowtimeSync
             'showtimes' => 0,
             'removed' => 0,
             'cleaned' => $this->cleanup(),
+            'areas' => 0,
             'mode' => null,
             'completed' => false,
             'stopped' => null,
@@ -68,6 +78,228 @@ class ShowtimeSync
             return $stats;
         }
 
+        // One run at a time (the schedule, and the one after a look at a new place).
+        $lock = Cache::lock('cinemas-sync', 1800);
+        if (! $lock->get()) {
+            $stats['stopped'] = 'busy';
+
+            return $stats;
+        }
+        try {
+            if (self::scope() === 'nearby') {
+                $this->runNearby($maxRequests, $restart, $stats);
+            } else {
+                $this->runCountry($maxRequests, $restart, $stats);
+            }
+        } finally {
+            $lock->release();
+        }
+
+        return $stats;
+    }
+
+    /** `nearby` (the places the apps looked at) or `country` (every showtime of the country). */
+    public static function scope(): string
+    {
+        return config('services.api_cinema.scope') === 'country' ? 'country' : 'nearby';
+    }
+
+    /** Around each place, the radius asked of API Cinéma (above 10 km: Pro plan). */
+    public static function radiusKm(): int
+    {
+        return max(1, min(100, (int) config('services.api_cinema.radius_km', 10)));
+    }
+
+    /**
+     * Scope `nearby`: the places due, one after the other, while requests are left.
+     *
+     * @param  array<string, mixed>  $stats
+     */
+    private function runNearby(?int $maxRequests, bool $restart, array &$stats): void
+    {
+        $stats['mode'] = 'nearby';
+        if ($restart) {
+            CinemaArea::query()->update(['walk' => null, 'cursor' => null, 'completed_at' => null]);
+        }
+        $done = [];
+        $allowance = $maxRequests ?? $this->api->allowance();
+        while ($stats['requests'] < $allowance) {
+            $area = $this->nextArea($done);
+            if ($area === null) {
+                $stats['completed'] = true;
+
+                return;
+            }
+            $stats['requests']++;
+            $result = $this->needsCinemas($area) ? $this->areaCinemaPage($area, $stats) : $this->areaShowtimePage($area, $stats);
+            if ($result === 'failed') {
+                $stats['stopped'] = 'api';
+
+                return;
+            }
+            if ($result === 'done') {
+                $done[] = $area->id;
+                $stats['areas']++;
+            }
+        }
+        $stats['stopped'] = $this->nextArea($done) === null ? null : 'budget';
+        $stats['completed'] = $stats['stopped'] === null;
+    }
+
+    /**
+     * The next place to copy, among those looked at lately: its walk in progress, else one never
+     * copied, else the one copied longest ago once `refresh_hours` passed. Null: nothing to do.
+     *
+     * @param  list<int>  $except  places done in this run
+     */
+    private function nextArea(array $except): ?CinemaArea
+    {
+        $refresh = max(1, (int) config('services.api_cinema.refresh_hours', 12));
+
+        return CinemaArea::query()
+            ->whereNotIn('id', $except)
+            ->where('requested_at', '>=', now()->subDays(CinemaAreas::ACTIVE_DAYS))
+            ->where(fn ($query) => $query->whereNotNull('walk')
+                ->orWhereNull('completed_at')
+                ->orWhere('completed_at', '<', now()->subHours($refresh)))
+            ->orderByRaw('case when walk is not null then 0 when completed_at is null then 1 else 2 end')
+            ->orderBy('completed_at')
+            ->orderByDesc('requested_at')
+            ->first();
+    }
+
+    /**
+     * One page of the cinemas around a place (their coordinates, for the distances), read again
+     * every week.
+     *
+     * @param  array<string, mixed>  $stats
+     */
+    private function areaCinemaPage(CinemaArea $area, array &$stats): string
+    {
+        try {
+            $body = $this->api->get('cinemas', [
+                'near' => self::near($area),
+                'radius_km' => self::radiusKm(),
+                'limit' => self::PAGE_SIZE,
+                'offset' => $area->cinemas_offset,
+            ]);
+        } catch (InvalidRequest|PlanRequired $e) {
+            // Refused as asked (a radius the plan doesn't allow…): its showtimes go on meanwhile.
+            Log::warning('API Cinéma refused the cinemas of a place', ['error' => $e->getMessage()]);
+            $area->forceFill(['cinemas_checked_at' => now(), 'cinemas_offset' => 0])->save();
+
+            return 'failed';
+        }
+        if ($body === null) {
+            return 'failed';
+        }
+
+        $items = self::items($body);
+        $stats['cinemas'] += $this->storeCinemas($items);
+        $meta = is_array($body['meta'] ?? null) ? $body['meta'] : [];
+        $next = $area->cinemas_offset + count($items);
+        $complete = $items === []
+            || count($items) < max(1, (int) ($meta['limit'] ?? count($items)))
+            || (isset($meta['total']) && $next >= (int) $meta['total']);
+        $area->forceFill($complete
+            ? ['cinemas_checked_at' => now(), 'cinemas_offset' => 0]
+            : ['cinemas_offset' => $next])->save();
+
+        return 'continue';
+    }
+
+    /**
+     * One page of the showtimes around a place, from now to the end of the days; at the walk's
+     * end, what it didn't see of its cinemas and days is deleted.
+     *
+     * @param  array<string, mixed>  $stats
+     */
+    private function areaShowtimePage(CinemaArea $area, array &$stats): string
+    {
+        if ($area->walk === null || $area->walk_from === null || $area->walk_to === null) {
+            [$from, $to] = self::walkDays();
+            $area->forceFill(['walk' => $this->nextWalk(), 'walk_from' => $from, 'walk_to' => $to, 'cursor' => null])->save();
+        }
+
+        try {
+            $body = $this->api->get('showtimes', [
+                'near' => self::near($area),
+                'radius_km' => self::radiusKm(),
+                'from' => $area->walk_from,
+                'to' => $area->walk_to,
+                'limit' => self::PAGE_SIZE,
+                'cursor' => $area->cursor,
+                'include' => 'movie,cinema',
+            ]);
+        } catch (InvalidRequest|PlanRequired $e) {
+            // A cursor API Cinéma no longer knows, a radius the plan doesn't allow: the place is
+            // walked again later.
+            Log::warning('API Cinéma refused the showtimes of a place', ['error' => $e->getMessage()]);
+            $area->forceFill(['walk' => null, 'cursor' => null, 'completed_at' => now()])->save();
+
+            return 'failed';
+        }
+        if ($body === null) {
+            return 'failed';
+        }
+
+        $items = self::items($body);
+        [$stored, $removed] = $this->store($items, (int) $area->walk);
+        $stats['showtimes'] += $stored;
+        $stats['removed'] += $removed;
+
+        $meta = is_array($body['meta'] ?? null) ? $body['meta'] : [];
+        $next = $meta['nextCursor'] ?? null;
+        if (is_string($next) && $next !== '' && $items !== []) {
+            $area->forceFill(['cursor' => $next])->save();
+
+            return 'continue';
+        }
+
+        $stats['removed'] += $this->forgetUnseenAround($area);
+        $area->forceFill(['walk' => null, 'cursor' => null, 'completed_at' => now()])->save();
+
+        return 'done';
+    }
+
+    /**
+     * After a place's walk: deletes the showtimes of its days at its cinemas that the walk didn't
+     * see (last seen by an older walk). Only cinemas well inside its radius: one on the edge may
+     * be on the other side of it for API Cinéma.
+     */
+    private function forgetUnseenAround(CinemaArea $area): int
+    {
+        $radius = self::radiusKm() - 0.5;
+        $dLat = $radius / 111.32;
+        $dLng = $radius / max(0.01, 111.32 * cos(deg2rad($area->lat)));
+        $ids = Cinema::query()
+            ->whereBetween('lat', [$area->lat - $dLat, $area->lat + $dLat])
+            ->whereBetween('lng', [$area->lng - $dLng, $area->lng + $dLng])
+            ->get(['id', 'lat', 'lng'])
+            ->filter(fn (Cinema $cinema) => NearbyCinemas::distance($area->lat, $area->lng, (float) $cinema->lat, (float) $cinema->lng) <= $radius)
+            ->pluck('id')
+            ->all();
+
+        $deleted = 0;
+        [$first, $last] = self::walkBounds((string) $area->walk_from, (string) $area->walk_to);
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $deleted += CinemaShowtime::query()
+                ->whereIn('cinema_id', $chunk)
+                ->whereBetween('starts_at', [$first, $last])
+                ->where('walk', '<', (int) $area->walk)
+                ->delete();
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Scope `country`: the catalogue of cinemas, then the showtimes of the country.
+     *
+     * @param  array<string, mixed>  $stats
+     */
+    private function runCountry(?int $maxRequests, bool $restart, array &$stats): void
+    {
         if ($restart) {
             $showtimes = $this->state->get('showtimes');
             $this->state->put('showtimes', ['mode' => null, 'walk' => (int) ($showtimes['walk'] ?? 0)]
@@ -77,7 +309,7 @@ class ShowtimeSync
         $allowance = $maxRequests ?? $this->api->allowance();
         while ($stats['requests'] < $allowance) {
             $stats['requests']++;
-            $result = $this->needsCinemas() ? $this->cinemaPage($stats) : $this->showtimePage($stats);
+            $result = $this->needsCatalogue() ? $this->cinemaPage($stats) : $this->showtimePage($stats);
             if ($result === 'failed') {
                 $stats['stopped'] = 'api';
                 break;
@@ -91,8 +323,6 @@ class ShowtimeSync
         if ($stats['requests'] >= $allowance && ! $stats['completed'] && $stats['stopped'] === null) {
             $stats['stopped'] = 'budget';
         }
-
-        return $stats;
     }
 
     /**
@@ -130,11 +360,86 @@ class ShowtimeSync
         return is_string($value) ? $value : null;
     }
 
-    private function needsCinemas(): bool
+    private function needsCatalogue(): bool
     {
         $completed = $this->cinemasCompletedAt();
 
         return $completed === null || CarbonImmutable::parse($completed)->lt(now()->subDays(self::CINEMAS_EVERY_DAYS));
+    }
+
+    private function needsCinemas(CinemaArea $area): bool
+    {
+        return $area->cinemas_checked_at === null || $area->cinemas_checked_at->lt(now()->subDays(self::CINEMAS_EVERY_DAYS));
+    }
+
+    /** A new walk's number: above every walk that wrote a showtime. */
+    private function nextWalk(): int
+    {
+        $last = max(
+            (int) ($this->state->get('walks')['last'] ?? 0),
+            (int) ($this->state->get('showtimes')['walk'] ?? 0),
+            (int) CinemaShowtime::query()->max('walk'),
+        );
+        $this->state->put('walks', ['last' => $last + 1]);
+
+        return $last + 1;
+    }
+
+    /**
+     * A walk's days: from now (the cinemas' clock, « 2026-11-30T21:15 »: no request spent on what
+     * is over) to the day after its last day.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function walkDays(): array
+    {
+        $now = CarbonImmutable::now(self::timezone());
+
+        return [
+            $now->format('Y-m-d\\TH:i'),
+            $now->startOfDay()->addDays(max(1, (int) config('services.api_cinema.days', 7)))->toDateString(),
+        ];
+    }
+
+    /**
+     * The showtimes a walk covered entirely, as stored (wall clock): from its first moment to the
+     * end of its last day.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function walkBounds(string $from, string $to): array
+    {
+        return [
+            self::wallClock($from) ?? $from.' 00:00:00',
+            CarbonImmutable::parse($to)->subDay()->toDateString().' 23:59:59',
+        ];
+    }
+
+    private static function near(CinemaArea $area): string
+    {
+        return round($area->lat, 4).','.round($area->lng, 4);
+    }
+
+    /**
+     * Cinemas with their full record (a walk of cinemas): added or updated.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function storeCinemas(array $items): int
+    {
+        $now = now();
+        $rows = [];
+        foreach ($items as $item) {
+            $row = self::cinemaRow($item, $now);
+            if ($row !== null) {
+                $rows[$row['id']] = $row;
+            }
+        }
+        foreach (array_chunk(array_values($rows), 500) as $chunk) {
+            DB::table('cinemas')->upsert($chunk, ['id'], array_values(array_diff(array_keys($chunk[0]), ['id', 'created_at'])));
+        }
+
+        return count($rows);
     }
 
     /**
@@ -164,18 +469,7 @@ class ShowtimeSync
         }
 
         $items = self::items($body);
-        $now = now();
-        $rows = [];
-        foreach ($items as $item) {
-            $row = self::cinemaRow($item, $now);
-            if ($row !== null) {
-                $rows[$row['id']] = $row;
-            }
-        }
-        foreach (array_chunk(array_values($rows), 500) as $chunk) {
-            DB::table('cinemas')->upsert($chunk, ['id'], array_values(array_diff(array_keys($chunk[0]), ['id', 'created_at'])));
-        }
-        $stats['cinemas'] += count($rows);
+        $stats['cinemas'] += $this->storeCinemas($items);
 
         $meta = is_array($body['meta'] ?? null) ? $body['meta'] : [];
         $limit = (int) ($meta['limit'] ?? count($items));
@@ -221,12 +515,12 @@ class ShowtimeSync
     private function fullPage(array $state, array &$stats): string
     {
         if (($state['mode'] ?? null) !== 'full' || ! is_string($state['from'] ?? null)) {
-            $today = CarbonImmutable::now(self::timezone())->startOfDay();
+            [$from, $to] = self::walkDays();
             $state = [
                 'mode' => 'full',
-                'walk' => (int) ($state['walk'] ?? 0) + 1,
-                'from' => $today->toDateString(),
-                'to' => $today->addDays(max(1, (int) config('services.api_cinema.days', 7)))->toDateString(),
+                'walk' => $this->nextWalk(),
+                'from' => $from,
+                'to' => $to,
                 'cursor' => null,
                 'synced_at' => null,
             ] + array_intersect_key($state, ['incremental' => true, 'updated_since' => true, 'completed_at' => true]);
@@ -400,11 +694,10 @@ class ShowtimeSync
      */
     private function forgetUnseen(string $from, string $to, int $walk): int
     {
-        $last = CarbonImmutable::parse($to)->subDay()->toDateString();
+        [$first, $last] = self::walkBounds($from, $to);
 
         return CinemaShowtime::query()
-            ->where('starts_at', '>=', $from.' 00:00:00')
-            ->where('starts_at', '<=', $last.' 23:59:59')
+            ->whereBetween('starts_at', [$first, $last])
             ->where('walk', '!=', $walk)
             ->delete();
     }

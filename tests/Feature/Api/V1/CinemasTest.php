@@ -1,6 +1,8 @@
 <?php
 
+use App\Jobs\SyncCinemas;
 use App\Models\Cinema;
+use App\Models\CinemaArea;
 use App\Models\CinemaMovie;
 use App\Models\CinemaShowtime;
 use App\Models\User;
@@ -9,6 +11,7 @@ use App\Services\Cinemas\ShowtimeSync;
 use App\Services\Cinemas\SyncState;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -102,7 +105,8 @@ function seedShowtime(string $id, string $cinema, string $movie, string $startsA
     ], $extra));
 }
 
-it('copies the cinemas, then the showtimes page by page across runs, and forgets what a full walk no longer sees', function () {
+it('country: copies the cinemas, then the showtimes page by page across runs, and forgets what a full walk no longer sees', function () {
+    config(['services.api_cinema.scope' => 'country']);
     // Known from a previous walk, not given any more: cancelled.
     seedShowtime('gone', 'c1', 'm1', '2026-12-02 18:00:00', walk: 0);
     // Further than the walk reads: kept.
@@ -157,14 +161,16 @@ it('copies the cinemas, then the showtimes page by page across runs, and forgets
     [$page2] = $showtimeRequests[1];
     expect($page1->hasHeader('Authorization', 'Bearer ac_test'))->toBeTrue()
         ->and($page1['country'])->toBe('FR')
-        ->and($page1['from'])->toBe('2026-11-30')
+        // From now (nothing spent on what is over).
+        ->and($page1['from'])->toBe('2026-11-30T14:00')
         ->and($page1['to'])->toBe('2026-12-07')
         ->and($page1['include'])->toBe('movie,cinema')
         ->and(isset($page1['cursor']))->toBeFalse()
         ->and($page2['cursor'])->toBe('cursor-2');
 });
 
-it('applies the changes of an incremental walk, removals included', function () {
+it('country: applies the changes of an incremental walk, removals included', function () {
+    config(['services.api_cinema.scope' => 'country']);
     app(SyncState::class)->put('cinemas', ['offset' => 0, 'completed_at' => now()->toIso8601String()]);
     app(SyncState::class)->put('showtimes', ['mode' => 'incremental', 'walk' => 3, 'updated_since' => '2026-11-30T12:00:00Z']);
     seedShowtime('cancelled', 'c1', 'm1', '2026-12-01 20:00:00', walk: 3);
@@ -198,7 +204,8 @@ it('applies the changes of an incremental walk, removals included', function () 
         && ! isset($request['from']));
 });
 
-it('goes back to full walks when the plan has no incremental sync', function () {
+it('country: goes back to full walks when the plan has no incremental sync', function () {
+    config(['services.api_cinema.scope' => 'country']);
     app(SyncState::class)->put('cinemas', ['offset' => 0, 'completed_at' => now()->toIso8601String()]);
     app(SyncState::class)->put('showtimes', ['mode' => 'incremental', 'walk' => 1, 'updated_since' => '2026-11-30T12:00:00Z']);
 
@@ -217,10 +224,11 @@ it('goes back to full walks when the plan has no incremental sync', function () 
         ->and($stats['mode'])->toBe('full')
         ->and($state['incremental'])->toBeFalse()
         ->and($state['walk'])->toBe(2);
-    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/showtimes') && ($request['from'] ?? null) === '2026-11-30');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/showtimes') && ($request['from'] ?? null) === '2026-11-30T14:00');
 });
 
 it('stops at a 429 and waits for its Retry-After', function () {
+    config(['services.api_cinema.scope' => 'country']);
     Http::fake([
         'api.api-cinema.com/v1/*' => Http::response(
             ['error' => ['code' => 'weekly_quota_exceeded', 'message' => 'Weekly quota exceeded']],
@@ -237,23 +245,130 @@ it('stops at a 429 and waits for its Retry-After', function () {
     Http::assertSentCount(1);
 });
 
-it('spreads the day’s budget over the day’s runs, and keeps within the week’s quota', function () {
+it('earns its requests over the week, keeps what a run didn’t use, and reads the reset as seconds', function () {
     $api = app(ApiCinema::class);
+    $state = app(SyncState::class);
 
-    // 14:00: 20 runs left today (this one included).
-    expect($api->allowance())->toBe(5);
+    // Nothing earned yet: a few to start.
+    expect($api->allowance())->toBe(ApiCinema::FIRST_REQUESTS);
 
-    $this->travelTo(CarbonImmutable::parse('2026-11-30 23:10:00', 'Europe/Paris'));
-    expect($api->allowance())->toBe(50);
-
-    app(SyncState::class)->put('budget', [
+    $state->put('budget', [
         'day' => '2026-11-30',
-        'used' => 90,
-        'weekly_remaining' => 3,
-        'weekly_reset' => CarbonImmutable::parse('2026-12-02 00:00:00', 'Europe/Paris')->toIso8601String(),
+        'used' => 0,
+        'weekly_remaining' => 100,
+        'weekly_reset' => now()->addDays(7)->toIso8601String(),
+        'credit' => 0,
+        'credit_at' => now()->toIso8601String(),
     ]);
-    // 10 left today, but 3 for the 50 runs until the week's reset.
+    expect($api->allowance())->toBe(0);
+
+    // 100 over 7 days: 1.19 in 2 hours.
+    $this->travel(2)->hours();
     expect($api->allowance())->toBe(1);
+
+    // Not spent, kept: 8.4 twelve hours later (the day changed in between).
+    $this->travel(12)->hours();
+    expect($api->allowance())->toBe(8);
+
+    // Never more than what is left this week.
+    $state->put('budget', ['weekly_remaining' => 3] + $state->get('budget'));
+    expect($api->allowance())->toBe(3);
+
+    // X-Weekly-Quota-Reset: the seconds until Monday 00:00 UTC.
+    Http::fake(['api.api-cinema.com/v1/*' => Http::response(['data' => [], 'meta' => []], 200, [
+        'X-Weekly-Quota-Remaining' => '42',
+        'X-Weekly-Quota-Reset' => '302400',
+    ])]);
+    $api->get('cinemas', ['limit' => 1]);
+    $budget = $state->get('budget');
+    expect($budget['weekly_remaining'])->toBe(42)
+        ->and(CarbonImmutable::parse($budget['weekly_reset'])->getTimestamp())->toBe(now()->addSeconds(302400)->getTimestamp())
+        // A request spends what was earned.
+        ->and($budget['credit'])->toBeLessThan(3.0);
+});
+
+it('nearby: copies the cinemas and the showtimes around the places looked at, and forgets what a walk no longer sees', function () {
+    $area = CinemaArea::query()->create(['lat' => 48.86, 'lng' => 2.38, 'requested_at' => now()]);
+    // Not looked at for weeks: not copied any more.
+    CinemaArea::query()->create(['lat' => 45.76, 'lng' => 4.84, 'requested_at' => now()->subDays(20)]);
+    Cinema::query()->create(['id' => 'lyon', 'name' => 'Lyon', 'lat' => 45.7640, 'lng' => 4.8357]);
+    // Known from an older walk, not given any more: cancelled.
+    seedShowtime('gone', 'c1', 'm1', '2026-12-02 18:00:00', walk: 0);
+    // Elsewhere: not this place's to forget.
+    seedShowtime('elsewhere', 'lyon', 'm1', '2026-12-02 18:00:00', walk: 0);
+
+    Http::fake([
+        'api.api-cinema.com/v1/cinemas*' => Http::response([
+            'data' => [apiCinema('c1', 48.8606, 2.3790)],
+            'meta' => ['limit' => 50, 'offset' => 0, 'total' => 1],
+        ]),
+        'api.api-cinema.com/v1/showtimes*' => Http::sequence()
+            ->push([
+                'data' => [apiShowtime('s1', 'c1', 'm1', '2026-11-30T20:30:00')],
+                'meta' => ['limit' => 50, 'nextCursor' => 'cursor-2', 'syncedAt' => '2026-11-30T13:00:00Z'],
+            ])
+            ->push([
+                'data' => [apiShowtime('s2', 'c1', 'm2', '2026-12-01T21:15:00')],
+                'meta' => ['limit' => 50, 'nextCursor' => null],
+            ])
+            ->push(['data' => [], 'meta' => ['limit' => 50, 'nextCursor' => null]]),
+    ]);
+
+    $sync = app(ShowtimeSync::class);
+    $stats = $sync->run(10);
+    expect($stats['mode'])->toBe('nearby')
+        ->and($stats['requests'])->toBe(3)
+        ->and($stats['areas'])->toBe(1)
+        ->and($stats['completed'])->toBeTrue()
+        ->and(Cinema::query()->find('c1')->lat)->toBe(48.8606)
+        ->and(CinemaShowtime::query()->find('s2'))->not->toBeNull()
+        ->and(CinemaShowtime::query()->find('gone'))->toBeNull()
+        ->and(CinemaShowtime::query()->find('elsewhere'))->not->toBeNull()
+        ->and($area->fresh()->completed_at)->not->toBeNull()
+        ->and($area->fresh()->walk)->toBeNull();
+
+    $showtimes = Http::recorded(fn (Request $request) => str_contains($request->url(), '/showtimes'))->values();
+    [$first] = $showtimes[0];
+    [$second] = $showtimes[1];
+    expect($first['near'])->toBe('48.86,2.38')
+        ->and((int) $first['radius_km'])->toBe(10)
+        ->and($first['from'])->toBe('2026-11-30T14:00')
+        ->and($first['to'])->toBe('2026-12-07')
+        ->and($second['cursor'])->toBe('cursor-2');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/cinemas') && $request['near'] === '48.86,2.38');
+
+    // Copied: nothing to do until it is due again.
+    expect($sync->run(10)['requests'])->toBe(0);
+    $this->travel(13)->hours();
+    $again = $sync->run(10);
+    // Its cinemas are still fresh: only its showtimes.
+    expect($again['requests'])->toBe(1)
+        ->and($again['areas'])->toBe(1);
+});
+
+it('nearby: a place looked at is recorded, and copied right after the response the first time', function () {
+    Bus::fake();
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->getJson('/api/v1/cinemas/nearby?lat=48.8531&lng=2.3692')
+        ->assertOk()
+        ->assertJsonPath('meta.syncing', true)
+        ->assertJsonPath('meta.synced_at', null)
+        ->assertJsonPath('meta.radius_km', 10);
+
+    $area = CinemaArea::query()->sole();
+    expect([$area->lat, $area->lng])->toBe([48.86, 2.36]);
+    Bus::assertDispatchedAfterResponse(SyncCinemas::class);
+
+    $area->forceFill(['completed_at' => now()])->save();
+    Bus::fake();
+    // A street away: the same place.
+    $this->getJson('/api/v1/cinemas/nearby?lat=48.8555&lng=2.3650')
+        ->assertOk()
+        ->assertJsonPath('meta.syncing', false)
+        ->assertJsonPath('meta.synced_at', now()->toIso8601String());
+    expect(CinemaArea::query()->count())->toBe(1);
+    Bus::assertNotDispatchedAfterResponse(SyncCinemas::class);
 });
 
 it('cleans the showtimes before today and the films shown nowhere', function () {
@@ -282,6 +397,7 @@ it('only cleans without a key', function () {
 });
 
 it('gives the cinemas near a place with their films and showtimes of the day, the nearest first', function () {
+    config(['services.api_cinema.scope' => 'country']);
     Sanctum::actingAs(User::factory()->create());
     // Bastille, Oberkampf (2 km), Saint-Denis (9 km), Lyon (390 km).
     Cinema::query()->create(['id' => 'near', 'name' => 'Près', 'lat' => 48.8630, 'lng' => 2.3700, 'website' => 'https://www.ugc.fr/cinema.html', 'city' => 'Paris']);

@@ -17,11 +17,18 @@ class NearbyCinemas
 {
     public const PER_PAGE = 20;
 
+    /** Without a sync around places (scope `country`): the distance by default. */
     public const DEFAULT_RADIUS_KM = 20;
 
     public const MAX_RADIUS_KM = 100;
 
     private const EARTH_KM = 6371.0;
+
+    /** The distance by default: the radius copied around each place (scope `nearby`), else 20 km. */
+    public static function defaultRadius(): int
+    {
+        return ShowtimeSync::scope() === 'nearby' ? ShowtimeSync::radiusKm() : self::DEFAULT_RADIUS_KM;
+    }
 
     /**
      * @return array{

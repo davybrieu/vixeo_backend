@@ -9,14 +9,15 @@ use Throwable;
 
 /**
  * Copies API Cinéma's cinemas and showtimes (ShowtimeSync, docs/cinemas.md), every 30 minutes:
- * new showtimes added, known ones updated, cancelled or removed ones deleted, past ones cleaned,
- * within the day's budget of requests (`API_CINEMA_DAILY_REQUESTS`).
+ * around the places the apps looked at (or the whole country, `API_CINEMA_SCOPE=country`), new
+ * showtimes added, known ones updated, cancelled or removed ones deleted, past ones cleaned, with
+ * the requests earned (the week's quota spread evenly).
  */
 class SyncCinemas extends Command
 {
     protected $signature = 'cinemas:sync
-        {--requests= : At most this many API Cinéma requests (default: the share of today’s budget)}
-        {--full : Start a full walk of the showtimes again}';
+        {--requests= : At most this many API Cinéma requests (default: the ones earned)}
+        {--full : Start the walks of the showtimes again}';
 
     protected $description = 'Copy the cinemas and showtimes of API Cinéma (new, updated, removed, past)';
 
@@ -41,6 +42,12 @@ class SyncCinemas extends Command
             return self::SUCCESS;
         }
 
+        if ($stats['stopped'] === 'busy') {
+            $this->warn('Une autre synchronisation est en cours.');
+
+            return self::SUCCESS;
+        }
+
         $this->info(sprintf(
             '%d requête(s) (%d aujourd’hui) : %d cinémas, %d séances ajoutées ou mises à jour, %d supprimées, %d anciennes nettoyées%s%s.',
             $stats['requests'],
@@ -49,7 +56,12 @@ class SyncCinemas extends Command
             $stats['showtimes'],
             $stats['removed'],
             $stats['cleaned'],
-            $stats['mode'] === null ? '' : ' ('.($stats['mode'] === 'full' ? 'parcours complet' : 'changements').')',
+            match ($stats['mode']) {
+                'nearby' => sprintf(' (%d lieu(x) à jour)', $stats['areas']),
+                'full' => ' (parcours complet)',
+                'incremental' => ' (changements)',
+                default => '',
+            },
             match ($stats['stopped']) {
                 'budget' => ', budget de cette passe atteint',
                 'api' => ', API Cinéma n’a pas répondu',

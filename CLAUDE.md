@@ -406,17 +406,27 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Séances de cinéma** (demande du développeur, 30/11/2026 : la page « Sorties » de l'appli
   devient les cinémas proches et leurs séances ; doc : `docs/cinemas.md`) : copie d'**API Cinéma**
   (`API_CINEMA_KEY`, jamais dans les applis) par `php artisan cinemas:sync` **toutes les 30 min**
-  (`App\Services\Cinemas\ShowtimeSync`) : nettoyage des séances passées, cinémas reparcourus
-  chaque semaine, séances des `API_CINEMA_DAYS` jours par un **parcours complet** (ajout, mise à
-  jour, puis suppression de ce qu'il n'a pas vu), ensuite les **changements** (`updated_since`,
-  `removedAt` ; offre Pro, sinon parcours complets). **Budget** (`ApiCinema`, seul point d'appel) :
-  `API_CINEMA_DAILY_REQUESTS` (100) par jour répartis entre les passes, quota de la semaine
-  (`X-Weekly-Quota-*`), pause après un 429. Tables `cinemas`, `cinema_movies`, `cinema_showtimes`
-  (heure du cinéma), `api_cinema_states`. Routes : `GET /cinemas/nearby?lat=&lng=&date=` (le plus
-  proche d'abord, 20 par page, films et séances avec la version VF / VO / VOST…),
-  `GET /cinemas/places?q=` (adresses, Géoplateforme de l'IGN), `GET /cinema-logos/{cinema}`
-  (icône du site, `CinemaLogos`). `/catalog/releases` reste pour les applis installées. Tests :
-  `CinemasTest.php`.
+  (`App\Services\Cinemas\ShowtimeSync`, une passe à la fois : verrou `cinemas-sync`) et juste
+  après la réponse pour un lieu jamais copié (`App\Jobs\SyncCinemas`) : nettoyage des séances
+  passées, puis selon `API_CINEMA_SCOPE`. **`nearby` (par défaut ; l'offre gratuite = 100 requêtes
+  par semaine, 50 séances par page, ne peut pas copier la France)** : les lieux regardés par
+  `/cinemas/nearby` (`CinemaAreas`, table `cinema_areas`, grille d'environ 2 km, sans lien avec le
+  compte, 14 jours), chacun : ses cinémas (`near`, `radius_km` 10, chaque semaine) puis un
+  **parcours** de ses séances **à partir de maintenant** (`from=…THH:MM`) jusqu'à la fin des
+  `API_CINEMA_DAYS` jours (ajout, mise à jour, puis suppression de ce qu'il n'a pas vu à ses
+  cinémas), recopié après `API_CINEMA_REFRESH_HOURS` (12). **`country`** (offre Pro au moins) :
+  catalogue des cinémas chaque semaine, parcours complet du pays, puis les **changements**
+  (`updated_since`, `removedAt` ; offre Pro, sinon parcours complets). Parcours numérotés par un
+  seul compteur (`walks`). **Budget** (`ApiCinema`, seul point d'appel) : les requêtes **se gagnent
+  au fil du temps** (ce qui reste de la semaine, `X-Weekly-Quota-Remaining`, réparti jusqu'à
+  `X-Weekly-Quota-Reset`, **des secondes** jusqu'au lundi 00:00 UTC ; avant, ce qui reste de
+  `API_CINEMA_DAILY_REQUESTS` aujourd'hui), ce qui n'est pas utilisé est gardé, pause après un 429.
+  Tables `cinemas`, `cinema_movies`, `cinema_showtimes` (heure du cinéma), `cinema_areas`,
+  `api_cinema_states`. Routes : `GET /cinemas/nearby?lat=&lng=&date=` (le plus proche d'abord, 20
+  par page, distance par défaut = le rayon copié, films et séances avec la version VF / VO / VOST… ;
+  `meta.syncing` : lieu copié pour la première fois), `GET /cinemas/places?q=` (adresses,
+  Géoplateforme de l'IGN), `GET /cinema-logos/{cinema}` (icône du site, `CinemaLogos`).
+  `/catalog/releases` reste pour les applis installées. Tests : `CinemasTest.php`.
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
   `logo_url`, et `link` à créditer). Test : `Catalog/WatchProvidersTest.php`.
