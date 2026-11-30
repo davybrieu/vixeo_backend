@@ -1,0 +1,46 @@
+name: Dependencies report
+
+# Temporary (30/11/2026): every package at the newest version the constraints of composer.json
+# allow, checked by the whole test suite, and the resulting composer.lock printed in the log
+# (Packagist can't be reached from the development container). Read-only: nothing is committed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/dependencies-report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Update, test and print the lock file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: Update the packages
+        run: composer update --with-all-dependencies --no-interaction --prefer-dist
+
+      - name: Newer versions outside the constraints
+        run: composer outdated --direct || true
+
+      - name: Run test suite
+        run: php artisan test --compact
+
+      - name: Print composer.lock
+        if: always()
+        run: |
+          echo "----- BEGIN composer.lock -----"
+          cat composer.lock
+          echo "----- END composer.lock -----"
