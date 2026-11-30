@@ -24,7 +24,7 @@ class WeeklyReleasesController extends Controller
         $validated = $request->validate([
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'type' => ['sometimes', 'in:all,movie,tv,episode'],
+            'type' => ['sometimes', 'string', 'in:all,movie,tv,episode'],
         ]);
 
         $from = CarbonImmutable::parse($validated['from'], 'UTC');

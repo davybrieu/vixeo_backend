@@ -47,6 +47,7 @@ it('changes the email address only after its one-time confirmation link is used'
     $url = null;
     Notification::assertSentTo($this->user, EmailChangeLink::class, function (EmailChangeLink $mail) use (&$url) {
         $url = $mail->url;
+
         return true;
     });
 
@@ -60,7 +61,7 @@ it('changes the email address only after its one-time confirmation link is used'
         'code_verifier' => $verifier,
         'device_name' => 'iPhone',
     ])->assertOk()->assertJsonPath('user.email', 'nouveau@example.com')
-      ->assertJsonPath('user.email_verified', true);
+        ->assertJsonPath('user.email_verified', true);
 
     expect($this->user->fresh()->email)->toBe('nouveau@example.com')
         ->and($this->user->fresh()->email_verified_at)->not->toBeNull();
@@ -87,6 +88,7 @@ it('e-mails the account data as JSON without authentication secrets', function (
     Notification::assertSentTo($this->user, AccountDataExport::class, function (AccountDataExport $n) {
         $data = $n->data;
         $mail = $n->toMail($this->user);
+
         return $data['account']['email'] === 'davy@example.com'
             && ! array_key_exists('has_password', $data['account'])
             && $data['profiles'][0]['name'] === 'Léa'

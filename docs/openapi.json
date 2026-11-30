@@ -2718,82 +2718,188 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "JustWatch's page of the title for this country (credit of the data), or null."
                                                 },
                                                 "flatrate": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "array",
-                                                            "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "provider_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "provider_name": {
                                                                 "type": "string"
                                                             },
-                                                            "minItems": 0,
-                                                            "maxItems": 0
-                                                        }
-                                                    ]
+                                                            "logo_path": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "logo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "display_priority": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "provider_id",
+                                                            "provider_name",
+                                                            "logo_path",
+                                                            "logo_url",
+                                                            "display_priority"
+                                                        ]
+                                                    }
                                                 },
                                                 "free": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "array",
-                                                            "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "provider_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "provider_name": {
                                                                 "type": "string"
                                                             },
-                                                            "minItems": 0,
-                                                            "maxItems": 0
-                                                        }
-                                                    ]
+                                                            "logo_path": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "logo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "display_priority": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "provider_id",
+                                                            "provider_name",
+                                                            "logo_path",
+                                                            "logo_url",
+                                                            "display_priority"
+                                                        ]
+                                                    }
                                                 },
                                                 "ads": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "array",
-                                                            "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "provider_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "provider_name": {
                                                                 "type": "string"
                                                             },
-                                                            "minItems": 0,
-                                                            "maxItems": 0
-                                                        }
-                                                    ]
+                                                            "logo_path": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "logo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "display_priority": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "provider_id",
+                                                            "provider_name",
+                                                            "logo_path",
+                                                            "logo_url",
+                                                            "display_priority"
+                                                        ]
+                                                    }
                                                 },
                                                 "rent": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "array",
-                                                            "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "provider_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "provider_name": {
                                                                 "type": "string"
                                                             },
-                                                            "minItems": 0,
-                                                            "maxItems": 0
-                                                        }
-                                                    ]
+                                                            "logo_path": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "logo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "display_priority": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "provider_id",
+                                                            "provider_name",
+                                                            "logo_path",
+                                                            "logo_url",
+                                                            "display_priority"
+                                                        ]
+                                                    }
                                                 },
                                                 "buy": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "array",
-                                                            "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "provider_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "provider_name": {
                                                                 "type": "string"
                                                             },
-                                                            "minItems": 0,
-                                                            "maxItems": 0
-                                                        }
-                                                    ]
+                                                            "logo_path": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "logo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "display_priority": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "provider_id",
+                                                            "provider_name",
+                                                            "logo_path",
+                                                            "logo_url",
+                                                            "display_priority"
+                                                        ]
+                                                    }
                                                 },
                                                 "source": {
                                                     "type": "string",
@@ -4693,74 +4799,6 @@
                 }
             }
         },
-        "/v1/auth/email/link": {
-            "post": {
-                "operationId": "v1.auth.email.request",
-                "summary": "Legacy link endpoint retained for older installed app versions; new apps use OTP",
-                "tags": [
-                    "EmailLogin"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "maxLength": 255
-                                    },
-                                    "redirect_uri": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "code_challenge": {
-                                        "type": "string",
-                                        "pattern": "^[A-Za-z0-9_-]{43}$"
-                                    }
-                                },
-                                "required": [
-                                    "email",
-                                    "redirect_uri",
-                                    "code_challenge"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Si un compte utilise cette adresse, un lien de connexion vient de lui \u00eatre envoy\u00e9."
-                                        },
-                                        "expires_in_minutes": {
-                                            "type": "integer",
-                                            "const": 15
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "expires_in_minutes"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
         "/v1/auth/email/verify": {
             "post": {
                 "operationId": "v1.auth.email.verify",
@@ -5098,7 +5136,7 @@
         "/v1/auth/email/token": {
             "post": {
                 "operationId": "v1.auth.email.token",
-                "summary": "Legacy PKCE exchange retained for email-change links and older installed apps",
+                "summary": "The PKCE exchange that ends the change of an account's e-mail address (its link, then the app)",
                 "tags": [
                     "EmailLogin"
                 ],
@@ -14899,14 +14937,51 @@
                         ],
                         "description": "Its own cover (POST /profiles/{id}/cover), shown instead of `cover`; null = `cover`."
                     },
+                    "audio_language": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Preferred audio language, null = original version."
+                    },
+                    "subtitle_language": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Preferred subtitles, null = none."
+                    },
+                    "no_spoiler": {
+                        "type": "boolean",
+                        "description": "Hide episode artwork, titles and descriptions until selected."
+                    },
+                    "skip_intro": {
+                        "type": "boolean",
+                        "description": "Segments the player skips by itself (TheIntroDB timestamps, see GET \u2026/segments)."
+                    },
+                    "skip_recap": {
+                        "type": "boolean"
+                    },
+                    "skip_credits": {
+                        "type": "boolean"
+                    },
+                    "skip_preview": {
+                        "type": "boolean"
+                    },
+                    "rate_after_watching": {
+                        "type": "boolean",
+                        "description": "At the end of a movie or an episode, the player proposes to rate it."
+                    },
                     "position": {
                         "type": "integer"
                     },
                     "onboarded": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "The first launch (rate known titles, accounts to follow) was done or skipped."
                     },
                     "registration_completed": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "The profile of a new account was filled in (name, username, avatar, cover)."
                     },
                     "created_at": {
                         "type": [
@@ -14934,6 +15009,14 @@
                     "photo_url",
                     "cover",
                     "cover_url",
+                    "audio_language",
+                    "subtitle_language",
+                    "no_spoiler",
+                    "skip_intro",
+                    "skip_recap",
+                    "skip_credits",
+                    "skip_preview",
+                    "rate_after_watching",
                     "position",
                     "onboarded",
                     "registration_completed",

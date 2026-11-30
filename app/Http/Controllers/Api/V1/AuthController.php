@@ -3,12 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\V1\UserResource;
-use App\Services\Accounts;
-use App\Services\EmailLogins;
-use App\Services\SocialLogin\SocialLogins;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -17,31 +12,6 @@ use Illuminate\Http\Response;
  */
 class AuthController extends Controller
 {
-    /**
-     * Create an account.
-     *
-     * Also creates a first profile named after the user (with an avatar and a cover of the catalogs,
-     * at random) and sends a one-time email sign-in link.
-     *
-     * @unauthenticated
-     */
-    public function register(RegisterRequest $request, Accounts $accounts, EmailLogins $logins): JsonResponse
-    {
-        abort_unless(SocialLogins::validRedirect($request->validated('redirect_uri')), 422, 'Adresse de retour invalide.');
-
-        $user = $accounts->create(
-            $request->validated('name'),
-            $request->validated('email'),
-            $request->validated('username'),
-        );
-        $logins->send($user, $request->validated('redirect_uri'), $request->validated('code_challenge'));
-
-        return response()->json([
-            'message' => 'Votre compte a été créé. Consultez votre boîte e-mail pour vous connecter.',
-            'expires_in_minutes' => EmailLogins::LINK_TTL / 60,
-        ], Response::HTTP_CREATED);
-    }
-
     /**
      * Log out (revoke the current token).
      */
@@ -59,5 +29,4 @@ class AuthController extends Controller
     {
         return new UserResource($request->user());
     }
-
 }

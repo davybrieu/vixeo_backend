@@ -1,101 +1,74 @@
 <?php
 
 use App\Models\User;
-use App\Notifications\EmailLoginLink;
+use App\Notifications\EmailChangeLink;
 use App\Services\SocialLogin\SocialLogins;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 
-function emailLoginPayload(string $email = 'davy@example.com', string $verifier = 'a123456789012345678901234567890123456789012'): array
+const AUTH_VERIFIER = 'a123456789012345678901234567890123456789012';
+
+/** Asks for a new address of [$user] and follows the e-mailed link: the PKCE code it gives the app. */
+function emailChangeCode(User $user, string $email = 'nouveau@example.com'): string
 {
-    return [
+    test()->withToken($user->createToken('Pixel')->plainTextToken)->postJson('/api/v1/me/email', [
         'email' => $email,
         'redirect_uri' => SocialLogins::APP_REDIRECT,
-        'code_challenge' => SocialLogins::challenge($verifier),
-    ];
-}
+        'code_challenge' => SocialLogins::challenge(AUTH_VERIFIER),
+    ])->assertOk();
+    app('auth')->forgetGuards();
 
-function consumeEmailLoginLink(User $user, string $verifier = 'a123456789012345678901234567890123456789012'): string
-{
     $url = null;
-    Notification::assertSentTo($user, EmailLoginLink::class, function (EmailLoginLink $notification) use (&$url) {
+    Notification::assertSentTo($user, EmailChangeLink::class, function (EmailChangeLink $notification) use (&$url) {
         $url = $notification->url;
+
         return true;
     });
-
     $path = (string) parse_url((string) $url, PHP_URL_PATH);
     $query = (string) parse_url((string) $url, PHP_URL_QUERY);
     $response = test()->get($path.'?'.$query);
     expect($response->status())->toBe(303);
     parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $callback);
+
     return (string) ($callback['code'] ?? '');
 }
 
 beforeEach(fn () => Notification::fake());
 
 it('does not expose the legacy registration endpoint', function () {
-    $payload = emailLoginPayload() + ['name' => 'Davy', 'username' => 'davy'];
+    $payload = ['email' => 'davy@example.com', 'name' => 'Davy', 'username' => 'davy'];
 
     $this->postJson('/api/v1/auth/register', $payload)->assertNotFound();
     expect(User::where('email', 'davy@example.com')->exists())->toBeFalse();
 });
 
 it('does not validate or create accounts through the legacy registration endpoint', function () {
-    $payload = emailLoginPayload('taken@example.com') + ['name' => '', 'username' => 'x'];
+    $payload = ['email' => 'taken@example.com', 'name' => '', 'username' => 'x'];
     User::factory()->create(['email' => 'taken@example.com']);
 
     $this->postJson('/api/v1/auth/register', $payload)->assertNotFound();
 });
 
-it('sends an email link to an existing account and signs in after it is consumed', function () {
-    $user = User::factory()->unverified()->create(['email' => 'davy@example.com']);
-    $verifier = 'a123456789012345678901234567890123456789012';
-    $this->postJson('/api/v1/auth/email/link', emailLoginPayload(verifier: $verifier))
-        ->assertOk()
-        ->assertJsonPath('expires_in_minutes', 15);
-
-    $code = consumeEmailLoginLink($user);
-    expect($code)->not->toBeEmpty();
-
-    $response = $this->postJson('/api/v1/auth/email/token', [
-        'code' => $code,
-        'code_verifier' => $verifier,
-        'device_name' => 'Pixel 8',
-    ])->assertOk()->assertJsonStructure(['token', 'user' => ['id', 'email', 'email_verified']])
-      ->assertJsonPath('user.email_verified', true);
-
-    expect($user->fresh()->email_verified_at)->not->toBeNull()
-        ->and($user->tokens()->first()->name)->toBe('Pixel 8');
-});
-
-it('does not reveal whether an email address has an account', function () {
-    $payload = emailLoginPayload('nobody@example.com');
-    $this->postJson('/api/v1/auth/email/link', $payload)
-        ->assertOk()
-        ->assertJsonPath('message', 'Si un compte utilise cette adresse, un lien de connexion vient de lui être envoyé.');
+it('no longer signs in with an e-mailed link: the app sends a code', function () {
+    User::factory()->create(['email' => 'davy@example.com']);
+    $this->postJson('/api/v1/auth/email/link', [
+        'email' => 'davy@example.com', 'redirect_uri' => SocialLogins::APP_REDIRECT, 'code_challenge' => str_repeat('a', 43),
+    ])->assertNotFound();
     Notification::assertNothingSent();
 });
 
-it('allows a magic link to be consumed only once', function () {
+it('lets the link of an e-mail change be used only once', function () {
     $user = User::factory()->create(['email' => 'davy@example.com']);
-    $this->postJson('/api/v1/auth/email/link', emailLoginPayload())->assertOk();
-    $code = consumeEmailLoginLink($user);
-    $this->postJson('/api/v1/auth/email/token', [
-        'code' => $code,
-        'code_verifier' => 'a123456789012345678901234567890123456789012',
-        'device_name' => 'Pixel',
-    ])->assertOk();
-    $this->postJson('/api/v1/auth/email/token', [
-        'code' => $code,
-        'code_verifier' => 'a123456789012345678901234567890123456789012',
-        'device_name' => 'Pixel',
-    ])->assertUnprocessable()->assertJsonValidationErrors('code');
+    $code = emailChangeCode($user);
+    $exchange = ['code' => $code, 'code_verifier' => AUTH_VERIFIER, 'device_name' => 'Pixel'];
+
+    $this->postJson('/api/v1/auth/email/token', $exchange)->assertOk()->assertJsonPath('user.email', 'nouveau@example.com');
+    $this->postJson('/api/v1/auth/email/token', $exchange)->assertUnprocessable()->assertJsonValidationErrors('code');
 });
 
 it('rejects a wrong PKCE verifier', function () {
     $user = User::factory()->create(['email' => 'davy@example.com']);
-    $this->postJson('/api/v1/auth/email/link', emailLoginPayload())->assertOk();
-    $code = consumeEmailLoginLink($user);
+    $code = emailChangeCode($user);
     $this->postJson('/api/v1/auth/email/token', [
         'code' => $code,
         'code_verifier' => str_repeat('z', 43),

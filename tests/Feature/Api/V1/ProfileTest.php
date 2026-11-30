@@ -2,6 +2,8 @@
 
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\AvatarCatalog;
+use App\Services\CoverCatalog;
 use Laravel\Sanctum\Sanctum;
 
 it('stores the only profile directly on the users row', function () {
@@ -102,13 +104,12 @@ it('keeps a biography to 160 characters', function () {
         ->assertJsonPath('errors.bio.0', 'Le champ biographie ne doit pas contenir plus de 160 caractères.');
 });
 
-
 it('requires a name, username, avatar and banner before first-time registration can be completed', function () {
     $profile = Profile::factory()->for($this->user)->create([
         'name' => 'Moi',
         'username' => 'moi',
-        'avatar' => app(\App\Services\AvatarCatalog::class)->randomId(),
-        'cover' => app(\App\Services\CoverCatalog::class)->randomId(),
+        'avatar' => app(AvatarCatalog::class)->randomId(),
+        'cover' => app(CoverCatalog::class)->randomId(),
     ]);
 
     $this->patchJson("/api/v1/profiles/{$profile->id}", ['registration_completed' => true])
@@ -118,8 +119,8 @@ it('requires a name, username, avatar and banner before first-time registration 
     $this->patchJson("/api/v1/profiles/{$profile->id}", [
         'name' => 'Davy',
         'username' => 'davy',
-        'avatar' => app(\App\Services\AvatarCatalog::class)->randomId(),
-        'cover' => app(\App\Services\CoverCatalog::class)->randomId(),
+        'avatar' => app(AvatarCatalog::class)->randomId(),
+        'cover' => app(CoverCatalog::class)->randomId(),
         'registration_completed' => true,
     ])->assertOk()
         ->assertJsonPath('data.registration_completed', true);

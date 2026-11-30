@@ -273,10 +273,12 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   un `ProfileItem` par profil + `source` + `item_id`. Ne jamais écrire ces items ailleurs que
   dans `ProfileSync` (révision et dates de changement). Fusion par groupe (« À voir » =
   `favorite`, progression, vu, « J'aime » ❤ = `liked` (films, séries ; rétablis le 20/11/2026,
-  demande du développeur ; un J'aime, pas des favoris), personnes suivies = `followed` (items `person:<id>`, type `person`)),
-  le plus récent gagne ; listes publiques d'un membre : `/social/profiles/{username}/liked` et
-  `/people` ; chaque écriture prend `++users.sync_revision` sous verrou.
-- **Recherche de membres** (`GET /social/search`, `SocialProfileController`) : profils adultes
+  demande du développeur ; un J'aime, pas des favoris)), le plus récent gagne ; liste publique
+  d'un membre : `/social/profiles/{username}/liked` ; chaque écriture prend
+  `++users.sync_revision` sous verrou. **Plus de personnes suivies** (acteurs, réalisateurs… :
+  supprimées le 25/11/2026, demande du développeur : ni groupe `followed`, ni type `person`, ni
+  `/people`, ni `people_count`) ; ne pas les réintroduire.
+- **Recherche de membres** (`GET /social/search`, `SocialProfileController`) : comptes
   avec un pseudo, **jamais le profil actif lui-même** (demande du développeur, 20/11/2026 : on
   ouvre son propre profil par la navigation, « Profil »). Les listes de comptes (recherche,
   abonnés, abonnements) ne donnent que l'identité (`identity`) ; les compteurs (une sous-requête
@@ -344,7 +346,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Messagerie** (doc : `docs/messagerie.md`, le développeur, 22/11/2026, comme Instagram) :
   conversations directes (une **demande** d'abord, acceptée ou refusée), **groupes** (administrateurs,
   31 membres), photos et vidéos (disque privé, servies aux membres seulement), accusés de lecture,
-  suppression d'un message pour tous, blocage ; profils adultes avec un pseudo. Écritures :
+  suppression d'un message pour tous, blocage ; comptes avec un pseudo. Écritures :
   `App\Services\Messaging\Conversations` **uniquement** (modèles `Conversation`,
   `ConversationMember`, `DirectMessage`, `MessageAttachment`, `MessageRead`, `MessageBlock` ; tables
   `direct_*`), listes en un nombre fixe de requêtes. Un groupe n'a pas de paire de profils
@@ -370,14 +372,35 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `App\Services\SocialLogin\SocialLogins` (états et codes dans le cache, 10 et 5 min, une fois),
   `GoogleSignIn`, `AppleSignIn` (client secret ES256 : `App\Support\Jwt`), table
   `social_accounts` (fournisseur + `subject`). Compte trouvé par le compte lié, sinon par
-  l'adresse (vérifiée par le fournisseur ; **adresse jamais prouvée côté Vixeo : mot de passe et
-  autres appareils retirés**, contre une inscription faite d'avance avec l'adresse d'un autre),
-  sinon créé **sans mot de passe** (`users.password` nullable, `has_password`, `providers` dans
-  `UserResource` ; `App\Services\Accounts` partagé avec l'inscription). Le code de « mot de passe
-  oublié » prouve l'adresse (`email_verified_at`). **Pas de relation `socialAccounts()` sur
+  l'adresse (vérifiée par le fournisseur ; **adresse jamais prouvée côté Vixeo : autres appareils
+  retirés**, contre une inscription faite d'avance avec l'adresse d'un autre), sinon **pas encore
+  de compte** : un `registration_ticket`, puis `POST /auth/register/profile` (voir « Compte ») ;
+  `providers` dans `UserResource`. **Pas de relation `socialAccounts()` sur
   `User`** : elle faisait perdre à Scramble les formes des profils (`SocialCards::identity`) ;
   passer par `SocialAccount::query()` / `SocialAccount::providersOf`.
-- **Compte** (doc : `docs/compte.md`) : aucune colonne ni API de mot de passe ; connexion e-mail par lien à usage unique (15 min, usage unique, PKCE), inscription avec création du compte et envoi du lien, changement d'adresse e-mail sans mot de passe, suppression du compte par session authentifiée, export des données par e-mail.
+- **Compte et profil unique** (doc : `docs/compte.md` ; demandes du développeur, 27-28/11/2026) :
+  **aucun mot de passe** (ni colonne ni API). Connexion e-mail par **code à six chiffres**
+  (`App\Services\EmailLogins`, `POST /auth/email/code` puis `/auth/email/verify` : 10 min, haché,
+  5 essais faux par adresse en 10 min) ; l'ancien lien de connexion (`auth/email/link`) est
+  supprimé (30/11/2026). **Le compte n'est créé qu'une fois l'adresse prouvée et le profil
+  rempli** : une adresse inconnue (ou une identité Google / Apple nouvelle) reçoit un
+  `registration_ticket`, puis `POST /auth/register/profile` (nom, pseudo, avatar, couverture…)
+  crée le compte (`App\Services\Accounts`, `registration_completed_at` posé, `onboarded_at` nul :
+  le premier lancement reste à faire). **Un seul profil par compte, dans la table `users`**
+  (migration `merge_profiles_into_users`, 28/11/2026 : plus de table `profiles`, les colonnes
+  `profile_id` pointent sur `users`) ; `App\Models\Profile` est un modèle de compatibilité sur
+  `users`, résolu par `ResolveProfile` (plus d'en-tête `X-Profile-Id`, plus de profils enfants, de
+  PIN ni de contrôle parental). Routes : `GET|POST /profiles`, `GET|PUT|PATCH /profiles/{id}`.
+  Changement d'adresse e-mail par lien de confirmation (`POST /me/email`, `GET /auth/email/consume`,
+  `POST /auth/email/token`, PKCE), suppression du compte par session authentifiée, export des
+  données par e-mail. Mails envoyés par Resend (`MAIL_MAILER=resend`).
+- **Sorties de la semaine** (doc : `docs/sorties.md`, 25/11/2026) : `GET /catalog/releases?from=&to=&type=`
+  (7 jours au plus ; films, nouvelles séries, épisodes, dans le monde entier ;
+  `App\Services\Tmdb\WeeklyReleases`, cache de 12 h, gardé 7 jours si TMDb tombe), recalculées
+  chaque nuit (`vixeo:releases-sync`, 04:20). Page « Sorties » de l'appli.
+- **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
+  (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
+  `logo_url`, et `link` à créditer). Test : `Catalog/WatchProvidersTest.php`.
 
 - **Mises à jour des applis** (doc : `docs/mise-a-jour.md`) : **seule source, les releases
   GitHub** `android-<build>` (APK) et `windows-<build>` (installateur `.exe`) publiées par la CI
@@ -393,8 +416,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Avatars de profil** : `resources/avatars/catalog.json`, regroupés par licence (`GET /avatars`,
   triés par nom). Un avatar = pixel art 12×12 (`pixels` + `palette`) ou `image_url`. Le profil
   stocke l'`id` (validé contre le catalogue) : ne jamais renommer ni supprimer un id utilisé.
-  Un nouveau profil (y compris le premier, créé à l'inscription) reçoit un avatar du catalogue au
-  hasard s'il n'en choisit pas (`AvatarCatalog::randomId`).
+  L'inscription demande un avatar et une couverture du catalogue (`auth/register/profile`) ;
+  `Accounts::create` en tire au hasard quand on ne les donne pas (`AvatarCatalog::randomId`).
   Les avatars fournis sont des créations originales « Vixeo » : n'ajouter des images de vraies
   licences de jeux vidéo qu'avec les droits d'utilisation.
   **Photo de profil** (demande du développeur, 23/11/2026 ; `docs/social.md`) : en plus de
@@ -409,8 +432,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   style ; motif + couleurs **dessinés par les applis**, `App\Services\CoverCatalog` ; ne jamais
   renommer ni supprimer un id utilisé) ou son image (`POST / DELETE /profiles/{id}/cover`,
   `App\Services\ProfileCovers` : partie centrale 3:1, 1 500 × 500, même traitement que les photos,
-  `ProfileImages` ; `GET /profile-covers/{nom}`). **Un nouveau profil (inscription comprise) reçoit
-  une couverture du catalogue au hasard**, comme l'avatar. `cover` / `cover_url` dans
+  `ProfileImages` ; `GET /profile-covers/{nom}`). La couverture du catalogue se choisit à
+  l'inscription, comme l'avatar. `cover` / `cover_url` dans
   `ProfileResource`, la page d'un membre et l'export ; fichier supprimé avec le compte ;
   `vixeo:moderate … cover` la retire.
 - **TV en direct : supprimée le 30/11/2026** (demande du développeur) : ni chaînes, ni guide des
@@ -450,11 +473,12 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 
 ## Branches et déploiement
 
-- Ce dépôt contient uniquement l'API Laravel. Deux workflows GitHub Actions ajoutés par
-  le développeur le 22/11/2026 : « Messaging tests » (`messaging-tests.yml`, les tests de la
-  messagerie quand ses fichiers changent) et « Update Composer lock » (`update-composer-lock.yml` :
-  met à jour `composer.lock` pour Reverb quand `composer.json` change et pousse sur `main`, ce qui
-  redéploie). Pas de CI complète : lancer Pint et Pest avant chaque push.
+- Ce dépôt contient uniquement l'API Laravel. Workflows GitHub Actions : **« Backend tests »**
+  (`backend-tests.yml`, 27/11/2026 : toute la suite Pest sur SQLite à chaque push et pull request ;
+  elle doit rester verte), « Messaging tests » (`messaging-tests.yml`, les tests de la messagerie
+  quand ses fichiers changent) et « Update Composer lock » (`update-composer-lock.yml` : met à jour
+  `composer.lock` pour Reverb et Resend quand `composer.json` change et pousse sur `main`, ce qui
+  redéploie). Lancer Pint (`pint --test` propre) et Pest avant chaque push.
 
 - Pour l'instant, le travail se fait **directement sur `main`** (demande du développeur).
 - `main` est déployée automatiquement par Laravel Forge (Push to deploy, domaine API uniquement) : voir [`docs/deploiement.md`](docs/deploiement.md).
@@ -471,7 +495,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   saison / personne, recherche groupée et par type, filtres et tri), mis en cache, synchro du profil unique du compte
   (favoris, progression / « Continuer à regarder », vus ; push / pull avec curseur),
   avatars de profil par licence, connexion TV
-  par code, mot de passe oublié (code par e-mail), appareils connectés, suppression du compte
+  par code, connexion par code e-mail, appareils connectés, suppression du compte
   et export des données (RGPD), vérification des mises à jour des applis (releases GitHub).
 - Pas encore fait : complément en anglais quand le résumé français manque.
 - Fait aussi : réglages de lecture du profil et recherches récentes synchronisés, moments à passer
@@ -499,7 +523,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - Fait aussi (23/11/2026) : réseau social des films et séries : fil, listes et top 10, commentaires
   et spoilers, bilan de l'année, fiche sociale d'un titre, goûts en commun et comptes à
   suivre, blocage partout et masquage, signalements et modération, partage dans les messages,
-  4 favoris, note en fin de lecture, premier lancement (`docs/social.md`, `docs/moderation.md`).
+  note en fin de lecture, premier lancement (`docs/social.md`, `docs/moderation.md`).
 - Prochaine étape possible : configuration distante.
 - Écarté : serveurs multimédias de l'utilisateur (Jellyfin / Plex / Emby), la lecture passe par
   les serveurs de Vixeo.

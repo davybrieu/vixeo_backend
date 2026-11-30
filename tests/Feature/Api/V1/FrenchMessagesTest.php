@@ -43,16 +43,16 @@ it('translates 404 without leaking model names', function () {
 });
 
 it('translates 405', function () {
-    $this->putJson('/api/v1/auth/email/link')->assertMethodNotAllowed()->assertExactJson(['message' => 'Méthode non autorisée.']);
+    $this->putJson('/api/v1/auth/email/code')->assertMethodNotAllowed()->assertExactJson(['message' => 'Méthode non autorisée.']);
 });
 
 it('translates 429 with the waiting time', function () {
-    $payload = ['email' => 'x@example.com', 'redirect_uri' => 'app.vixeo://auth', 'code_challenge' => str_repeat('a', 43)];
+    $payload = ['email' => 'x@example.com', 'code' => '000000', 'device_name' => 'Pixel'];
     foreach (range(1, 10) as $i) {
-        $this->postJson('/api/v1/auth/email/link', $payload);
+        $this->postJson('/api/v1/auth/email/verify', $payload);
     }
 
-    $response = $this->postJson('/api/v1/auth/email/link', $payload)->assertTooManyRequests();
+    $response = $this->postJson('/api/v1/auth/email/verify', $payload)->assertTooManyRequests();
     expect($response->json('message'))->toMatch('/^Trop de tentatives\\. Réessayez dans \\d+ secondes\\.$/');
     $response->assertHeader('Retry-After');
 });

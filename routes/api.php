@@ -43,7 +43,6 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('v1.')->group(function () {
     Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(function () {
         Route::post('email/code', [EmailLoginController::class, 'sendCode'])->name('email.code');
-        Route::post('email/link', [EmailLoginController::class, 'request'])->name('email.request'); // Legacy clients.
         Route::post('email/verify', [EmailLoginController::class, 'verifyCode'])->name('email.verify');
         Route::post('register/profile', [EmailLoginController::class, 'completeRegistration'])->name('register.profile');
         Route::get('email/waiting', [EmailLoginController::class, 'waiting'])->name('email.waiting');
@@ -112,8 +111,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
     });
 
-    // Catalog metadata, title search and playback helpers require an account. The active profile
-    // header is validated and used for age filtering.
+    // Catalog metadata, title search and playback helpers require an account; its profile gives
+    // the images it chose for each title.
     Route::prefix('catalog')->name('catalog.')->middleware(['auth:sanctum', 'throttle:catalog', ResolveProfile::class])->group(function () {
         Route::get('home', [CatalogController::class, 'home'])->name('home');
         Route::get('releases', [WeeklyReleasesController::class, 'index'])->name('releases');

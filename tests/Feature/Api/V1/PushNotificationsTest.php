@@ -189,7 +189,7 @@ describe('the app’s registration', function () {
     it('keeps one registration per app; the same app signed in again replaces the old one', function () {
         [$user, $profile, $bearer] = pushApp();
         $register = fn (string $bearer, string $token, bool $episodes = true) => $this->withToken($bearer)
-                        ->putJson('/api/v1/push/device', ['token' => $token, 'platform' => 'android', 'new_episodes' => $episodes])
+            ->putJson('/api/v1/push/device', ['token' => $token, 'platform' => 'android', 'new_episodes' => $episodes])
             ->assertSuccessful();
 
         $register($bearer, 'fcm-a');
@@ -212,7 +212,8 @@ describe('the app’s registration', function () {
     it('is removed when the app signs out, or on request', function () {
         [, $profile, $bearer] = pushApp();
         $this->withToken($bearer)->putJson('/api/v1/push/device', ['token' => 'fcm-a', 'platform' => 'android', 'new_episodes' => false])->assertSuccessful();
-        expect(PushDevice::sole()->profile_id)->toBeNull();
+        // The account's single profile, resolved without any header.
+        expect(PushDevice::sole()->profile_id)->toBe($profile->id);
 
         $this->withToken($bearer)->deleteJson('/api/v1/push/device')->assertNoContent();
         expect(PushDevice::count())->toBe(0);

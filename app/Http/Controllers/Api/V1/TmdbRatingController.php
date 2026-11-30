@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\MediaType;
 use App\Enums\RatedSort;
-use App\Enums\RatedType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\RatedListRequest;
 use App\Http\Requests\Api\V1\RateRequest;

@@ -2,14 +2,13 @@
 
 use App\Models\SocialAccount;
 use App\Models\User;
-use App\Services\SocialLogin\SocialLogins;
 use App\Services\AvatarCatalog;
 use App\Services\CoverCatalog;
+use App\Services\SocialLogin\SocialLogins;
 use App\Support\Jwt;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
-use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     Http::preventStrayRequests();
@@ -326,4 +325,3 @@ it('keeps an Apple relay identity pending until the profile is completed', funct
     expect($response->json('registration_ticket'))->toBeString()
         ->and(User::where('email', 'q9@privaterelay.appleid.com')->exists())->toBeFalse();
 });
-

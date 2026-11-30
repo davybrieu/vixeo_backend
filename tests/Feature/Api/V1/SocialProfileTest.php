@@ -56,7 +56,7 @@ it('shows a member\'s public page, with the avatar to draw it', function () {
         ->assertJsonPath('data.avatar', $this->member->avatar)
         ->assertJsonPath('data.bio', 'Fan de science-fiction.')
         // Its page on the site, shared from the app.
-        ->assertJsonPath('data.share_url', 'https://app.vixeo.test/member/lea');
+        ->assertJsonPath('data.share_url', 'https://vixeo.test/member/lea');
 
     $this->getJson('/api/v1/social/search?query=le')
         ->assertOk()
@@ -141,8 +141,9 @@ it('never gives a profile a username that is a page of the site or of the app', 
         ->assertOk()
         ->assertJsonPath('data.username', 'accueil_2');
 
-    $this->postJson('/api/v1/auth/register', [
-        'name' => 'Paul', 'username' => 'faq', 'email' => 'paul@example.com', 'device_name' => 'Pixel',
+    $this->postJson('/api/v1/auth/register/profile', [
+        'registration_ticket' => str_repeat('a', 64), 'device_name' => 'Pixel',
+        'name' => 'Paul', 'username' => 'faq', 'avatar' => 'vixeo-fox', 'cover' => 'aurora',
     ])->assertUnprocessable()->assertJsonValidationErrors('username');
 
     // Every page of the site with a one-word address is reserved; every reserved word could be one.

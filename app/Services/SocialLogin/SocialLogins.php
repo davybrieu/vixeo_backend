@@ -218,6 +218,7 @@ final class SocialLogins
                 if (! $identity->emailVerified) {
                     throw new SocialLoginFailed(SocialLoginFailed::UNVERIFIED);
                 }
+
                 return [null, true, $identity];
             }
 

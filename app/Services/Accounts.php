@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A new Vixeo account and its first profile: the sign-up with an address and a password
- * (`auth/register`), or the first « Continuer avec Google / Apple » (SocialLogin\SocialLogins).
+ * A new Vixeo account and its profile (the same row), once its address is proven and its profile
+ * filled in: `POST /auth/register/profile`, after a code sent by e-mail or the first « Continuer
+ * avec Google / Apple » (SocialLogin\SocialLogins).
  */
 final class Accounts
 {
@@ -19,8 +20,9 @@ final class Accounts
     ) {}
 
     /**
-     * Creates the account and a first profile named after it, with an avatar and a cover of the
-     * catalogs at random.
+     * Creates the account and its profile, with an avatar and a cover of the catalogs at random
+     * unless [$profileData] chooses them. The registration is complete; the first launch (rate
+     * known titles, accounts to follow) is still to do.
      */
     public function create(string $name, string $email, ?string $username = null, bool $emailVerified = false, array $profileData = []): User
     {
@@ -35,11 +37,9 @@ final class Accounts
                 'username' => $username ?? self::uniqueUsername($user->name),
                 'avatar' => $this->avatars->randomId(),
                 'cover' => $this->covers->randomId(),
-                'registration_completed_at' => now(),
-                'onboarded_at' => now(),
             ], $profileData, [
                 'registration_completed_at' => now(),
-                'onboarded_at' => now(),
+                'onboarded_at' => null,
             ]))->save();
 
             return $user;

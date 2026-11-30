@@ -1,31 +1,39 @@
 # Compte : connexion par e-mail, appareils, suppression et export
 
-Vixeo n'utilise plus de mot de passe. La connexion par e-mail repose sur un lien à usage unique.
+Vixeo n'utilise pas de mot de passe. La connexion par e-mail repose sur un **code à six chiffres**
+envoyé à l'adresse (depuis le 27/11/2026 ; l'ancien lien de connexion `auth/email/link` a été
+supprimé le 30/11/2026, l'appli ne l'appelait plus).
 
-## Connexion par lien e-mail
+## Connexion et inscription par code
 
-1. `POST /api/v1/auth/email/link` avec `{email, redirect_uri, code_challenge}`.
-   La réponse ne révèle pas si l'adresse possède un compte.
-2. Vixeo envoie un lien valable 15 minutes. Il ne peut être utilisé qu'une fois.
-3. Le lien revient vers l'application avec un code temporaire lié au challenge PKCE.
-4. `POST /api/v1/auth/email/token` avec `{code, code_verifier, device_name}` crée le jeton Sanctum de l'appareil.
+1. `POST /api/v1/auth/email/code` avec `{email}` : envoie un code valable 10 minutes
+   (`EmailLogins::OTP_TTL`), haché dans le cache, remplacé par une nouvelle demande. La réponse est la
+   même que l'adresse ait un compte ou non. Au plus 3 codes par adresse et 10 par adresse IP toutes
+   les 10 minutes.
+2. `POST /api/v1/auth/email/verify` avec `{email, code, device_name}` : 5 essais faux au plus par
+   adresse (20 par adresse IP) en 10 minutes ; un code juste ne sert qu'une fois.
+   - Adresse d'un compte : `{token, user, created: false, needs_profile_setup}`. L'adresse devient
+     vérifiée.
+   - Adresse inconnue : **aucun compte n'est créé** ; `{registration_required: true,
+     registration_ticket, created: true}`. Le ticket (64 caractères, 10 minutes, une fois) prouve
+     l'adresse.
+3. `POST /api/v1/auth/register/profile` avec `{registration_ticket, device_name, name, username, bio?,
+   avatar, cover, social_links?}` : crée le compte et son profil (une seule ligne de `users`), avec
+   l'adresse vérifiée, et répond `201 {token, user, created: true, needs_profile_setup: false}`. Un
+   pseudo pris ou réservé (`Usernames::RESERVED`) répond 422 sans consommer le ticket. Le premier
+   lancement de l'appli (`onboarded` faux) reste à faire.
 
-Le lien et le code d'échange sont à usage unique. Le code est lié au secret PKCE gardé par l'application.
-Au plus 3 liens sont envoyés par adresse toutes les 15 minutes. Les adresses inconnues reçoivent la
-même réponse que les adresses connues.
-
-## Inscription
-
-`POST /api/v1/auth/register` avec `{name, username, email, redirect_uri, code_challenge}` :
-crée le compte et son premier profil sans mot de passe, puis envoie le lien de connexion.
-L'adresse devient vérifiée après consommation du lien.
+« Continuer avec Google / Apple » suit le même chemin pour une identité nouvelle : un
+`registration_ticket`, puis `auth/register/profile` (`docs/connexion-sociale.md`).
 
 ## Changer d'adresse e-mail
 
 `POST /api/v1/me/email` avec `{email, redirect_uri, code_challenge}` envoie un lien de confirmation
 à la nouvelle adresse. L'adresse actuelle reste active tant que le lien n'a pas été ouvert ; sa
-consommation valide la nouvelle adresse et renvoie un code PKCE que l'application échange comme
-pour une connexion normale.
+consommation (`GET /api/v1/auth/email/consume?token=`, ouvert par le navigateur) valide la nouvelle
+adresse et revient vers l'application avec un code temporaire lié au challenge PKCE, qu'elle échange
+sur `POST /api/v1/auth/email/token` avec `{code, code_verifier, device_name}`. Le lien et le code ne
+servent qu'une fois.
 
 ## Appareils connectés
 
@@ -47,6 +55,6 @@ appareils et données sociales. Aucun secret d'authentification n'est exporté.
 
 ## E-mails
 
-Les liens de connexion et les exports partent avec le mailer configuré (`MAIL_*`). En local,
+Les codes de connexion, les liens de changement d'adresse et les exports partent avec le mailer configuré (`MAIL_*`). En local,
 `MAIL_MAILER=log` les écrit dans `storage/logs/laravel.log`. En production, configurez un service d'envoi
 fiable dans Forge.

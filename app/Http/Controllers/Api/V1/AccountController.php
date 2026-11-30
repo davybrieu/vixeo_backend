@@ -6,14 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\DeleteAccountRequest;
 use App\Http\Requests\Api\V1\UpdateEmailRequest;
 use App\Http\Resources\V1\DeviceResource;
-use App\Http\Resources\V1\UserResource;
 use App\Notifications\AccountDataExport;
 use App\Services\AccountExport;
 use App\Services\EmailLogins;
-use App\Services\SocialLogin\SocialLogins;
 use App\Services\Messaging\Conversations;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
+use App\Services\SocialLogin\SocialLogins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -36,7 +35,6 @@ class AccountController extends Controller
     public function destroy(DeleteAccountRequest $request): Response
     {
         $user = $request->user();
-
 
         // The files of the profiles' messages, their photos and covers (the rows go with the profiles).
         app(Conversations::class)->forgetProfiles($user->profiles()->pluck('id')->map(fn ($id) => (int) $id)->all());
@@ -120,5 +118,4 @@ class AccountController extends Controller
 
         return response()->noContent();
     }
-
 }

@@ -39,6 +39,7 @@ beforeEach(function () {
     Sanctum::actingAs($this->user);
     $this->as = function (Profile $profile) {
         Sanctum::actingAs($profile->user);
+
         return $this;
     };
 });
@@ -85,9 +86,11 @@ it('gives the chosen poster, backdrop and logo to this profile only, everywhere'
         ->assertJsonPath('data.logo_url', 'https://image.tmdb.org/t/p/w500/l-fr.png');
     ($this->as)($this->other)->getJson('/api/v1/catalog/movie/550/images')
         ->assertJsonPath('data.chosen.poster', null);
+    // … and cannot change this account's.
+    ($this->as)($this->other)->putJson($url, ['poster' => null])->assertForbidden();
 
     // Back to TMDb's, kind by kind; nothing left: nothing kept.
-    $this->putJson($url, ['poster' => null])->assertJsonPath('data.poster', null)->assertJsonPath('data.logo', '/l-en.png');
+    ($this->as)($this->profile)->putJson($url, ['poster' => null])->assertJsonPath('data.poster', null)->assertJsonPath('data.logo', '/l-en.png');
     $this->putJson($url, ['backdrop' => null, 'logo' => null])
         ->assertJsonPath('data', ['poster' => null, 'backdrop' => null, 'logo' => null, 'logo_aspect_ratio' => null]);
     expect(TitleArtwork::count())->toBe(0);

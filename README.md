@@ -31,11 +31,12 @@ Authentification par jeton Bearer (`Authorization: Bearer <token>`).
 
 | Méthode | Route | Description |
 | - | - | - |
-| POST | `/api/v1/auth/register` | Créer un compte (+ premier profil), renvoie un jeton |
-| POST | `/api/v1/auth/login` | Se connecter, renvoie un jeton |
+| POST | `/api/v1/auth/email/code` · `/auth/email/verify` | Connexion par code à six chiffres envoyé par e-mail (voir [`docs/compte.md`](docs/compte.md)) |
+| POST | `/api/v1/auth/register/profile` | Créer le compte et son profil après la vérification de l'adresse |
+| GET / POST | `/api/v1/auth/social…` | « Continuer avec Google / Apple » (voir [`docs/connexion-sociale.md`](docs/connexion-sociale.md)) |
+| POST | `/api/v1/me/email` · `/auth/email/token` | Changer d'adresse e-mail (lien de confirmation, PKCE) |
 | POST | `/api/v1/auth/logout` | Révoquer le jeton courant |
 | GET | `/api/v1/me` | Utilisateur connecté |
-| POST | `/api/v1/auth/email/link` · `/auth/email/token` | Connexion par lien e-mail à usage unique (voir [`docs/compte.md`](docs/compte.md)) |
 | GET / DELETE | `/api/v1/me/devices` · `/me/devices/{id}` | Appareils connectés, en déconnecter un (jetons valables 180 jours) |
 | POST | `/api/v1/me/export` | Recevoir ses données par e-mail (JSON) |
 | POST | `/api/v1/me/delete` | Supprimer le compte et toutes ses données |
@@ -61,6 +62,8 @@ Favoris, progression et contenus vus, entre les appareils du compte : voir
 | Méthode | Route | Description |
 | - | - | - |
 | GET | `/api/v1/catalog/home?type=` | Accueil : carrousel + rangées (`movie`, `tv` ou les deux) |
+| GET | `/api/v1/catalog/releases?from=&to=&type=` | Sorties de la semaine : films, nouvelles séries, épisodes (voir [`docs/sorties.md`](docs/sorties.md)) |
+| GET | `/api/v1/catalog/{movie\|tv}/{id}/watch-providers?country=` | « Où regarder » : plateformes par pays (JustWatch, via TMDb) |
 | GET | `/api/v1/catalog/genres` | Genres films et séries |
 | GET | `/api/v1/catalog/{movie\|tv}/lists/{list}` | « Voir tout » d'une rangée (paginé) |
 | GET | `/api/v1/catalog/movie/{id}` | Fiche film |

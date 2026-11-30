@@ -4,12 +4,12 @@ use App\Models\Profile;
 use App\Models\Report;
 use App\Models\SocialNotification;
 use App\Models\User;
-use App\Services\CoverCatalog;
-use App\Services\AvatarCatalog;
 use App\Notifications\EmailLoginCode;
-use Illuminate\Support\Facades\Notification;
+use App\Services\AvatarCatalog;
+use App\Services\CoverCatalog;
 use App\Services\ProfileCovers;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
@@ -70,6 +70,7 @@ it('saves the chosen catalog cover when the first profile creates the account', 
     $code = null;
     Notification::assertSentOnDemand(EmailLoginCode::class, function (EmailLoginCode $notification) use (&$code) {
         $code = $notification->code;
+
         return true;
     });
 

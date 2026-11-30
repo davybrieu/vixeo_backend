@@ -31,10 +31,11 @@ class ProfileRequest extends FormRequest
     public function rules(): array
     {
         $profile = $this->route('profile');
+
         return [
             'name' => [
                 Rule::requiredIf($this->isMethod('post') || $this->boolean('registration_completed')), 'string', 'max:50',
-                
+
             ],
             'username' => [
                 Rule::requiredIf($this->boolean('registration_completed')), 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z0-9_]+$/',

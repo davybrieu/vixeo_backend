@@ -18,6 +18,7 @@ use App\Services\Tmdb\TitleCrew;
 use App\Services\Tmdb\TitleSummaries;
 use App\Services\Tmdb\TmdbCatalog;
 use App\Services\Tmdb\TmdbClient;
+use App\Services\Tmdb\TmdbFormat as F;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -52,19 +53,55 @@ class CatalogTitleController extends Controller
         $country = strtoupper($validated['country'] ?? config('services.tmdb.region', 'FR'));
         $providers = $this->tmdb->get("{$type->value}/{$id}/watch/providers", [], 'details');
         $region = $providers['results'][$country] ?? null;
+        $region = is_array($region) ? $region : [];
 
         return response()->json([
             'data' => [
                 'country' => $country,
-                'link' => $region['link'] ?? null,
-                'flatrate' => $region['flatrate'] ?? [],
-                'free' => $region['free'] ?? [],
-                'ads' => $region['ads'] ?? [],
-                'rent' => $region['rent'] ?? [],
-                'buy' => $region['buy'] ?? [],
+                /** JustWatch's page of the title for this country (credit of the data), or null. */
+                'link' => F::string($region, 'link'),
+                /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
+                'flatrate' => self::providers($region['flatrate'] ?? null),
+                /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
+                'free' => self::providers($region['free'] ?? null),
+                /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
+                'ads' => self::providers($region['ads'] ?? null),
+                /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
+                'rent' => self::providers($region['rent'] ?? null),
+                /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
+                'buy' => self::providers($region['buy'] ?? null),
                 'source' => 'JustWatch',
             ],
         ]);
+    }
+
+    /**
+     * The platforms of one kind (subscription, rent…), TMDb's order (`display_priority`).
+     *
+     * @return list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}>
+     */
+    private static function providers(mixed $providers): array
+    {
+        if (! is_array($providers)) {
+            return [];
+        }
+        $list = [];
+        foreach ($providers as $provider) {
+            if (! is_array($provider) || ! isset($provider['provider_id'])) {
+                continue;
+            }
+            $logo = F::string($provider, 'logo_path');
+            $list[] = [
+                'provider_id' => (int) $provider['provider_id'],
+                'provider_name' => (string) ($provider['provider_name'] ?? ''),
+                'logo_path' => $logo,
+                'logo_url' => F::image($logo, 'w92'),
+                'display_priority' => (int) ($provider['display_priority'] ?? 0),
+            ];
+        }
+        usort($list, fn (array $a, array $b) => $a['display_priority'] <=> $b['display_priority']);
+
+        return $list;
     }
 
     /** A page of recommendations or similar titles, with logo, summary and IMDb rating. */

@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;

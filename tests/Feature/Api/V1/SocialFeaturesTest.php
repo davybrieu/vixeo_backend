@@ -88,7 +88,7 @@ describe('private accounts', function () {
             ->assertJsonPath('data.can_view', false)
             ->assertJsonPath('data.follow_status', 'none')
             ->assertJsonPath('data.reviews_count', 1);
-        foreach (['reviews', 'list', 'liked', 'people', 'followers', 'following'] as $list) {
+        foreach (['reviews', 'list', 'liked', 'watched', 'lists', 'followers', 'following'] as $list) {
             $this->getJson("/api/v1/social/profiles/lea/{$list}")->assertForbidden()->assertJsonPath('message', 'Ce compte est privé.');
         }
 

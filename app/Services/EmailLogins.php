@@ -3,11 +3,9 @@
 namespace App\Services;
 
 use App\Models\User;
-use App\Services\Accounts;
+use App\Notifications\EmailChangeLink;
 use App\Notifications\EmailLoginCode;
 use App\Services\SocialLogin\SocialLogins;
-use App\Notifications\EmailLoginLink;
-use App\Notifications\EmailChangeLink;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -16,7 +14,9 @@ use Illuminate\Support\Str;
 final class EmailLogins
 {
     public const LINK_TTL = 900;
+
     public const CODE_TTL = 300;
+
     public const OTP_TTL = 600;
 
     /** Send a six-digit, one-time code. Unknown addresses are handled identically. */
@@ -58,26 +58,12 @@ final class EmailLogins
             });
     }
 
-
     /** Consume a short-lived ticket issued only after successful e-mail verification. */
     public function consumeRegistrationTicket(string $ticket): ?array
     {
         $entry = Cache::pull(self::registrationKey($ticket));
 
         return is_array($entry) ? $entry : null;
-    }
-
-    public function send(User $user, string $redirect, string $challenge): void
-    {
-        $token = Str::random(64);
-        Cache::put(self::linkKey($token), [
-            'user' => $user->id,
-            'redirect' => $redirect,
-            'challenge' => $challenge,
-        ], self::LINK_TTL);
-
-        $url = route('v1.auth.email.consume', ['token' => $token]);
-        $user->notify(new EmailLoginLink($url, self::LINK_TTL / 60));
     }
 
     public function sendEmailChange(User $user, string $email, string $redirect, string $challenge): void
@@ -112,7 +98,8 @@ final class EmailLogins
 
         if (($entry['type'] ?? null) === 'email_change') {
             $email = (string) ($entry['email'] ?? '');
-            if ($email === '' || User::query()->where('email', $email)->where('id', '!=', $user->id)->exists()) {
+            $taken = User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->where('id', '!=', $user->id)->exists();
+            if ($email === '' || $taken) {
                 return null;
             }
 

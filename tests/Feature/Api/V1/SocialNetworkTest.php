@@ -8,6 +8,7 @@ use App\Models\SocialActivity;
 use App\Models\SocialNotification;
 use App\Models\TmdbRating;
 use App\Models\User;
+use App\Services\Accounts;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -412,8 +413,8 @@ describe('tastes, blocks and the member page', function () {
         // « Mes 4 favoris » removed (developer's request, 23/11/2026).
         as_(socialMember('max'))->getJson('/api/v1/social/profiles/lea')->assertOk()
             ->assertJsonMissingPath('data.pinned');
-        // A new profile has its first launch to do.
-        expect(socialMember('new')->onboarded_at)->toBeNull();
+        // A new account has its first launch to do.
+        expect(app(Accounts::class)->create('Nina', 'nina@example.com', 'nina', true)->onboarded_at)->toBeNull();
     });
 });
 

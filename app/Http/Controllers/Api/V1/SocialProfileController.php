@@ -107,7 +107,7 @@ class SocialProfileController extends Controller
              *
              * @var array{score: int|null, common: int}|null
              */
-            'compatibility' => $viewer instanceof Profile && ! $self && $canView  ? $taste->compatibility($viewer, $profile) : null,
+            'compatibility' => $viewer instanceof Profile && ! $self && $canView ? $taste->compatibility($viewer, $profile) : null,
         ]]);
     }
 
@@ -230,7 +230,7 @@ class SocialProfileController extends Controller
     {
         $profile = $this->visibleProfile($request, $username);
         $items = TmdbRating::query()->where('profile_id', $profile->id)->whereNull('hidden_at')
-            ->withCount(['likes', 'comments' => fn ($q) => $q->whereNull('hidden_at')])->latest('rated_at')->paginate(self::PER_PAGE);
+            ->withCount(['likes', 'comments' => fn ($q) => $q->whereNull('hidden_at')])->latest('rated_at')->latest('id')->paginate(self::PER_PAGE);
         $viewer = ResolveProfile::profile($request);
         $liked = $viewer === null ? [] : ReviewLike::query()->where('profile_id', $viewer->id)
             ->whereIn('tmdb_rating_id', $items->getCollection()->modelKeys())->pluck('tmdb_rating_id')->all();
@@ -253,7 +253,7 @@ class SocialProfileController extends Controller
     {
         $profile = $this->visibleProfile($request, $username);
         $items = ProfileItem::query()->where('profile_id', $profile->id)
-            ->where('is_favorite', true)->latest('favorited_at')->paginate(self::PER_PAGE);
+            ->where('is_favorite', true)->latest('favorited_at')->latest('id')->paginate(self::PER_PAGE);
 
         return response()->json(['data' => collect($items->items())->map(fn (ProfileItem $item) => [
             'type' => $item->type, 'item_id' => $item->item_id, 'title' => $item->title,
@@ -382,7 +382,9 @@ class SocialProfileController extends Controller
     private function connections(Request $request, string $username, string $relation): JsonResponse
     {
         $profile = $this->visibleProfile($request, $username);
-        $page = $profile->{$relation}()->orderByDesc('profile_follows.created_at')->paginate(self::PER_PAGE);
+        // The latest first; the id breaks ties (follows of the same second) so pages never overlap.
+        $page = $profile->{$relation}()->orderByDesc('profile_follows.created_at')->orderByDesc('users.id')
+            ->paginate(self::PER_PAGE);
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Profile $member) => $this->identity($member))->values(),

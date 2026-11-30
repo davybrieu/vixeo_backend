@@ -31,7 +31,7 @@ class TitleArtworkController extends Controller
      *
      * The posters, backdrops and logos of TMDb (French, English and without text, the best rated
      * first, 60 of each at most), TMDb's choice (`default`) and the active profile's (`chosen`,
-     * null for each kind it left to TMDb). 
+     * null for each kind it left to TMDb).
      */
     public function images(Request $request, MediaType $type, int $id): JsonResponse
     {

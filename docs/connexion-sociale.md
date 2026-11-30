@@ -40,10 +40,11 @@ connexion native sur Android ni sur Windows : c'est la connexion web d'Apple, av
 
    Une demande expirée ou déjà utilisée (`state` inconnu) : une page « Cette connexion a expiré »
    (410), puisqu'on ne sait plus où renvoyer.
-4. **Appli** : `POST /api/v1/auth/social/token` avec `{code, code_verifier, device_name}` → la
-   même réponse que `auth/login` (`token`, `user`), plus `created` (nouveau compte, avec son
-   premier profil) et `password_removed` (voir plus bas). Code inconnu, expiré, déjà utilisé ou
-   secret faux : 422 « Cette connexion a expiré. Recommencez. » sur `code`.
+4. **Appli** : `POST /api/v1/auth/social/token` avec `{code, code_verifier, device_name}` → un
+   compte existant : `{token, user, created: false, needs_profile_setup}` ; une identité nouvelle :
+   `{registration_required: true, registration_ticket, created: true}`, puis
+   `POST /api/v1/auth/register/profile` crée le compte (`docs/compte.md`). Code inconnu, expiré,
+   déjà utilisé ou secret faux : 422 « Cette connexion a expiré. Recommencez. » sur `code`.
 
 Quelqu'un qui obtient le code (une autre appli du téléphone, un lien de connexion envoyé à une
 autre personne) ne peut rien en faire sans le secret, resté dans l'appli qui a commencé.
@@ -57,11 +58,12 @@ stable du fournisseur).
 2. Sinon, un compte Vixeo a la même adresse (sans tenir compte des majuscules) : il est lié
    uniquement si le fournisseur a vérifié l'adresse. Si l'adresse Vixeo n'avait jamais été
    vérifiée, les anciennes sessions sont révoquées avant de valider l'adresse.
-3. Sinon, un nouveau compte est créé sans mot de passe, avec le nom du fournisseur (ou le début
-   de l'adresse, ou « Moi » pour une adresse relais Apple) et son premier profil.
+3. Sinon, aucun compte n'est créé tout de suite : l'appli reçoit un `registration_ticket` (le
+   fournisseur, son `subject` et l'adresse, 10 minutes, une fois) et l'inscription se termine par
+   `auth/register/profile` (nom, pseudo, avatar, couverture), qui lie le compte Google ou Apple.
 
-Les comptes e-mail utilisent eux aussi exclusivement les liens de connexion à usage unique
-(`docs/compte.md`). Aucun compte Vixeo ne possède de mot de passe.
+Les comptes e-mail se connectent avec un code à six chiffres (`docs/compte.md`). Aucun compte Vixeo
+ne possède de mot de passe.
  
 ## Réglages (`.env`, jamais dans le dépôt)
 

@@ -33,8 +33,23 @@ class ProfileResource extends JsonResource
             'cover' => $this->cover,
             /** Its own cover (POST /profiles/{id}/cover), shown instead of `cover`; null = `cover`. */
             'cover_url' => $this->coverUrl(),
+            /** Preferred audio language, null = original version. */
+            'audio_language' => $this->audio_language,
+            /** Preferred subtitles, null = none. */
+            'subtitle_language' => $this->subtitle_language,
+            /** Hide episode artwork, titles and descriptions until selected. */
+            'no_spoiler' => (bool) $this->no_spoiler,
+            /** Segments the player skips by itself (TheIntroDB timestamps, see GET …/segments). */
+            'skip_intro' => (bool) $this->skip_intro,
+            'skip_recap' => (bool) $this->skip_recap,
+            'skip_credits' => (bool) $this->skip_credits,
+            'skip_preview' => (bool) $this->skip_preview,
+            /** At the end of a movie or an episode, the player proposes to rate it. */
+            'rate_after_watching' => (bool) $this->rate_after_watching,
             'position' => $this->position,
+            /** The first launch (rate known titles, accounts to follow) was done or skipped. */
             'onboarded' => $this->onboarded_at !== null,
+            /** The profile of a new account was filled in (name, username, avatar, cover). */
             'registration_completed' => $this->registration_completed_at !== null,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

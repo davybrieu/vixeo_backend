@@ -22,7 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Profile extends User
 {
     public const MAX_PER_USER = 1;
+
     public const BIO_MAX_LENGTH = 160;
+
     public const SKIP_FIELDS = ['skip_intro', 'skip_recap', 'skip_credits', 'skip_preview'];
 
     protected $table = 'users';
@@ -74,12 +76,35 @@ class Profile extends User
             ->withTimestamps()->wherePivotNotNull('accepted_at');
     }
 
-    public function items(): HasMany { return $this->hasMany(ProfileItem::class); }
-    public function searches(): HasMany { return $this->hasMany(ProfileSearch::class); }
-    public function episodeNotifications(): HasMany { return $this->hasMany(EpisodeNotification::class); }
-    public function tmdbRatings(): HasMany { return $this->hasMany(TmdbRating::class); }
-    public function lists(): HasMany { return $this->hasMany(ProfileList::class); }
-    public function diaryEntries(): HasMany { return $this->hasMany(DiaryEntry::class); }
+    public function items(): HasMany
+    {
+        return $this->hasMany(ProfileItem::class);
+    }
+
+    public function searches(): HasMany
+    {
+        return $this->hasMany(ProfileSearch::class);
+    }
+
+    public function episodeNotifications(): HasMany
+    {
+        return $this->hasMany(EpisodeNotification::class);
+    }
+
+    public function tmdbRatings(): HasMany
+    {
+        return $this->hasMany(TmdbRating::class);
+    }
+
+    public function lists(): HasMany
+    {
+        return $this->hasMany(ProfileList::class);
+    }
+
+    public function diaryEntries(): HasMany
+    {
+        return $this->hasMany(DiaryEntry::class);
+    }
 
     public function isSocial(): bool
     {

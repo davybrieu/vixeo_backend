@@ -4,20 +4,20 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\UserResource;
-use App\Services\Accounts;
-use App\Services\EmailLogins;
-use App\Services\SocialLogin\SocialLogins;
-use App\Models\User;
 use App\Models\SocialAccount;
+use App\Models\User;
+use App\Services\Accounts;
 use App\Services\AvatarCatalog;
 use App\Services\CoverCatalog;
+use App\Services\EmailLogins;
+use App\Services\SocialLogin\SocialLogins;
 use App\Support\SocialLinks;
 use App\Support\Usernames;
-use Illuminate\Validation\Rule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class EmailLoginController extends Controller
@@ -44,30 +44,6 @@ class EmailLoginController extends Controller
         ]);
     }
 
-    /** Legacy link endpoint retained for older installed app versions; new apps use OTP. */
-    public function request(Request $request, EmailLogins $logins): JsonResponse
-    {
-        $data = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-            'redirect_uri' => ['required', 'string', 'max:255'],
-            'code_challenge' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
-        ]);
-        abort_unless(SocialLogins::validRedirect($data['redirect_uri']), 422, 'Adresse de retour invalide.');
-        $key = 'email-login-send:'.sha1(mb_strtolower($data['email']));
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            throw ValidationException::withMessages(['email' => ['Trop de demandes. Réessayez dans quelques minutes.']]);
-        }
-        RateLimiter::hit($key, EmailLogins::LINK_TTL);
-        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower($data['email'])])->first();
-        if ($user !== null) {
-            $logins->send($user, $data['redirect_uri'], $data['code_challenge']);
-        }
-        return response()->json([
-            'message' => 'Si un compte utilise cette adresse, un lien de connexion vient de lui être envoyé.',
-            'expires_in_minutes' => EmailLogins::LINK_TTL / 60,
-        ]);
-    }
-
     /** Browser waiting page used only for confirming a changed account e-mail address. */
     public function waiting(): Response
     {
@@ -84,6 +60,7 @@ class EmailLoginController extends Controller
             return response('Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau dans Vixeo.', 410)
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
+
         return response('', Response::HTTP_SEE_OTHER)->header('Location', $redirect);
     }
 
@@ -92,7 +69,7 @@ class EmailLoginController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'code' => ['required', 'digits:6'],
+            'code' => ['required', 'string', 'digits:6'],
             'device_name' => ['required', 'string', 'max:100'],
         ]);
         $email = mb_strtolower(trim($data['email']));
@@ -128,6 +105,7 @@ class EmailLoginController extends Controller
             'needs_profile_setup' => $user->profiles()->first()?->registration_completed_at === null,
         ]);
     }
+
     /** Create the account and its one and only profile after e-mail verification. */
     public function completeRegistration(Request $request, EmailLogins $logins, SocialLogins $socialLogins, Accounts $accounts, AvatarCatalog $avatars, CoverCatalog $covers): JsonResponse
     {
@@ -188,7 +166,7 @@ class EmailLoginController extends Controller
         ], 201);
     }
 
-    /** Legacy PKCE exchange retained for email-change links and older installed apps. */
+    /** The PKCE exchange that ends the change of an account's e-mail address (its link, then the app). */
     public function token(Request $request, EmailLogins $logins): JsonResponse
     {
         $data = $request->validate([
@@ -198,12 +176,12 @@ class EmailLoginController extends Controller
         ]);
         $user = $logins->redeem($data['code'], $data['code_verifier']);
         if ($user === null) {
-            throw ValidationException::withMessages(['code' => ['Ce lien de connexion a expiré. Demandez-en un nouveau.']]);
+            throw ValidationException::withMessages(['code' => ['Ce lien a expiré. Demandez-en un nouveau.']]);
         }
+
         return response()->json([
             'token' => (string) $user->createToken($data['device_name'])->plainTextToken,
             'user' => new UserResource($user),
         ]);
     }
-
 }

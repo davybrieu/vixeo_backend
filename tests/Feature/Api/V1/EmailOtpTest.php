@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\EmailLoginCode;
 use App\Services\AvatarCatalog;
 use App\Services\CoverCatalog;
-use App\Notifications\EmailLoginCode;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(fn () => Notification::fake());
@@ -20,6 +20,7 @@ it('does not create an account until the verified e-mail completes profile regis
     $code = null;
     Notification::assertSentOnDemand(EmailLoginCode::class, function (EmailLoginCode $notification) use (&$code) {
         $code = $notification->code;
+
         return true;
     });
 
@@ -67,9 +68,12 @@ it('limits wrong OTP attempts to five per email and IP in ten minutes', function
     $issuedCode = null;
     Notification::assertSentOnDemand(EmailLoginCode::class, function (EmailLoginCode $notification) use (&$issuedCode) {
         $issuedCode = $notification->code;
+
         return true;
     });
-    if ($wrongCode === $issuedCode) $wrongCode = '000001';
+    if ($wrongCode === $issuedCode) {
+        $wrongCode = '000001';
+    }
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->postJson('/api/v1/auth/email/verify', [
