@@ -16,6 +16,16 @@ limités à 200 titres, le paramètre `MDBLIST_DAILY_REQUESTS` borne les appels 
 panne / un quota dépassé suspend temporairement les appels. La clé reste côté serveur dans
 `MDBLIST_API_KEY`.
 
+Avec chaque note (30/11/2026, demande du développeur : « mets un tiret si tu n'as pas accès au
+nombre de votants », « cliquable pour aller sur la fiche avec la note ») : `votes` (nombre de
+votants de chaque site, `null` quand MDBList ne le donne pas : l'appli écrit « – ») et `links` (la
+page du titre sur chaque site, en https) : le lien de MDBList quand il en donne un **sur le domaine
+du site** (un lien relatif est complété), sinon un lien construit avec les identifiants du titre
+(IMDb `/title/tt…/`, TMDb `/{movie|tv}/{id}`, Trakt `/search/tmdb/{id}?id_type=movie|show`,
+Letterboxd `/tmdb/{id}/` pour un film, MyAnimeList `/anime/{id}`) ; `null` sinon (l'appli cherche
+alors le titre sur le site). Cache `mdblist:v2:…` (les anciennes entrées, sans votants ni liens,
+sont redemandées une fois).
+
 
 ## Réponse de l'API
 

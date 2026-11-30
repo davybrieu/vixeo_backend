@@ -25,6 +25,8 @@ class SectionResource extends JsonResource
             /** Name of the row for its "see all" page (`trending`, `popular`, `platform_netflix`…). */
             'list' => (string) $r['list'],
             'items' => MediaItemResource::collection((array) $r['items']),
+            /** Titles of the whole row (its « Voir tout »), written next to its button; null when unknown. */
+            'total' => isset($r['total']) ? (int) $r['total'] : null,
         ];
     }
 

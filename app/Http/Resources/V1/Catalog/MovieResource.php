@@ -82,8 +82,16 @@ class MovieResource extends JsonResource
             'crew' => CrewMemberResource::collection(array_slice(TitleCrew::of($r, MediaType::Movie), 0, 20)),
             /** Main cast (20 max), in billing order. */
             'cast' => CastResource::collection(array_slice(F::array($credits, 'cast'), 0, 20)),
+            /** Everyone of « Distribution » (its « Voir tout »). */
+            'cast_count' => count(F::array($credits, 'cast')),
+            /** Everyone of « Équipe technique » (its « Voir tout »). */
+            'crew_count' => count(TitleCrew::of($r, MediaType::Movie)),
             /** "Vous pourriez aussi aimer". */
             'recommended' => MediaItemResource::collection(F::array($r, 'recommended')),
+            /** « Vous pourriez aussi aimer » in all (its « Voir tout »). */
+            'recommended_count' => (int) ($r['recommended_total'] ?? count(F::array($r, 'recommended'))),
+            /** The title's page on the site, sent by « Partager » (opened by the Android app). */
+            'share_url' => config('vixeo.app_url').'/titre/'.MediaType::Movie->value.'/'.(int) $r['id'],
         ];
     }
 }

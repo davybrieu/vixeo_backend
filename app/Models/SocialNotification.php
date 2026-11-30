@@ -29,6 +29,12 @@ class SocialNotification extends Model
 
     public const LIST_COMMENT = 'list_comment';
 
+    /** A reply to the profile's comment on a title (`title_comment_id`: the reply). */
+    public const TITLE_COMMENT_REPLY = 'title_comment_reply';
+
+    /** A J'aime on the profile's comment on a title (`title_comment_id`: the comment). */
+    public const TITLE_COMMENT_LIKE = 'title_comment_like';
+
     /** A decision of the moderation about the profile's content (`data`: what and why). */
     public const MODERATION = 'moderation';
 
@@ -67,5 +73,11 @@ class SocialNotification extends Model
     public function comment(): BelongsTo
     {
         return $this->belongsTo(SocialComment::class, 'social_comment_id');
+    }
+
+    /** The comment on a title: the reply, or the comment liked. @return BelongsTo<TitleComment, $this> */
+    public function titleComment(): BelongsTo
+    {
+        return $this->belongsTo(TitleComment::class, 'title_comment_id');
     }
 }

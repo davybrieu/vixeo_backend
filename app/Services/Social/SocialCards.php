@@ -8,6 +8,7 @@ use App\Models\Profile;
 use App\Models\ProfileList;
 use App\Models\ReviewLike;
 use App\Models\SocialComment;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Services\Tmdb\TmdbFormat as F;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -129,6 +130,39 @@ class SocialCards
             'is_mine' => $mine,
             /** Its author, or the author of the review or list. */
             'can_delete' => $mine || $ownsSubject,
+        ];
+    }
+
+    /**
+     * A comment on a title, or a reply (`parent_id`), as the apps show it: its author, text
+     * (maybe with spoilers), J'aime and replies.
+     *
+     * @return array<string, mixed>
+     */
+    public static function titleComment(TitleComment $comment, ?Profile $viewer, bool $liked): array
+    {
+        $mine = $viewer !== null && (int) $comment->profile_id === (int) $viewer->id;
+
+        return [
+            'id' => (int) $comment->id,
+            /** The comment it answers; null: a comment on the title. */
+            'parent_id' => $comment->parent_id === null ? null : (int) $comment->parent_id,
+            'author' => self::identity($comment->profile),
+            'body' => (string) $comment->body,
+            'contains_spoilers' => (bool) $comment->contains_spoilers,
+            'created_at' => (string) $comment->created_at?->toIso8601String(),
+            'likes_count' => (int) $comment->likes_count,
+            'replies_count' => (int) $comment->replies_count,
+            /** The active profile likes it. */
+            'liked' => $liked,
+            'is_mine' => $mine,
+            /** Its author only. */
+            'can_delete' => $mine,
+            'title' => [
+                'type' => (string) $comment->media_type,
+                'id' => (int) $comment->tmdb_id,
+                'title' => $comment->title,
+            ],
         ];
     }
 }

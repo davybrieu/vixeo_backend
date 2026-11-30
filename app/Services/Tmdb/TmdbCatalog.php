@@ -59,7 +59,8 @@ class TmdbCatalog
 
         $sections = [];
         foreach ($rows as [$rowType, $list]) {
-            $items = $this->list($rowType, $list)['results'];
+            $page = $this->list($rowType, $list);
+            $items = $page['results'];
 
             if ($items !== []) {
                 $sections[] = [
@@ -68,6 +69,7 @@ class TmdbCatalog
                     'type' => $rowType->value,
                     'list' => $list->value,
                     'items' => $items,
+                    'total' => self::total($page),
                 ];
             }
         }
@@ -154,6 +156,7 @@ class TmdbCatalog
                 'type' => $row->type->value,
                 'list' => $row->list,
                 'items' => $items,
+                'total' => self::total($pages[$key] ?? []),
                 'light' => true,
             ];
 
@@ -167,6 +170,17 @@ class TmdbCatalog
         $afterTrending = count(array_filter($sections, fn (array $section) => $section['list'] === 'trending'));
 
         return [...array_slice($sections, 0, $afterTrending), ...$trends, ...array_slice($sections, $afterTrending), ...$others];
+    }
+
+    /**
+     * Titles a row's « Voir tout » can show (the number written next to its button): TMDb's
+     * count, at most MAX_PAGE pages of 20.
+     *
+     * @param  array<string, mixed>  $page
+     */
+    private static function total(array $page): int
+    {
+        return max(0, min((int) ($page['total_results'] ?? 0), self::MAX_PAGE * 20));
     }
 
     /** @return array{movie: list<array<string, mixed>>, tv: list<array<string, mixed>>} */
@@ -228,6 +242,8 @@ class TmdbCatalog
         return $person + [
             'movies' => array_slice($credits[MediaType::Movie->value], 0, self::PERSON_PAGE),
             'shows' => array_slice($credits[MediaType::Tv->value], 0, self::PERSON_PAGE),
+            'movies_count' => count($credits[MediaType::Movie->value]),
+            'shows_count' => count($credits[MediaType::Tv->value]),
         ];
     }
 
@@ -542,13 +558,17 @@ class TmdbCatalog
     private function withRecommendations(array $title, string $mediaType): array
     {
         $recommended = $this->items($title['recommendations']['results'] ?? [], $mediaType);
+        $total = self::total((array) ($title['recommendations'] ?? []));
 
         if ($recommended === []) {
             $recommended = $this->items($title['similar']['results'] ?? [], $mediaType);
+            $total = self::total((array) ($title['similar'] ?? []));
         }
 
         unset($title['recommendations'], $title['similar']);
         $title['recommended'] = array_slice($recommended, 0, 20);
+        // « Vous pourriez aussi aimer » in all (its « Voir tout »).
+        $title['recommended_total'] = max($total, count($title['recommended']));
 
         return $title;
     }

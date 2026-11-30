@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Report extends Model
 {
-    public const SUBJECTS = ['profile', 'review', 'list', 'comment', 'message'];
+    public const SUBJECTS = ['profile', 'review', 'list', 'comment', 'title_comment', 'message'];
 
     public const REASONS = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'spoiler', 'illegal', 'other'];
 

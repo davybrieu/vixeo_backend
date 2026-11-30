@@ -7,6 +7,7 @@ use App\Models\Profile;
 use App\Models\ProfileList;
 use App\Models\Report;
 use App\Models\SocialComment;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Services\Messaging\Conversations;
 use App\Services\ProfileCovers;
@@ -154,6 +155,7 @@ class Reports
             'review' => TmdbRating::query()->with('profile')->find($id),
             'list' => ProfileList::query()->with('profile')->find($id),
             'comment' => SocialComment::query()->with('profile')->find($id),
+            'title_comment' => TitleComment::query()->with('profile')->find($id),
             'message' => DirectMessage::query()->find($id),
             default => null,
         };
@@ -174,6 +176,7 @@ class Reports
             $subject instanceof TmdbRating => "Votre avis sur {$subject->title}",
             $subject instanceof ProfileList => "Votre liste « {$subject->title} »",
             $subject instanceof SocialComment => 'Votre commentaire « '.SocialNotifications::excerpt($subject->body, 40).' »',
+            $subject instanceof TitleComment => 'Votre commentaire sur '.($subject->title ?? 'un titre').' « '.SocialNotifications::excerpt($subject->body, 40).' »',
             $subject instanceof DirectMessage => 'Votre message',
             default => 'Votre profil',
         };
@@ -188,6 +191,7 @@ class Reports
             $subject instanceof Profile => "@{$subject->username} — {$subject->name} — ".Str::limit((string) $subject->bio, 60),
             $subject instanceof TmdbRating => "{$subject->title} ({$subject->value}/10) — ".Str::limit((string) $subject->comment, 80),
             $subject instanceof ProfileList => "{$subject->title} — ".Str::limit((string) $subject->description, 80),
+            $subject instanceof TitleComment => ($subject->title ?? "{$subject->media_type}:{$subject->tmdb_id}").' — '.Str::limit((string) $subject->body, 80),
             $subject instanceof SocialComment, $subject instanceof DirectMessage => Str::limit((string) $subject->body, 100),
             default => '(supprimé)',
         };

@@ -213,6 +213,7 @@ return [
         'items' => 'titres',
         'items.*' => 'titre',
         'contains_spoilers' => 'spoilers',
+        'parent_id' => 'commentaire auquel vous répondez',
         'share' => 'partage',
         'share.type' => 'type de partage',
         'share.id' => 'élément partagé',

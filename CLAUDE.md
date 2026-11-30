@@ -235,7 +235,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   Metacritic et MyAnimeList, chacun sur son échelle, **appelé seulement à l'ouverture de la
   fenêtre** (jamais par carte ni par fiche) ; cache commun de 3 jours (1 jour pour un titre
   inconnu), lots de 200, budget `MDBLIST_DAILY_REQUESTS`, pause après un refus ou une panne ;
-  clé `MDBLIST_API_KEY` (vide : `available: false`). Tests :
+  clé `MDBLIST_API_KEY` (vide : `available: false`). Avec chaque site, ses votants (`votes`, null
+  inconnu) et la page du titre (`links`, sur le domaine du site ; 30/11/2026). Tests :
   `tests/Feature/Api/V1/Catalog/MdbListRatingsTest.php`.
   **Toutes les listes de titres ont `ratings`** (demande du développeur, 21/11/2026 : la note
   IMDb partout, TMDb seulement en secours) : avec le `summary` (`TitleSummaries::add` : accueil,
@@ -321,6 +322,18 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   (supprimé le 23/11/2026 : ni `GET …/diary` ni `DELETE /profiles/{id}/diary/{entrée}` ;
   `diary_entries` reste la source des visionnages, du fil et du bilan).
   Tests : `tests/Feature/Api/V1/SocialNetworkTest.php`.
+- **Commentaires d'un film ou d'une série, comme sur Twitter** (demande du développeur, 30/11/2026 ;
+  doc : `docs/social.md`) : `title_comments` (réponses à tout commentaire par `parent_id`, J'aime
+  `title_comment_likes`, 500 caractères, spoilers), écritures par `App\Services\Social\TitleComments`
+  uniquement ; `GET|POST /social/titles/{type}/{id}/comments` (populaires / récents, 20 par page),
+  `GET /social/title-comments/{id}` (avec `ancestors`), `…/replies`, `DELETE`, `PUT|DELETE …/like` ;
+  notifications `title_comment_reply` / `title_comment_like` (`social_notifications.title_comment_id`),
+  signalement `title_comment`, `comments_count` de la fiche sociale, export du compte. Tests :
+  `tests/Feature/Api/V1/TitleCommentsTest.php`.
+- **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
+  bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
+  `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi
+  `share_url` (`VIXEO_APP_URL/titre/{type}/{id}`, « Partager » de l'appli).
 - **Requêtes** : hors production, `Model::preventLazyLoading()` (`AppServiceProvider`) fait
   échouer une relation lue dans une boucle sans `with()` (N+1) : les tests l'attrapent.
 - **Messagerie** (doc : `docs/messagerie.md`, le développeur, 22/11/2026, comme Instagram) :

@@ -50,6 +50,8 @@ class TitleSocial
              */
             'reviews' => $this->cards->reviews((clone $reviews)->withCount('likes')->orderByDesc('likes_count')->latest('rated_at')->limit(3)->get(), $viewer),
             'reviews_count' => (clone $reviews)->count(),
+            /** Comments on the title, replies included (« Commentaires », TitleComments). */
+            'comments_count' => (int) app(TitleComments::class)->count($type, $id),
             /**
              * Lists that have it, the most liked first.
              *

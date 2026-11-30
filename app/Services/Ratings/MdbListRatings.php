@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Log;
  *   after a network error or a 5xx, none for a minute.
  * Titles that could not be asked are left out and `available` is false: the « Notes » window
  * shows IMDb and TMDb only (from the title) and asks again when opened later.
+ *
+ * With each rating come its number of votes (when MDBList knows it) and the title's page on the
+ * site (`links`), which « Notes » opens.
  */
 class MdbListRatings
 {
@@ -39,14 +42,30 @@ class MdbListRatings
         'mal' => 10,
     ];
 
+    /** Home of each site: a link of MDBList must lead there (relative ones are completed). */
+    public const SITES = [
+        'imdb' => 'https://www.imdb.com',
+        'tmdb' => 'https://www.themoviedb.org',
+        'trakt' => 'https://trakt.tv',
+        'letterboxd' => 'https://letterboxd.com',
+        'tomatoes' => 'https://www.rottentomatoes.com',
+        'audience' => 'https://www.rottentomatoes.com',
+        'metacritic' => 'https://www.metacritic.com',
+        'mal' => 'https://myanimelist.net',
+    ];
+
     private const PAUSE_KEY = 'mdblist:paused';
 
+    /** Cache prefix (v2: with the votes and links). */
+    private const CACHE = 'mdblist:v2:';
+
     /**
-     * Ratings of these titles, keyed `movie:550`. Titles MDBList does not know have every
-     * source at null; titles that could not be asked now are missing.
+     * Ratings of these titles, keyed `movie:550`, with their votes and the title's page on each
+     * site. Titles MDBList does not know have every source at null; titles that could not be
+     * asked now are missing.
      *
      * @param  list<array{MediaType, int}>  $titles
-     * @return array{ratings: array<string, array<string, int|float|null>>, available: bool}
+     * @return array{ratings: array<string, array<string, int|float|null>>, votes: array<string, array<string, int|null>>, links: array<string, array<string, string|null>>, available: bool}
      */
     public function for(array $titles): array
     {
@@ -55,16 +74,16 @@ class MdbListRatings
             $keys[self::key($type, $id)] = [$type, $id];
         }
         if ($keys === []) {
-            return ['ratings' => [], 'available' => true];
+            return ['ratings' => [], 'votes' => [], 'links' => [], 'available' => true];
         }
 
         $cache = $this->cache();
-        $ratings = [];
+        $found = [];
         $missing = [];
-        foreach ($cache->many(array_map(fn (string $key) => "mdblist:{$key}", array_keys($keys))) as $cacheKey => $value) {
-            $key = substr((string) $cacheKey, strlen('mdblist:'));
-            if (is_array($value)) {
-                $ratings[$key] = $value;
+        foreach ($cache->many(array_map(fn (string $key) => self::CACHE.$key, array_keys($keys))) as $cacheKey => $value) {
+            $key = substr((string) $cacheKey, strlen(self::CACHE));
+            if (is_array($value) && isset($value['ratings'])) {
+                $found[$key] = $value;
             } else {
                 $missing[] = $keys[$key];
             }
@@ -82,23 +101,29 @@ class MdbListRatings
                 foreach ($chunk as $id) {
                     $key = self::key($type, $id);
                     $known = array_key_exists($id, $fetched);
-                    $ratings[$key] = $known ? $fetched[$id] : self::none();
-                    $ttl = $known && array_filter($ratings[$key], fn ($v) => $v !== null) !== []
+                    $found[$key] = $known ? $fetched[$id] : ['ratings' => self::none(), 'votes' => [], 'links' => []];
+                    $ttl = $known && array_filter($found[$key]['ratings'], fn ($v) => $v !== null) !== []
                         ? (int) config('services.mdblist.ttl.ratings')
                         : (int) config('services.mdblist.ttl.unknown');
-                    $cache->put("mdblist:{$key}", $ratings[$key], $ttl);
+                    $cache->put(self::CACHE.$key, $found[$key], $ttl);
                 }
             }
         }
 
-        return ['ratings' => $ratings, 'available' => $available];
+        return [
+            'ratings' => array_map(fn (array $title) => $title['ratings'], $found),
+            'votes' => array_map(fn (array $title) => (array) ($title['votes'] ?? []), $found),
+            'links' => array_map(fn (array $title) => (array) ($title['links'] ?? []), $found),
+            'available' => $available,
+        ];
     }
 
     /**
-     * One MDBList request: ratings by TMDb id, or null when MDBList cannot be asked now.
+     * One MDBList request: ratings (with votes and links) by TMDb id, or null when MDBList cannot
+     * be asked now.
      *
      * @param  list<int>  $ids
-     * @return array<int, array<string, int|float|null>>|null
+     * @return array<int, array{ratings: array<string, int|float|null>, votes: array<string, int|null>, links: array<string, string|null>}>|null
      */
     private function fetch(MediaType $type, array $ids): ?array
     {
@@ -145,7 +170,7 @@ class MdbListRatings
         foreach ($json as $item) {
             $id = is_array($item) ? self::tmdbId($item) : null;
             if ($id !== null && in_array($id, $ids, true)) {
-                $result[$id] = self::parse($item);
+                $result[$id] = ['ratings' => self::parse($item)] + self::details($item, $type, $id);
             }
         }
 
@@ -192,18 +217,88 @@ class MdbListRatings
             if (! is_array($rating)) {
                 continue;
             }
-            $source = match ($rating['source'] ?? null) {
-                'imdb', 'tmdb', 'trakt', 'letterboxd', 'tomatoes', 'metacritic' => (string) $rating['source'],
-                'popcorn', 'tomatoesaudience', 'audience' => 'audience',
-                'myanimelist', 'mal' => 'mal',
-                default => null,
-            };
+            $source = self::source($rating['source'] ?? null);
             if ($source !== null && $values[$source] === null) {
                 $values[$source] = self::value($source, $rating);
             }
         }
 
         return $values;
+    }
+
+    /**
+     * The number of votes of each site of an MDBList title (null when unknown) and the title's
+     * page on each site: MDBList's link when it gives one (on the site's own domain, relative
+     * ones completed), else one made from the title's ids (IMDb, TMDb, Trakt, Letterboxd for a
+     * movie, MyAnimeList); null when there is none (« Notes » then searches the site).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{votes: array<string, int|null>, links: array<string, string|null>}
+     */
+    public static function details(array $item, MediaType $type, int $tmdbId): array
+    {
+        $votes = array_fill_keys(array_keys(self::SCALES), null);
+        $links = array_fill_keys(array_keys(self::SCALES), null);
+        foreach ((array) ($item['ratings'] ?? []) as $rating) {
+            if (! is_array($rating)) {
+                continue;
+            }
+            $source = self::source($rating['source'] ?? null);
+            if ($source === null) {
+                continue;
+            }
+            if ($votes[$source] === null && is_numeric($rating['votes'] ?? null) && (int) $rating['votes'] > 0) {
+                $votes[$source] = (int) $rating['votes'];
+            }
+            $links[$source] ??= self::link($source, $rating['url'] ?? null);
+        }
+
+        $ids = is_array($item['ids'] ?? null) ? $item['ids'] : [];
+        $imdb = is_string($ids['imdb'] ?? null) && preg_match('/^tt\d+$/', $ids['imdb']) === 1 ? $ids['imdb'] : null;
+        $mal = is_numeric($ids['mal'] ?? null) ? (int) $ids['mal'] : null;
+        $show = $type === MediaType::Movie ? 'movie' : 'show';
+        $links['imdb'] ??= $imdb !== null ? self::SITES['imdb']."/title/{$imdb}/" : null;
+        $links['tmdb'] ??= self::SITES['tmdb']."/{$type->value}/{$tmdbId}";
+        $links['trakt'] ??= self::SITES['trakt']."/search/tmdb/{$tmdbId}?id_type={$show}";
+        $links['letterboxd'] ??= $type === MediaType::Movie ? self::SITES['letterboxd']."/tmdb/{$tmdbId}/" : null;
+        $links['mal'] ??= $mal !== null && $mal > 0 ? self::SITES['mal']."/anime/{$mal}" : null;
+        // The audience's rating is on the critics' page.
+        $links['audience'] ??= $links['tomatoes'];
+        $links['tomatoes'] ??= $links['audience'];
+
+        return ['votes' => $votes, 'links' => $links];
+    }
+
+    /** The source of an MDBList rating, as this API names it (null: a site « Notes » doesn't show). */
+    private static function source(mixed $source): ?string
+    {
+        return match ($source) {
+            'imdb', 'tmdb', 'trakt', 'letterboxd', 'tomatoes', 'metacritic' => (string) $source,
+            'popcorn', 'tomatoesaudience', 'audience' => 'audience',
+            'myanimelist', 'mal' => 'mal',
+            default => null,
+        };
+    }
+
+    /** An MDBList link on [source]'s own site, in https (a relative one completed); null otherwise. */
+    private static function link(string $source, mixed $url): ?string
+    {
+        if (! is_string($url) || trim($url) === '') {
+            return null;
+        }
+        $url = trim($url);
+        $home = self::SITES[$source];
+        if (! preg_match('#^[a-z][a-z0-9+.-]*://#i', $url)) {
+            $url = $home.'/'.ltrim($url, '/');
+        }
+        $url = (string) preg_replace('#^http://#i', 'https://', $url);
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $site = (string) preg_replace('/^www\./', '', (string) parse_url($home, PHP_URL_HOST));
+        if (! str_starts_with(strtolower($url), 'https://') || ($host !== $site && ! str_ends_with($host, '.'.$site))) {
+            return null;
+        }
+
+        return $url;
     }
 
     /** @param  array<string, mixed>  $rating */

@@ -87,11 +87,19 @@ class ShowResource extends JsonResource
             'crew' => CrewMemberResource::collection(array_slice(TitleCrew::of($r, MediaType::Tv), 0, 20)),
             /** Main cast over all seasons (20 max). */
             'cast' => CastResource::collection(array_slice(F::array(F::array($r, 'aggregate_credits'), 'cast'), 0, 20)),
+            /** Everyone of « Distribution » (its « Voir tout »). */
+            'cast_count' => count(F::array(F::array($r, 'aggregate_credits'), 'cast')),
+            /** Everyone of « Équipe technique » (its « Voir tout »). */
+            'crew_count' => count(TitleCrew::of($r, MediaType::Tv)),
             /** Episodes: GET /catalog/tv/{id}/season/{season_number}. */
             'seasons' => SeasonSummaryResource::collection(F::array($r, 'seasons')),
             'next_episode' => $nextEpisode !== [] ? new EpisodeResource($nextEpisode) : null,
             /** "Vous pourriez aussi aimer". */
             'recommended' => MediaItemResource::collection(F::array($r, 'recommended')),
+            /** « Vous pourriez aussi aimer » in all (its « Voir tout »). */
+            'recommended_count' => (int) ($r['recommended_total'] ?? count(F::array($r, 'recommended'))),
+            /** The title's page on the site, sent by « Partager » (opened by the Android app). */
+            'share_url' => config('vixeo.app_url').'/titre/'.MediaType::Tv->value.'/'.(int) $r['id'],
         ];
     }
 }

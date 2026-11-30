@@ -84,7 +84,8 @@ class CatalogController extends Controller
 
     /**
      * Additional ratings from MDBList, loaded only when the app opens the ratings modal.
-     * IMDb and TMDb remain supplied by the normal title endpoint.
+     * IMDb and TMDb remain supplied by the normal title endpoint. With each site's number of
+     * votes (`votes`, null when unknown) and the title's page on the site (`links`).
      */
     public function ratings(CatalogTitlesRequest $request, MdbListRatings $mdbList): JsonResponse
     {
@@ -93,9 +94,16 @@ class CatalogController extends Controller
 
         $data = [];
         foreach ($titles as [$type, $id]) {
-            $ratings = $found['ratings']["{$type->value}:{$id}"] ?? null;
+            $key = "{$type->value}:{$id}";
+            $ratings = $found['ratings'][$key] ?? null;
             if ($ratings !== null) {
-                $data[] = ['type' => $type, 'id' => $id, 'ratings' => $ratings];
+                $data[] = [
+                    'type' => $type,
+                    'id' => $id,
+                    'ratings' => $ratings,
+                    'votes' => $found['votes'][$key] ?? [],
+                    'links' => $found['links'][$key] ?? [],
+                ];
             }
         }
 

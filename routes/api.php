@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AppUpdateController;
 use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\EmailLoginController;
 use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CatalogSearchController;
@@ -12,6 +11,7 @@ use App\Http\Controllers\Api\V1\CoverController;
 use App\Http\Controllers\Api\V1\DeviceLoginController;
 use App\Http\Controllers\Api\V1\DiaryController;
 use App\Http\Controllers\Api\V1\DirectMessageController;
+use App\Http\Controllers\Api\V1\EmailLoginController;
 use App\Http\Controllers\Api\V1\FeedController;
 use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\ReviewSocialController;
 use App\Http\Controllers\Api\V1\SocialLoginController;
 use App\Http\Controllers\Api\V1\SocialProfileController;
 use App\Http\Controllers\Api\V1\TitleArtworkController;
+use App\Http\Controllers\Api\V1\TitleCommentController;
 use App\Http\Controllers\Api\V1\TitleSocialController;
 use App\Http\Controllers\Api\V1\TmdbRatingController;
 use App\Http\Controllers\Api\V1\TvController;
@@ -117,6 +118,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('reviews/{review}/comments', [ReviewSocialController::class, 'comments'])->whereNumber('review')->name('reviews.comments');
         Route::get('titles/{type}/{id}', [TitleSocialController::class, 'show'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.show');
         Route::get('titles/{type}/{id}/reviews', [TitleSocialController::class, 'reviews'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.reviews');
+        // Comments on a title, as on Twitter: comments, replies (a thread), J'aime.
+        Route::get('titles/{type}/{id}/comments', [TitleCommentController::class, 'index'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.comments');
+        Route::get('title-comments/{comment}', [TitleCommentController::class, 'show'])->whereNumber('comment')->name('title-comments.show');
+        Route::get('title-comments/{comment}/replies', [TitleCommentController::class, 'replies'])->whereNumber('comment')->name('title-comments.replies');
         Route::get('lists/{list}', [ListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::get('lists/{list}/comments', [ListController::class, 'comments'])->whereNumber('list')->name('lists.comments');
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
@@ -221,6 +226,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 // Comments (docs/social.md).
                 Route::post('reviews/{review}/comments', [ReviewSocialController::class, 'comment'])->whereNumber('review')->name('reviews.comment');
                 Route::delete('comments/{comment}', [ReviewSocialController::class, 'deleteComment'])->whereNumber('comment')->name('comments.destroy');
+                // Comments on a title (docs/social.md).
+                Route::post('titles/{type}/{id}/comments', [TitleCommentController::class, 'store'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.comment');
+                Route::delete('title-comments/{comment}', [TitleCommentController::class, 'destroy'])->whereNumber('comment')->name('title-comments.destroy');
+                Route::put('title-comments/{comment}/like', [TitleCommentController::class, 'like'])->whereNumber('comment')->name('title-comments.like');
+                Route::delete('title-comments/{comment}/like', [TitleCommentController::class, 'unlike'])->whereNumber('comment')->name('title-comments.unlike');
                 // Blocked everywhere, or hidden from the feed only.
                 Route::post('profiles/{username}/block', [SocialProfileController::class, 'block'])->name('profiles.block');
                 Route::delete('profiles/{username}/block', [SocialProfileController::class, 'unblock'])->name('profiles.unblock');

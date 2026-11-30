@@ -19,6 +19,7 @@ use App\Models\SocialAccount;
 use App\Models\SocialComment;
 use App\Models\SocialNotification;
 use App\Models\TitleArtwork;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,15 @@ class AccountExport
                     ->map(fn (ListLike $like) => ['list' => $like->list?->title, 'liked_at' => $like->created_at?->toIso8601String()])->values()->all(),
                 'comments' => SocialComment::query()->where('profile_id', $p->id)->with(['review', 'list'])->get()->map(fn (SocialComment $c) => [
                     'on' => $c->review !== null ? "Avis sur {$c->review->title}" : 'Liste « '.($c->list?->title ?? '').' »',
+                    'body' => $c->body,
+                    'contains_spoilers' => (bool) $c->contains_spoilers,
+                    'created_at' => $c->created_at?->toIso8601String(),
+                ])->values()->all(),
+                // Comments on movies and TV shows, and replies.
+                'title_comments' => TitleComment::query()->where('profile_id', $p->id)->orderBy('id')->get()->map(fn (TitleComment $c) => [
+                    'item_id' => "{$c->media_type}:{$c->tmdb_id}",
+                    'title' => $c->title,
+                    'in_reply_to' => $c->parent_id,
                     'body' => $c->body,
                     'contains_spoilers' => (bool) $c->contains_spoilers,
                     'created_at' => $c->created_at?->toIso8601String(),

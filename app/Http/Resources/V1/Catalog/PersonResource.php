@@ -32,6 +32,10 @@ class PersonResource extends JsonResource
             'movies' => MediaItemResource::collection(F::array($r, 'movies')),
             /** First 20 TV shows (the rest: `GET /catalog/person/{id}/credits?type=tv&page=`). */
             'shows' => MediaItemResource::collection(F::array($r, 'shows')),
+            /** Every movie of the person (its « Voir tout »). */
+            'movies_count' => (int) ($r['movies_count'] ?? count(F::array($r, 'movies'))),
+            /** Every TV show of the person (its « Voir tout »). */
+            'shows_count' => (int) ($r['shows_count'] ?? count(F::array($r, 'shows'))),
         ];
     }
 }

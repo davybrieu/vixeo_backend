@@ -204,6 +204,37 @@ commentaire : les applis masquent le texte derrière « Afficher ». `GET /socia
 précédents), `DELETE /social/comments/{id}` (son auteur, ou l'auteur de l'avis ou de la liste).
 Table `social_comments` (`App\Services\Social\Comments`, 1 000 caractères), l'auteur est notifié.
 
+### Commentaires d'un film ou d'une série, comme sur Twitter (30/11/2026)
+
+Demande du développeur : « système de commentaire à la Twitter sur les films / séries ». Un membre
+(avec un pseudo) écrit sur le titre ; **tout commentaire peut recevoir des réponses** (un fil, sur
+autant de niveaux qu'on veut) et des J'aime. Table `title_comments` (`media_type`, `tmdb_id`,
+`parent_id` : le commentaire auquel il répond, `title` : le nom du titre gardé à l'écriture,
+`body` 500 caractères au plus, `contains_spoilers`, `likes_count`, `replies_count`, `hidden_at`),
+`title_comment_likes` ; écritures par `App\Services\Social\TitleComments` uniquement.
+
+- `GET /social/titles/{type}/{id}/comments?sort=popular|recent&page=` : les commentaires du titre
+  (pas les réponses), 20 par page (`meta` : `current_page`, `last_page`, `total`) ; « populaires »
+  = les plus aimés, puis les plus répondus, puis les plus récents.
+- `GET /social/title-comments/{id}` : un commentaire, ceux auxquels il répond (`ancestors`, le
+  premier d'abord, 20 au plus) et son titre (`title`) ; `GET /social/title-comments/{id}/replies?page=` :
+  ses réponses, de la plus ancienne à la plus récente, 20 par page.
+- `POST /social/titles/{type}/{id}/comments` (`body`, `contains_spoilers`, `parent_id` facultatif :
+  une réponse, sur le même titre) ; `DELETE /social/title-comments/{id}` (son auteur seulement ; ses
+  réponses partent avec lui, les plus profondes d'abord) ; `PUT|DELETE /social/title-comments/{id}/like`
+  (`liked`, `likes_count`).
+- Chaque commentaire : `author`, `body`, `contains_spoilers`, `created_at`, `likes_count`,
+  `replies_count`, `liked` (par le profil actif), `is_mine`, `can_delete`, `title`.
+- Mêmes règles que le reste du réseau (`Audience`) : compte privé (pour ses abonnés), blocage dans
+  les deux sens, profil suspendu, commentaire masqué par la modération ; signalement :
+  `POST /social/reports` avec `type: title_comment`.
+- Notifications `title_comment_reply` (une réponse à mon commentaire) et `title_comment_like`,
+  avec `title_comment` (`id` du fil à ouvrir, titre, début du texte) ; colonne
+  `social_notifications.title_comment_id`, supprimée avec le commentaire. Push : « Léa (@lea) a
+  répondu à votre commentaire sur Dune : « … » », chemin `/commentaires/{id}`.
+- `comments_count` de `GET /social/titles/{type}/{id}` : tous les commentaires du titre, réponses
+  comprises (« Commentaires » de la fiche). Export du compte : `title_comments`.
+
 ### Visionnages et bilan de l'année
 
 `diary_entries` (`App\Services\Social\Diary`) : **écrit tout seul** quand un film ou une série
@@ -220,7 +251,7 @@ TMDb était en panne).
 
 `friends` : les profils suivis qui l'ont vu ou noté (`rating` null s'ils l'ont seulement vu), notés
 d'abord, et `friends_average` ; `reviews` : les 3 avis avec commentaire les plus aimés
-(`reviews_count`) ; `lists` : les listes qui l'ont, les plus aimées d'abord. Tous les avis :
+(`reviews_count`) ; `comments_count` : les commentaires du titre (voir ci-dessus) ; `lists` : les listes qui l'ont, les plus aimées d'abord. Tous les avis :
 `GET /social/titles/{type}/{id}/reviews?sort=popular|recent`.
 
 ### Goûts en commun et comptes à suivre

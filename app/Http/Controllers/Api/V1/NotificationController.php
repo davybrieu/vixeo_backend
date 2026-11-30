@@ -36,7 +36,7 @@ class NotificationController extends Controller
      * The most recent first, 20 per page. `type`: `follow`, `follow_request` (to accept or decline,
      * `GET /social/requests`), `follow_accepted`, `review_like` (with `review`), `review_comment`
      * (with `review` and `comment`), `list_like` (with `list`), `list_comment` (with `list` and
-     * `comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge
+     * `comment`), `title_comment_reply` / `title_comment_like` (with `title_comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge
      * of the navigation.
      */
     public function index(Request $request, Audience $audience): JsonResponse
@@ -44,7 +44,7 @@ class NotificationController extends Controller
         $profile = $this->profile($request);
         $page = SocialNotification::query()->where('profile_id', $profile->id)
             ->whereNotIn('actor_profile_id', $audience->blocked($profile))
-            ->with(['actor', 'rating', 'list', 'comment'])->latest('created_at')->latest('id')->paginate(self::PER_PAGE);
+            ->with(['actor', 'rating', 'list', 'comment', 'titleComment'])->latest('created_at')->latest('id')->paginate(self::PER_PAGE);
 
         return response()->json([
             'data' => collect($page->items())->map(fn (SocialNotification $n) => [
@@ -81,6 +81,18 @@ class NotificationController extends Controller
                     'id' => (int) $n->comment->id,
                     'body' => SocialNotifications::excerpt($n->comment->body, 140),
                     'contains_spoilers' => (bool) $n->comment->contains_spoilers,
+                ],
+                /**
+                 * The comment on a title: the reply written (`title_comment_reply`) or my comment
+                 * liked (`title_comment_like`); the app opens its thread (`id`).
+                 */
+                'title_comment' => $n->titleComment === null ? null : [
+                    'id' => (int) $n->titleComment->id,
+                    'type' => (string) $n->titleComment->media_type,
+                    'tmdb_id' => (int) $n->titleComment->tmdb_id,
+                    'title' => $n->titleComment->title,
+                    'body' => SocialNotifications::excerpt($n->titleComment->body, 140),
+                    'contains_spoilers' => (bool) $n->titleComment->contains_spoilers,
                 ],
                 /** A decision of the moderation (`moderation`). */
                 'text' => $n->type === SocialNotification::MODERATION ? (string) ($n->data['text'] ?? '') : null,

@@ -7,6 +7,7 @@ use App\Models\ProfileList;
 use App\Models\PushDevice;
 use App\Models\SocialComment;
 use App\Models\SocialNotification;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Services\Push\PushDevices;
 use App\Services\Push\PushMessage;
@@ -34,12 +35,14 @@ class SocialNotifications
         bool $push = true,
         ?ProfileList $list = null,
         ?SocialComment $comment = null,
+        ?TitleComment $titleComment = null,
     ): void {
         if ($recipient->id === $actor->id) {
             return;
         }
-        if ($comment === null) {
-            $this->forget($recipient, $actor, [$type], $rating, $list);
+        // A like again replaces the first one; a reply (a new comment) never does.
+        if ($comment === null && $type !== SocialNotification::TITLE_COMMENT_REPLY) {
+            $this->forget($recipient, $actor, [$type], $rating, $list, $titleComment);
         }
         $notification = SocialNotification::create([
             'profile_id' => $recipient->id,
@@ -48,6 +51,7 @@ class SocialNotifications
             'tmdb_rating_id' => $rating?->id,
             'profile_list_id' => $list?->id,
             'social_comment_id' => $comment?->id,
+            'title_comment_id' => $titleComment?->id,
             'read_at' => $push ? null : now(),
             'created_at' => now(),
         ]);
@@ -63,14 +67,21 @@ class SocialNotifications
      *
      * @param  list<string>  $types
      */
-    public function forget(Profile $recipient, Profile $actor, array $types, ?TmdbRating $rating = null, ?ProfileList $list = null): void
-    {
+    public function forget(
+        Profile $recipient,
+        Profile $actor,
+        array $types,
+        ?TmdbRating $rating = null,
+        ?ProfileList $list = null,
+        ?TitleComment $titleComment = null,
+    ): void {
         SocialNotification::query()
             ->where('profile_id', $recipient->id)
             ->where('actor_profile_id', $actor->id)
             ->whereIn('type', $types)
             ->when($rating !== null, fn ($query) => $query->where('tmdb_rating_id', $rating->id))
             ->when($list !== null, fn ($query) => $query->where('profile_list_id', $list->id))
+            ->when($titleComment !== null, fn ($query) => $query->where('title_comment_id', $titleComment->id))
             ->delete();
     }
 
@@ -94,7 +105,7 @@ class SocialNotifications
     /** Sends a notification to its profile's apps (if it still exists). */
     public function push(int $id): void
     {
-        $notification = SocialNotification::with(['actor', 'rating', 'list', 'comment'])->find($id);
+        $notification = SocialNotification::with(['actor', 'rating', 'list', 'comment', 'titleComment'])->find($id);
         if ($notification === null || ! $this->devices->available()) {
             return;
         }
@@ -116,6 +127,8 @@ class SocialNotifications
             SocialNotification::REVIEW_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre avis sur %s : « %s »', $who, $notification->rating?->title ?? 'un titre', self::excerpt($notification->comment?->body)), '/notifications'],
             SocialNotification::LIST_LIKE => ['J’aime', sprintf('%s aime votre liste « %s ».', $who, $notification->list?->title ?? ''), '/notifications'],
             SocialNotification::LIST_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre liste « %s » : « %s »', $who, $notification->list?->title ?? '', self::excerpt($notification->comment?->body)), '/notifications'],
+            SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::excerpt($notification->titleComment?->body)), '/commentaires/'.(int) $notification->title_comment_id],
+            SocialNotification::TITLE_COMMENT_LIKE => ['J’aime', sprintf('%s aime votre commentaire sur %s.', $who, $notification->titleComment?->title ?? 'un titre'), '/commentaires/'.(int) $notification->title_comment_id],
             SocialNotification::MODERATION => ['Modération', (string) ($notification->data['text'] ?? ''), '/notifications'],
             default => ['J’aime', sprintf('%s aime votre avis sur %s.', $who, $notification->rating?->title ?? 'un titre'), '/notifications'],
         };

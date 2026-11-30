@@ -50,7 +50,9 @@ it('builds the mixed home with featured items and French row titles', function (
     ])->and($response->json('sections.0.title'))->toBe('Films tendance')
         ->and($response->json('sections.1.title'))->toBe('Séries tendance')
         ->and($response->json('sections.1.list'))->toBe('trending')
-        ->and($response->json('sections.1.type'))->toBe('tv');
+        ->and($response->json('sections.1.type'))->toBe('tv')
+        // Titles of the whole row, written next to its « Voir tout ».
+        ->and($response->json('sections.0.total'))->toBe((int) Tmdb::page([Tmdb::movie(10)])['total_results']);
 
     $item = $response->json('sections.0.items.0');
     expect($item)->toMatchArray([
@@ -127,7 +129,12 @@ it('returns a movie page', function () {
         ->and(array_column($movie['trailers'], 'key'))->toBe(['fr-trailer', 'fr-teaser', 'en-trailer'])
         ->and($movie['trailers'][1]['type'])->toBe('Teaser')
         // No recommendations: similar titles are used instead.
-        ->and($movie['recommended'][0]['title'])->toBe('Seven');
+        ->and($movie['recommended'][0]['title'])->toBe('Seven')
+        // Counts of the « Voir tout » rows, and the link « Partager » sends.
+        ->and($movie['cast_count'])->toBe(count(Tmdb::movieDetails()['credits']['cast']))
+        ->and($movie['crew_count'])->toBeGreaterThan(0)
+        ->and($movie['recommended_count'])->toBeGreaterThanOrEqual(count($movie['recommended']))
+        ->and($movie['share_url'])->toBe(config('vixeo.app_url').'/titre/movie/550');
 
     Http::assertSent(fn (Request $request) => str_contains($request['append_to_response'], 'release_dates'));
 });
@@ -155,7 +162,11 @@ it('returns a TV show page', function () {
     ])->and($show['cast'][0]['character'])->toBe('Tyrion Lannister')
         ->and($show['creators'][0]['name'])->toBe('David Benioff')
         ->and($show['seasons'][1])->toMatchArray(['season_number' => 1, 'episode_count' => 10, 'poster_url' => 'https://image.tmdb.org/t/p/w342/s1.jpg'])
-        ->and($show['recommended'][0])->toMatchArray(['type' => 'tv', 'title' => 'The Walking Dead']);
+        ->and($show['recommended'][0])->toMatchArray(['type' => 'tv', 'title' => 'The Walking Dead'])
+        // « Terminée · 2011 – 2019 » in the apps.
+        ->and($show['last_air_date'])->not->toBeNull()
+        ->and($show['cast_count'])->toBe(count(Tmdb::showDetails()['aggregate_credits']['cast']))
+        ->and($show['share_url'])->toBe(config('vixeo.app_url').'/titre/tv/1399');
 });
 
 it('returns a season with its episodes', function () {
@@ -193,7 +204,9 @@ it('returns a person with separate deduplicated movie and TV lists', function ()
         ->and($person['biography'])->toBeNull()
         ->and($person['profile_url'])->toBe('https://image.tmdb.org/t/p/h632/pitt.jpg')
         ->and(array_column($person['movies'], 'title'))->toBe(['Fight Club', 'F1'])
-        ->and(array_column($person['shows'], 'title'))->toBe(['Friends']);
+        ->and(array_column($person['shows'], 'title'))->toBe(['Friends'])
+        ->and($person['movies_count'])->toBe(2)
+        ->and($person['shows_count'])->toBe(1);
 });
 
 it('lists every person of a title for « Voir tout »: crew first, then the whole cast', function () {

@@ -68,8 +68,33 @@ it('gives the ratings of several titles, each on its site\'s scale, asked togeth
             'audience' => 96,
             'metacritic' => 67,
             'mal' => null,
+            'votes' => [
+                'imdb' => 2400000,
+                'tmdb' => 30000,
+                'trakt' => 60000,
+                'letterboxd' => 900000,
+                'tomatoes' => 150,
+                'audience' => 250000,
+                'metacritic' => 50,
+                // No vote yet: unknown.
+                'mal' => null,
+            ],
+            // Made from the ids when MDBList gives no link (Rotten Tomatoes and Metacritic: none).
+            'links' => [
+                'imdb' => 'https://www.imdb.com/title/tt550/',
+                'tmdb' => 'https://www.themoviedb.org/movie/550',
+                'trakt' => 'https://trakt.tv/search/tmdb/550?id_type=movie',
+                'letterboxd' => 'https://letterboxd.com/tmdb/550/',
+                'tomatoes' => null,
+                'audience' => null,
+                'metacritic' => null,
+                'mal' => null,
+            ],
         ])
         ->and($response->json('data.1.type'))->toBe('tv')
+        // A show: Trakt's page of a show, no Letterboxd (movies only).
+        ->and($response->json('data.1.links.trakt'))->toBe('https://trakt.tv/search/tmdb/1399?id_type=show')
+        ->and($response->json('data.1.links.letterboxd'))->toBeNull()
         ->and($response->json('data.1.imdb'))->toEqual(9.2)
         // Not known by MDBList: every rating at null.
         ->and($response->json('data.2.id'))->toBe(551)
@@ -185,3 +210,24 @@ it('reads every shape of MDBList rating', function (array $rating, string $sourc
     'out of range' => [['source' => 'imdb', 'value' => 42], 'imdb', null],
     'not a number' => [['source' => 'metacritic', 'value' => 'tbd'], 'metacritic', null],
 ]);
+
+it('keeps the links MDBList gives on each site\'s own domain, completed when relative', function () {
+    $item = mdbTitle(550, [
+        ['source' => 'tomatoes', 'value' => 79, 'score' => 79, 'votes' => 150, 'url' => '/m/fight_club'],
+        ['source' => 'metacritic', 'value' => 67, 'score' => 67, 'votes' => 50, 'url' => 'http://www.metacritic.com/movie/fight-club'],
+        // Another domain: never opened.
+        ['source' => 'letterboxd', 'value' => 8.6, 'score' => 86, 'votes' => 9, 'url' => 'https://evil.example/film'],
+    ]);
+    $item['ids']['mal'] = 33;
+
+    $details = MdbListRatings::details($item, MediaType::Movie, 550);
+
+    expect($details['links']['tomatoes'])->toBe('https://www.rottentomatoes.com/m/fight_club')
+        // The audience's rating is on the same page.
+        ->and($details['links']['audience'])->toBe('https://www.rottentomatoes.com/m/fight_club')
+        ->and($details['links']['metacritic'])->toBe('https://www.metacritic.com/movie/fight-club')
+        ->and($details['links']['letterboxd'])->toBe('https://letterboxd.com/tmdb/550/')
+        ->and($details['links']['mal'])->toBe('https://myanimelist.net/anime/33')
+        ->and($details['votes']['tomatoes'])->toBe(150)
+        ->and($details['votes']['imdb'])->toBeNull();
+});

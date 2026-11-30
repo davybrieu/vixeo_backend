@@ -35,7 +35,7 @@ class ReportController extends Controller
     }
 
     /**
-     * Report a profile, a review, a list, a comment or a message.
+     * Report a profile, a review, a list, a comment (of a review or list, or on a title) or a message.
      *
      * The moderation examines it; who reported it is told the decision (« Notifications »). Again
      * for the same thing: the open report is updated. 404: something the active profile can't see.
@@ -45,7 +45,7 @@ class ReportController extends Controller
         $profile = ResolveProfile::profile($request);
         abort_unless($profile instanceof Profile, 422, __('Choose a profile.'));
         $validated = $request->validate([
-            /** profile, review, list, comment or message. */
+            /** profile, review, list, comment, title_comment (a comment on a title) or message. */
             'type' => ['required', 'string', Rule::in(Report::SUBJECTS)],
             /** Its id (the profile's `id`, the `review_id`…). */
             'id' => ['required', 'integer', 'min:1'],
