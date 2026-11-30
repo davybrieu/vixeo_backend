@@ -13,13 +13,14 @@ Un item est identifié par **`source` + `item_id`**, choisis par l'appli :
 | Film TMDb | `tmdb` | `movie:550` | `movie` |
 | Série TMDb | `tmdb` | `tv:1399` | `tv` |
 | Épisode TMDb | `tmdb` | `episode:1399:1:3` (série:saison:épisode) | `episode` |
-| Chaîne de la TV en direct (`/tv/…`) | `tv` | `channel:<id de la chaîne>` (ex. `channel:tf1`) | `channel` |
-| Chaîne FAST | `fast:<fournisseur>` (ex. `fast:pluto`) | id de la chaîne chez le fournisseur | `channel` |
 | Vidéo locale | `local:<appareil>` | chemin ou id du fichier | `video` |
 
 `source` : lettres, chiffres, `.`, `_`, `:`, `-` (100 caractères max). `item_id` : 191 max.
 Pour un épisode, renseigner aussi `parent_item_id` (ex. `tv:1399`), `season_number` et
 `episode_number`.
+
+Plus de type `channel` : la TV en direct a été supprimée le 30/11/2026 (les chaînes de « À voir »
+ont été effacées par une migration, une chaîne envoyée est refusée).
 
 Chaque item porte un **instantané d'affichage** (`title`, `year`, `poster_url`,
 `backdrop_url`) pour afficher les listes sans interroger la source. **Jamais d'identifiants

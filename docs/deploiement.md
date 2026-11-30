@@ -65,7 +65,8 @@ CORS_ALLOWED_ORIGINS=https://vixeo.app
 
 Ne pas supprimer `CORS_ALLOWED_ORIGINS` : contrairement aux applications natives, Flutter Web
 effectue ses requêtes depuis un navigateur et a besoin de CORS. Conserver les clés Reverb, TMDb,
-mail, FCM, EPG et fournisseurs TV déjà configurées.
+mail et FCM déjà configurées. Les variables de la TV en direct (`TV_*`, `XTREAM_*`, `VAVOO_*`)
+ne servent plus (TV supprimée le 30/11/2026) : elles peuvent être retirées du `.env`.
 
 Après toute modification des variables : redéployer ou exécuter `php artisan optimize` afin de
 rafraîchir le cache de configuration.
@@ -95,7 +96,7 @@ Aucun build frontend n'est committé dans ce dépôt. Aucun daemon SSR ne doit �
 
 - Queue : connexion Redis ; conserver le daemon Laravel Queue existant.
 - Scheduler : `php artisan schedule:run` chaque minute.
-- Les tâches planifiées (EPG, notifications d'épisodes, nettoyage et préchauffage du catalogue)
+- Les tâches planifiées (notifications d'épisodes, notes IMDb, nettoyage et préchauffage du catalogue)
   restent dans le backend et doivent continuer à être exécutées.
 
 Reverb reste hébergé avec l'API et doit continuer à être accessible via

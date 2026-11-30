@@ -37,14 +37,11 @@ class AppServiceProvider extends ServiceProvider
         // Each export sends an e-mail with all the account's data.
         RateLimiter::for('account-export', fn (Request $request) => Limit::perHour(3)->by($request->user()?->id ?: $request->ip()));
 
-        // Catalog screens fire several requests at once (home, details, seasons…).
-        // A screen of channels loads a few dozen logos at once; the apps then cache them.
-        RateLimiter::for('tv-logos', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
-
         // Profile photos: loaded like any image (feed, lists of accounts); a new photo now and then.
         RateLimiter::for('profile-photos', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
         RateLimiter::for('profile-photo-upload', fn (Request $request) => Limit::perHour(30)->by($request->user()?->id ?: $request->ip()));
 
+        // Catalog screens fire several requests at once (home, details, seasons…).
         RateLimiter::for('catalog', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->id ?: $request->ip()));
 
         // Messaging (docs/messagerie.md): reading, writing, answering; files are rarer and heavier.
@@ -72,5 +69,4 @@ class AppServiceProvider extends ServiceProvider
                 $openApi->secure(SecurityScheme::http('bearer'));
             });
     }
-
 }

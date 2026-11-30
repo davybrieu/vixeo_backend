@@ -30,7 +30,6 @@ use App\Http\Controllers\Api\V1\TitleArtworkController;
 use App\Http\Controllers\Api\V1\TitleCommentController;
 use App\Http\Controllers\Api\V1\TitleSocialController;
 use App\Http\Controllers\Api\V1\TmdbRatingController;
-use App\Http\Controllers\Api\V1\TvController;
 use App\Http\Controllers\Api\V1\WeeklyReleasesController;
 use App\Http\Middleware\ResolveProfile;
 use App\Services\ProfileCovers;
@@ -69,10 +68,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->middleware('throttle:device-poll')
         ->name('auth.device.poll');
 
-    // Media proxied through our own origin: the player loads this URL without a bearer token
-    // (a <video> element and ExoPlayer send none), so the signed, opaque token in the path is what
-    // authorises it. Public on purpose: kept out of the `auth:sanctum` group and of
-    // `throttle:catalog` (a live stream fires one request per segment). See docs/tv-direct.md.
     // Profile photos (App\Services\ProfilePhotos): public, loaded without a bearer token like any
     // image; the random name changes with each photo.
     Route::get('profile-photos/{name}', [ProfilePhotoController::class, 'show'])
@@ -84,16 +79,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->where('name', ProfileCovers::NAME_PATTERN)
         ->middleware('throttle:profile-photos')
         ->name('profile-covers.show');
-
-    Route::prefix('tv')->name('tv.')->group(function () {
-        Route::get('stream/{token}', [TvController::class, 'media'])->name('stream.media');
-        // Channel logos, from our origin (App\Services\Tv\ChannelLogos). Public too: images are
-        // loaded without a bearer token. The hash only points to a logo the API already listed.
-        Route::get('logo/{hash}', [TvController::class, 'logo'])
-            ->where('hash', '[0-9a-f]{32}')
-            ->middleware('throttle:tv-logos')
-            ->name('logo');
-    });
 
     // Public, read-only catalogs used by the profile-first registration form.
     Route::get('avatars', [AvatarController::class, 'index'])->name('avatars');
@@ -125,18 +110,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('lists/{list}', [ListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::get('lists/{list}/comments', [ListController::class, 'comments'])->whereNumber('list')->name('lists.comments');
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
-    });
-
-    // Catalog browsing, search and playback metadata require an authenticated account.
-    // Raw media proxy URLs and static image assets above remain public because players load them without bearer headers.
-    // Live TV, provider-neutral: credentials, mirrors and signatures stay server-side.
-    Route::prefix('tv')->name('tv.')->middleware(['auth:sanctum', 'throttle:catalog'])->group(function () {
-        Route::get('categories', [TvController::class, 'categories'])->name('categories');
-        Route::get('channels', [TvController::class, 'channels'])->name('channels');
-        // Channel ids are strings on some providers (Vavoo "tf1"), digits on Xtream.
-        Route::get('channels/{id}', [TvController::class, 'show'])->name('channels.show');
-        Route::get('channels/{id}/epg', [TvController::class, 'epg'])->name('channels.epg');
-        Route::get('channels/{id}/stream', [TvController::class, 'stream'])->name('channels.stream');
     });
 
     // Catalog metadata, title search and playback helpers require an account. The active profile

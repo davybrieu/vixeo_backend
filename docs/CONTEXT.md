@@ -38,7 +38,7 @@ Priorité absolue : l'esthétique et la fluidité. Interface sur mesure soignée
 
 Fonctionnalités visées
 
-- Écran des sources organisé en onglets (ex. Films/Séries, TV en direct).
+- Écran des sources organisé en onglets (ex. Films/Séries).
 - Accueil avec grand carrousel mis en avant et rangées thématiques.
 - Section « Continuer à regarder » en tête, avec barre de progression et reprise exacte.
 - Fiches film / série :
@@ -64,13 +64,9 @@ Fonctionnalités visées
   - Ouverture dans un lecteur externe (VLC, MX Player) avec reprise de position.
   - Fonction « Passer l'intro ».
   - Lecture automatique de l'épisode suivant.
-- TV en direct :
-  - Affichage des chaînes disponibles.
-  - Organisation par catégories.
-  - Chaînes favorites.
-  - Guide des programmes (EPG) et logos des chaînes, lus par le serveur (fichiers XMLTV de
-    `TV_EPG_URLS`, bibliothèque de logos `tv-logo/tv-logos`).
-  - Interface adaptée à la navigation TV.
+- **TV en direct supprimée le 30/11/2026** (demande du développeur) : ni chaînes, ni guide des
+  programmes (EPG), ni logos de chaînes, ni proxy de flux, dans l'API comme dans l'appli. Ne pas
+  la réintroduire. (Android TV / Google TV reste une plateforme de l'appli.)
 - Profils (« Qui regarde ? ») :
   - Favoris indépendants.
   - Historique indépendant.
@@ -114,12 +110,12 @@ Fonctionnalités visées
 3.4 Lecture : les serveurs de Vixeo — décidé
 
 - Les contenus sont lus depuis les serveurs utilisés par Vixeo, **via l'API Vixeo** : l'appli lit
-  les sources de lecture, la TV en direct, les sous-titres et les moments à passer que l'API lui
+  les sources de lecture, les sous-titres et les moments à passer que l'API lui
   renvoie (voir §5.1).
 - **Aucune configuration nécessaire** pour l'utilisateur : il crée un compte et regarde.
 - **Plug-ins façon Nuvio supprimés le 27/11/2026** : plus de dépôts de scrapers JavaScript,
-  de moteur d'exécution ou de récupération de sources VOD par plug-ins. Le catalogue TMDb et
-  les chaînes TV intégrées restent indépendants.
+  de moteur d'exécution ou de récupération de sources VOD par plug-ins. Le catalogue TMDb en est
+  indépendant.
 - **Pas de serveurs multimédias de l'utilisateur** (Jellyfin, Plex, Emby ou autre) : ni dans
   l'API, ni dans l'appli, ni sur le site de présentation. Ne pas les proposer ni les réintroduire.
 
@@ -175,14 +171,12 @@ Responsabilités du backend :
 - Gestion intégrale des serveurs et des fournisseurs de contenus.
 - Communication avec les services et API externes.
 - Aucune récupération de sources VOD via des plug-ins (système supprimé le 27/11/2026).
-  La télévision intégrée continue d'utiliser ses services backend dédiés.
 - Normalisation des résultats.
 - Gestion des erreurs et indisponibilités.
 - Cache des métadonnées TMDb.
 - Gestion des sous-titres OpenSubtitles.
 - Gestion des moments à passer via TheIntroDB.
-- Configuration distante (listes de contenus, chaînes, catégories, etc.) modifiable sans republier l'application.
-- Gestion des données nécessaires à la TV en direct.
+- Configuration distante (listes de contenus, catégories, etc.) modifiable sans republier l'application.
 
 Le backend est entièrement responsable de la logique métier et des traitements nécessaires à la récupération des contenus.
 
@@ -342,7 +336,6 @@ Réseau / DNS| Nouvel essai
 Lien expiré (HTTP 403)| Demander au backend une nouvelle résolution
 Délai dépassé| Essayer le flux suivant
 Plus aucun flux disponible| Afficher « Connexion impossible »
-Direct (chaîne TV)| Relancer la lecture ou demander une nouvelle résolution au backend
 
 Garder :
 
@@ -753,11 +746,7 @@ Toute nouvelle intégration externe ou modification des mécanismes de récupér
 
 Étape 2 — TV en direct
 
-- Récupération des chaînes via l'API Vixeo.
-- Affichage des catégories.
-- Gestion des favoris.
-- Interface TV Hub.
-- Navigation optimisée à la télécommande.
+Abandonnée : la TV en direct a été supprimée le 30/11/2026 (demande du développeur).
 
 Étape 3 — Amélioration du lecteur
 
@@ -771,8 +760,6 @@ Toute nouvelle intégration externe ou modification des mécanismes de récupér
 
 Étape 4 — Personnalisation
 
-- Guide des programmes (EPG) : fait (`docs/tv-direct.md`).
-- Favoris des chaînes.
 - Dossiers personnalisés.
 - Mode léger affiné.
 - Synchronisation avancée entre appareils.

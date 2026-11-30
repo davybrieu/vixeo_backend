@@ -12,11 +12,10 @@ n'est servi par Laravel. `APP_URL` et `API_URL` pointent vers `https://api.vixeo
 CORS doit autoriser l'origine du frontend Web. Les erreurs Laravel sont toujours JSON.
 
 **Lecture : uniquement les serveurs de Vixeo** (décision du développeur, ne plus poser la
-question). Les applis lisent ce que l'API leur renvoie (sources de lecture, TV en direct, sous-titres,
+question). Les applis lisent ce que l'API leur renvoie (sources de lecture, sous-titres,
 moments à passer) : l'utilisateur n'a **aucun serveur à configurer**. Le système de plug-ins de sources façon Nuvio a été supprimé le 27/11/2026 dans l'application ;
 il n'existe plus de dépôts de scrapers JavaScript ni de moteur d'exécution. Le serveur ne fournit
-actuellement pas de sources VOD pour les films et séries. La TV intégrée reste gérée par ses
-services backend dédiés. Les anciens plug-ins Stremio, sources et flux favoris / morts avaient déjà
+actuellement pas de sources VOD pour les films et séries. Les anciens plug-ins Stremio, sources et flux favoris / morts avaient déjà
 été supprimés (21/11/2026) ; ne pas les réintroduire. Pas de serveurs multimédias
 de l'utilisateur (Jellyfin / Plex / Emby) : ni dans l'API, ni dans l'appli.
 
@@ -414,30 +413,11 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   une couverture du catalogue au hasard**, comme l'avatar. `cover` / `cover_url` dans
   `ProfileResource`, la page d'un membre et l'export ; fichier supprimé avec le compte ;
   `vixeo:moderate … cover` la retire.
-- **TV en direct** (doc : `docs/tv-direct.md`) : **API neutre** sous `/tv/…` (`throttle:catalog`),
-  l'appli ne sait jamais quel fournisseur sert les chaînes. `App\Services\Tv\LiveTv` choisit le
-  fournisseur configuré, normalise sa réponse dans une forme unique et traduit ses erreurs en
-  messages neutres. Les fournisseurs sont un détail serveur (identifiants, miroirs et signatures
-  ne partent jamais vers les applis) ; ajouter ou remplacer un fournisseur ne touche pas l'API
-  publique. Le média passe par `App\Services\Tv\StreamProxy` : l'appli reçoit une URL **sur notre
-  domaine** (`GET /tv/stream/{token}`, **publique**, autorisée par le jeton signé et non par le
-  bearer) et la playlist HLS est réécrite côté serveur. Certains fournisseurs ne publient qu'en
-  HTTP clair : le proxy évite le contenu mixte (web HTTPS) et le blocage du trafic non chiffré
-  (Android de production). La TV est facultative : sans fournisseur configuré, 503.
-  `GET /tv/channels/{id}` = une chaîne (page de la chaîne). **Guide des programmes** :
-  `GET /tv/channels/{id}/epg` (`{data, available}`), fichiers XMLTV de `TV_EPG_URLS` (virgules,
-  le préféré d'abord ; `App\Services\Tv\Epg`), téléchargés par `php artisan tv:epg` toutes les
-  6 h (hors requêtes), 48 h de programmes, une entrée de cache par chaîne ; rattachement par
-  `epg_channel_id` ou par nom (`ChannelName::key`, sur le nom nettoyé par `ChannelName::clean` :
-  « 6TER .c », « TF1 FHD » → « 6TER », « TF1 », aussi le nom affiché), le premier fichier qui a des programmes
-  l'emporte. **Logos** : candidats dans l'ordre bibliothèque `tv-logo/tv-logos`
-  (`LogoLibrary`, API GitHub une fois par jour, `TV_LOGOS_DIRECTORIES`), icône du guide, logo du
-  fournisseur, puis secours sur un nom plus court (`ChannelName::fallbackKeys`, logos seulement,
-  jamais le programme) ; `php artisan tv:match` liste les chaînes sans logo ni programme ; jamais leur adresse, mais `GET /tv/logo/{hash}` sur notre domaine
-  (`App\Services\Tv\ChannelLogos` : hash SHA-256 stable des candidats, le relais sert le premier
-  qui donne une image ; l'image est **relayée, jamais stockée** sur le serveur (décision du
-  développeur), vérifiée, gardée 7 jours par l'appli (`Cache-Control`) ; publique,
-  sans logo : `null`).
+- **TV en direct : supprimée le 30/11/2026** (demande du développeur) : ni chaînes, ni guide des
+  programmes (EPG), ni logos, ni proxy de flux (`/tv/…`, `App\Services\Tv`, Vavoo, Xtream,
+  commandes `tv:epg` / `tv:match` / `tv:logos`, variables `TV_*`) ; les chaînes de « À voir »
+  (type `channel`) ont été effacées par une migration. Ne pas la réintroduire. La connexion d'une
+  TV (Android TV) par code reste.
 - **Notifications push** (doc : `docs/notifications.md`, demande du développeur : un serveur de
   push, pas de notifications programmées par l'appli) : **Firebase Cloud Messaging**, API HTTP v1
   (`App\Services\Push\Fcm`, compte de service `FCM_CREDENTIALS` hors du dépôt : chemin du JSON
@@ -498,8 +478,6 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   (TheIntroDB) et sous-titres (OpenSubtitles) prêts pour le lecteur.
 - Fait aussi : avis par profil (notes des films, séries et épisodes, commentaires), gardés par
   Vixeo (plus de compte TMDb lié).
-- Fait aussi : TV en direct (API neutre, fournisseurs côté serveur, guide des programmes XMLTV,
-  logos de la bibliothèque tv-logos).
 - Fait aussi : notifications push (FCM, par identifiant d'installation ; Windows par le canal
   temps réel, appli ouverte) des nouveaux épisodes des séries de « À voir »
   (tâche planifiée) et messages envoyés à la main (`vixeo:push`).
@@ -515,12 +493,13 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `docs/reverb.md`).
 - Supprimé le 21/11/2026 : plug-ins Stremio côté serveur et sources (tables `addons`,
   `profile_streams`, `dead_streams` supprimées), routes de compatibilité.
+- Supprimé le 30/11/2026 : TV en direct (chaînes, guide des programmes, logos, proxy de flux).
 - Supprimé le 27/11/2026 côté application : système de dépôts de scrapers JavaScript façon Nuvio ;
-  aucune API ni exécution backend ne lui est associée. La TV intégrée reste indépendante.
+  aucune API ni exécution backend ne lui est associée.
 - Fait aussi (23/11/2026) : réseau social des films et séries : fil, listes et top 10, commentaires
   et spoilers, bilan de l'année, fiche sociale d'un titre, goûts en commun et comptes à
   suivre, blocage partout et masquage, signalements et modération, partage dans les messages,
   4 favoris, note en fin de lecture, premier lancement (`docs/social.md`, `docs/moderation.md`).
-- Prochaine étape possible : configuration distante (chaînes FAST).
+- Prochaine étape possible : configuration distante.
 - Écarté : serveurs multimédias de l'utilisateur (Jellyfin / Plex / Emby), la lecture passe par
   les serveurs de Vixeo.

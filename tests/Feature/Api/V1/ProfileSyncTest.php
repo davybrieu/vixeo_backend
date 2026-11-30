@@ -152,7 +152,7 @@ it('pulls everything on first sync, then only what changed', function () {
     pull()->assertJsonCount(1, 'data')->assertJsonPath('data.0.item_id', 'movie:2')->assertJsonPath('cursor', 3);
 });
 
-it('keeps every type in "Ma liste", live TV channels included', function () {
+it('keeps every type in « À voir », episodes included', function () {
     push([
         change(['favorite' => ['value' => true, 'at' => '2026-06-01T10:00:00Z']]),
         change([
@@ -160,14 +160,18 @@ it('keeps every type in "Ma liste", live TV channels included', function () {
             'parent_item_id' => 'tv:1399', 'season_number' => 1, 'episode_number' => 3,
             'favorite' => ['value' => true, 'at' => '2026-06-01T10:01:00Z'],
         ]),
-        change(['source' => 'tv', 'item_id' => 'channel:tf1', 'type' => 'channel', 'title' => 'TF1', 'year' => null,
-            'favorite' => ['value' => true, 'at' => '2026-06-01T10:02:00Z']]),
     ])
         ->assertOk()
         ->assertJsonPath('data.0.is_favorite', true)
         ->assertJsonPath('data.1.type', 'episode')
-        ->assertJsonPath('data.2.type', 'channel')
+        ->assertJsonPath('data.1.is_favorite', true)
         ->assertJsonPath('data.0.is_liked', false);
+});
+
+it('refuses live TV channels, removed from Vixeo', function () {
+    push([change(['source' => 'tv', 'item_id' => 'channel:tf1', 'type' => 'channel', 'title' => 'TF1', 'year' => null,
+        'favorite' => ['value' => true, 'at' => '2026-06-01T10:02:00Z']])])
+        ->assertUnprocessable();
 });
 
 it('syncs « Favoris » ❤ apart from « Ma liste », the most recent change winning', function () {
