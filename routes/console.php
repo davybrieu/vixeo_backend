@@ -30,6 +30,10 @@ Artisan::command('vixeo:releases-sync', function () {
 // datasets since the last import (Last-Modified of the files, HEAD requests).
 Schedule::command('imdb:import')->hourlyAt(17)->withoutOverlapping(180)->runInBackground();
 
+// Cinemas and showtimes of API Cinéma (docs/cinemas.md): every 30 minutes, within the day's budget
+// of requests; past showtimes are cleaned even without a key.
+Schedule::command('cinemas:sync')->everyThirtyMinutes()->withoutOverlapping(25)->runInBackground();
+
 // The home prepared in the cache (CatalogWarmer): opening the app never waits for TMDb. More often
 // than its lists expire (services.tmdb.ttl.lists, an hour).
 Schedule::command('catalog:warm')->everyThirtyMinutes()->withoutOverlapping(10)->runInBackground()

@@ -3540,6 +3540,264 @@
                 }
             }
         },
+        "/v1/cinemas/nearby": {
+            "get": {
+                "operationId": "v1.cinemas.nearby",
+                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOST\u2026, formats). Today: from now\non",
+                "tags": [
+                    "Cin\u00e9mas",
+                    "Cinema"
+                ],
+                "parameters": [
+                    {
+                        "name": "lat",
+                        "in": "query",
+                        "required": true,
+                        "description": "Latitude of the place (the device's position or an address).",
+                        "schema": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                        }
+                    },
+                    {
+                        "name": "lng",
+                        "in": "query",
+                        "required": true,
+                        "description": "Longitude of the place.",
+                        "schema": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                        }
+                    },
+                    {
+                        "name": "radius_km",
+                        "in": "query",
+                        "description": "Distance at most, in km (default 20, 100 at most).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Day of the showtimes, the cinemas' date (default: today, Paris). Today: from now on.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page of 20 cinemas, the nearest first.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `NearbyCinemaResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/NearbyCinemaResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "total_pages": {
+                                                    "type": "integer"
+                                                },
+                                                "total_results": {
+                                                    "type": "integer"
+                                                },
+                                                "date": {
+                                                    "type": "string"
+                                                },
+                                                "radius_km": {
+                                                    "type": "integer"
+                                                },
+                                                "synced_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "When the showtimes were last brought up to date (null: never)."
+                                                },
+                                                "available": {
+                                                    "type": "boolean",
+                                                    "description": "Vixeo copies showtimes (an API Cin\u00e9ma key on the server, or some already copied)."
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "total_pages",
+                                                "total_results",
+                                                "date",
+                                                "radius_km",
+                                                "synced_at",
+                                                "available"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/cinemas/places": {
+            "get": {
+                "operationId": "v1.cinemas.places",
+                "summary": "Towns and addresses matching a text (the G\u00e9oplateforme's geocoding), to look for cinemas\naround one of them",
+                "tags": [
+                    "Cin\u00e9mas",
+                    "Cinema"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "description": "A town, a postcode or an address (3 characters at least).",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 200
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `CinemaPlaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CinemaPlaceResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "La recherche d\u2019adresse est indisponible pour le moment."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/cinema-logos/{cinema}": {
+            "get": {
+                "operationId": "v1.cinemas.logo",
+                "summary": "The logo of a cinema (the icon of its website), public like any image. 404 when it has none",
+                "tags": [
+                    "Cin\u00e9mas",
+                    "Cinema"
+                ],
+                "parameters": [
+                    {
+                        "name": "cinema",
+                        "in": "path",
+                        "required": true,
+                        "description": "The cinema ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=604800"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/me/delete": {
             "post": {
                 "operationId": "v1.me.delete",
@@ -13298,6 +13556,124 @@
                 ],
                 "title": "ChatProfileResource"
             },
+            "CinemaPlaceResource": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "description": "\u00ab 12 Rue de la Paix 75002 Paris \u00bb, \u00ab Lyon \u00bb."
+                    },
+                    "city": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "postcode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "context": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Department and region (\u00ab 75, Paris, \u00cele-de-France \u00bb)."
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "housenumber, street, locality or municipality."
+                    },
+                    "lat": {
+                        "type": "number"
+                    },
+                    "lng": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "label",
+                    "city",
+                    "postcode",
+                    "context",
+                    "type",
+                    "lat",
+                    "lng"
+                ],
+                "title": "CinemaPlaceResource"
+            },
+            "CinemaShowtimeResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "description": "The cinema's wall clock, without an offset (\u00ab 2026-11-30T20:30:00 \u00bb)."
+                    },
+                    "time": {
+                        "type": "string",
+                        "description": "\u00ab 20:30 \u00bb."
+                    },
+                    "version": {
+                        "type": "string",
+                        "description": "VF, VO, VOST, VFST (French, French subtitles), DUB (dubbed) or UNKNOWN."
+                    },
+                    "audio_language": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISO 639-1 language of the sound, when known."
+                    },
+                    "subtitle_language": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISO 639-1 language of the subtitles, when there are some."
+                    },
+                    "format": {
+                        "type": "string",
+                        "description": "2D, 3D, IMAX, 4DX, DOLBY, SCREENX, RPX, XD, PLF or UNKNOWN."
+                    },
+                    "is_3d": {
+                        "type": "boolean"
+                    },
+                    "room": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "booking_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cinema's booking page for this showtime."
+                    }
+                },
+                "required": [
+                    "id",
+                    "starts_at",
+                    "time",
+                    "version",
+                    "audio_language",
+                    "subtitle_language",
+                    "format",
+                    "is_3d",
+                    "room",
+                    "booking_url"
+                ],
+                "title": "CinemaShowtimeResource"
+            },
             "CommentRequest": {
                 "type": "object",
                 "properties": {
@@ -14416,6 +14792,187 @@
                     "share_url"
                 ],
                 "title": "MovieResource"
+            },
+            "NearbyCinemaResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "city": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "postal_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "distance_km": {
+                        "type": "number",
+                        "description": "From the place, in km."
+                    },
+                    "lat": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "lng": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "website": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ticketing_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "logo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The icon of its website (`GET /cinema-logos/{id}`), null when it has none."
+                    },
+                    "art_et_essai": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "screens": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "movies": {
+                        "type": "array",
+                        "description": "In the order of their first showtime.",
+                        "items": {
+                            "$ref": "#/components/schemas/NearbyMovieResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "address",
+                    "city",
+                    "postal_code",
+                    "distance_km",
+                    "lat",
+                    "lng",
+                    "website",
+                    "ticketing_url",
+                    "logo_url",
+                    "art_et_essai",
+                    "screens",
+                    "movies"
+                ],
+                "title": "NearbyCinemaResource"
+            },
+            "NearbyMovieResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "original_title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "year": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "duration_min": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "director": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "poster_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tmdb_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The film in the catalog (`/catalog/movie/{id}`), when API Cin\u00e9ma knows it."
+                    },
+                    "genres": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "min_age": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "showtimes": {
+                        "type": "array",
+                        "description": "In the order of their time.",
+                        "items": {
+                            "$ref": "#/components/schemas/CinemaShowtimeResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "original_title",
+                    "year",
+                    "duration_min",
+                    "director",
+                    "poster_url",
+                    "tmdb_id",
+                    "genres",
+                    "min_age",
+                    "showtimes"
+                ],
+                "title": "NearbyMovieResource"
             },
             "PersonCreditsType": {
                 "type": "string",

@@ -76,6 +76,30 @@ return [
     ],
 
     /*
+    | Cinema showtimes (docs/cinemas.md): API Cinéma (https://api-cinema.com), copied by
+    | `cinemas:sync` every 30 minutes. `daily_requests`: the day's budget of requests (in
+    | `timezone`), spread over the day's runs; `days`: how far ahead a full walk reads.
+    */
+    'api_cinema' => [
+        'key' => env('API_CINEMA_KEY', ''),
+        'base_url' => env('API_CINEMA_BASE_URL', 'https://api.api-cinema.com/v1'),
+        'country' => env('API_CINEMA_COUNTRY', 'FR'),
+        'daily_requests' => (int) env('API_CINEMA_DAILY_REQUESTS', 100),
+        'days' => (int) env('API_CINEMA_DAYS', 7),
+        'timezone' => env('API_CINEMA_TIMEZONE', 'Europe/Paris'),
+        // The cinemas' logos: the icon of their website (App\Services\Cinemas\CinemaLogos).
+        'logo_service' => env('CINEMA_LOGO_SERVICE', 'https://www.google.com/s2/favicons'),
+    ],
+
+    /*
+    | Addresses and towns for the cinemas near a place: the Géoplateforme's geocoding (IGN, the
+    | national address base), free and without a key.
+    */
+    'geocoding' => [
+        'base_url' => env('GEOCODING_BASE_URL', 'https://data.geopf.fr/geocodage'),
+    ],
+
+    /*
     | Additional ratings shown only in the title's ratings modal (MDBList).
     */
     'mdblist' => [

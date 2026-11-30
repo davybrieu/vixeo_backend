@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CatalogSearchController;
 use App\Http\Controllers\Api\V1\CatalogTitleController;
+use App\Http\Controllers\Api\V1\CinemaController;
 use App\Http\Controllers\Api\V1\CoverController;
 use App\Http\Controllers\Api\V1\DeviceLoginController;
 use App\Http\Controllers\Api\V1\DiaryController;
@@ -110,6 +111,18 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('lists/{list}/comments', [ListController::class, 'comments'])->whereNumber('list')->name('lists.comments');
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
     });
+
+    // Cinemas near a place and their showtimes (docs/cinemas.md): API Cinéma's, copied by
+    // `cinemas:sync`; the places come from the Géoplateforme's geocoding.
+    Route::prefix('cinemas')->name('cinemas.')->middleware(['auth:sanctum', 'throttle:catalog'])->group(function () {
+        Route::get('nearby', [CinemaController::class, 'nearby'])->name('nearby');
+        Route::get('places', [CinemaController::class, 'places'])->name('places');
+    });
+    // Their logos (the icon of their website): public, loaded without a bearer token like any image.
+    Route::get('cinema-logos/{cinema}', [CinemaController::class, 'logo'])
+        ->where('cinema', '[A-Za-z0-9_.:-]{1,64}')
+        ->middleware('throttle:profile-photos')
+        ->name('cinemas.logo');
 
     // Catalog metadata, title search and playback helpers require an account; its profile gives
     // the images it chose for each title.

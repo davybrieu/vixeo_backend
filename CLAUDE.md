@@ -401,7 +401,22 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Sorties de la semaine** (doc : `docs/sorties.md`, 25/11/2026) : `GET /catalog/releases?from=&to=&type=`
   (7 jours au plus ; films, nouvelles séries, épisodes, dans le monde entier ;
   `App\Services\Tmdb\WeeklyReleases`, cache de 12 h, gardé 7 jours si TMDb tombe), recalculées
-  chaque nuit (`vixeo:releases-sync`, 04:20). Page « Sorties » de l'appli.
+  chaque nuit (`vixeo:releases-sync`, 04:20). Ancienne page « Sorties » de l’appli (remplacée
+  le 30/11/2026 par les séances de cinéma) : gardée pour les applis déjà installées.
+- **Séances de cinéma** (demande du développeur, 30/11/2026 : la page « Sorties » de l'appli
+  devient les cinémas proches et leurs séances ; doc : `docs/cinemas.md`) : copie d'**API Cinéma**
+  (`API_CINEMA_KEY`, jamais dans les applis) par `php artisan cinemas:sync` **toutes les 30 min**
+  (`App\Services\Cinemas\ShowtimeSync`) : nettoyage des séances passées, cinémas reparcourus
+  chaque semaine, séances des `API_CINEMA_DAYS` jours par un **parcours complet** (ajout, mise à
+  jour, puis suppression de ce qu'il n'a pas vu), ensuite les **changements** (`updated_since`,
+  `removedAt` ; offre Pro, sinon parcours complets). **Budget** (`ApiCinema`, seul point d'appel) :
+  `API_CINEMA_DAILY_REQUESTS` (100) par jour répartis entre les passes, quota de la semaine
+  (`X-Weekly-Quota-*`), pause après un 429. Tables `cinemas`, `cinema_movies`, `cinema_showtimes`
+  (heure du cinéma), `api_cinema_states`. Routes : `GET /cinemas/nearby?lat=&lng=&date=` (le plus
+  proche d'abord, 20 par page, films et séances avec la version VF / VO / VOST…),
+  `GET /cinemas/places?q=` (adresses, Géoplateforme de l'IGN), `GET /cinema-logos/{cinema}`
+  (icône du site, `CinemaLogos`). `/catalog/releases` reste pour les applis installées. Tests :
+  `CinemasTest.php`.
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
   `logo_url`, et `link` à créditer). Test : `Catalog/WatchProvidersTest.php`.
@@ -531,6 +546,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   et spoilers, bilan de l'année, fiche sociale d'un titre, goûts en commun et comptes à
   suivre, blocage partout et masquage, signalements et modération, partage dans les messages,
   note en fin de lecture, premier lancement (`docs/social.md`, `docs/moderation.md`).
+- Fait aussi (30/11/2026) : séances de cinéma d'API Cinéma (synchronisation toutes les 30 min,
+  cinémas proches d'un lieu, logos) pour la page « Sorties » (`docs/cinemas.md`).
 - Prochaine étape possible : configuration distante.
 - Écarté : serveurs multimédias de l'utilisateur (Jellyfin / Plex / Emby), la lecture passe par
   les serveurs de Vixeo.
