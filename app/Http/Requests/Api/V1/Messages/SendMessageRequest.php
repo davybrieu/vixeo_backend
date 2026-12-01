@@ -15,11 +15,11 @@ class SendMessageRequest extends FormRequest
         return [
             /** The text (spaces around it removed); may be left out with `share`. */
             'body' => ['required_without:share', 'nullable', 'string', 'max:'.self::MAX_LENGTH],
-            /** A title, a review or a list sent with the message (« Recommander à un ami »). */
+            /** A title, a review, a list or a comment sent with the message (« Recommander à un ami »). */
             'share' => ['sometimes', 'array:type,id'],
-            /** `title`, `review` or `list`. */
-            'share.type' => ['required_with:share', 'string', Rule::in(['title', 'review', 'list'])],
-            /** `movie:550` for a title, the `review_id` of a review, the id of a list. */
+            /** `title`, `review`, `list` or `comment`. */
+            'share.type' => ['required_with:share', 'string', Rule::in(['title', 'review', 'list', 'comment'])],
+            /** `movie:550` for a title, the `review_id` of a review, the id of a list or of a comment. */
             'share.id' => ['required_with:share', 'string', 'max:40'],
         ];
     }

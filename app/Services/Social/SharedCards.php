@@ -4,11 +4,13 @@ namespace App\Services\Social;
 
 use App\Models\Profile;
 use App\Models\ProfileList;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Services\Tmdb\TmdbFormat as F;
 
 /**
- * A title, a review or a list sent in a message (« Recommander à un ami », docs/messagerie.md):
+ * A title, a review, a list or a comment sent in a message (« Recommander à un ami »,
+ * « Envoyer à un ami » of a comment, docs/messagerie.md):
  * what the conversation shows of it, kept with the message when it is sent. The sender must see it
  * (404 otherwise); the recipient opens it from the card.
  */
@@ -22,6 +24,7 @@ class SharedCards
         return match ($type) {
             'title' => $this->title($id),
             'review' => $this->review($sender, $id),
+            'comment' => $this->comment($sender, $id),
             default => $this->list($sender, $id),
         };
     }
@@ -54,6 +57,29 @@ class SharedCards
             'value' => (float) $review->value,
             'excerpt' => $review->contains_spoilers ? null : SocialNotifications::excerpt($review->comment, 140),
             'author' => SocialCards::identity($review->profile),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function comment(Profile $sender, string $id): array
+    {
+        $comment = ctype_digit($id) ? TitleComment::query()->with(['profile', 'review.profile'])->whereNull('hidden_at')->find((int) $id) : null;
+        abort_if(
+            $comment === null || ! $this->audience->canSee($sender, $comment->profile)
+                || ($comment->tmdb_rating_id !== null && ($comment->review === null || ! $this->audience->canSee($sender, $comment->review->profile))),
+            404,
+        );
+        $key = "{$comment->media_type}:{$comment->tmdb_id}";
+        $snapshot = $this->snapshots->of([$key])[$key] ?? null;
+
+        return [
+            'type' => 'comment',
+            'comment_id' => (int) $comment->id,
+            'item_id' => $key,
+            'title' => (string) ($comment->title ?? ($snapshot['title'] ?? '')),
+            'poster_url' => $snapshot === null ? null : (TitleSnapshots::card($snapshot)['poster_url'] ?? null),
+            'excerpt' => $comment->contains_spoilers ? null : SocialNotifications::commentText($comment, 140),
+            'author' => SocialCards::identity($comment->profile),
         ];
     }
 

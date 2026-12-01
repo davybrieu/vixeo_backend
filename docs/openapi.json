@@ -20353,20 +20353,21 @@
                     },
                     "share": {
                         "type": "object",
-                        "description": "A title, a review or a list sent with the message (\u00ab Recommander \u00e0 un ami \u00bb).",
+                        "description": "A title, a review, a list or a comment sent with the message (\u00ab Recommander \u00e0 un ami \u00bb).",
                         "properties": {
                             "type": {
                                 "type": "string",
-                                "description": "`title`, `review` or `list`.",
+                                "description": "`title`, `review`, `list` or `comment`.",
                                 "enum": [
                                     "title",
                                     "review",
-                                    "list"
+                                    "list",
+                                    "comment"
                                 ]
                             },
                             "id": {
                                 "type": "string",
-                                "description": "`movie:550` for a title, the `review_id` of a review, the id of a list.",
+                                "description": "`movie:550` for a title, the `review_id` of a review, the id of a list or of a comment.",
                                 "maxLength": 40
                             }
                         }

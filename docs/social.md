@@ -349,8 +349,9 @@ du développeur, migration `drop_pinned_titles`).
 
 ### Partager dans un message
 
-`POST /messages/{id}` accepte `share` = `{type: title|review|list, id}` (« Recommander à un
-ami »), avec ou sans texte : ce que la conversation montre (titre, affiche, note, extrait sans
+`POST /messages/{id}` accepte `share` = `{type: title|review|list|comment, id}` (« Recommander à un
+ami » ; `comment` : « Envoyer à un ami » d'un commentaire, carte `comment_id`, `item_id`, titre,
+affiche, extrait sans spoiler ou « Photo » / « GIF », auteur ; 01/12/2026), avec ou sans texte : ce que la conversation montre (titre, affiche, note, extrait sans
 spoiler, auteur, couverture d'une liste) est gardé avec le message (`direct_messages.shared`,
 `SharedCards`) ; l'expéditeur doit le voir (404 sinon).
 

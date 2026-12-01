@@ -462,5 +462,14 @@ describe('sent in a message', function () {
             ->assertJsonPath('data.shared.author.username', 'lea')
             ->assertJsonPath('data.shared.excerpt', 'À voir');
         as_($me)->postJson("/api/v1/messages/{$conversation}", ['share' => ['type' => 'list', 'id' => '999']])->assertNotFound();
+
+        // A comment (« Envoyer à un ami » of a comment).
+        $comment = as_($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Quelle fin !'])->assertCreated()->json('data.id');
+        as_($me)->postJson("/api/v1/messages/{$conversation}", ['share' => ['type' => 'comment', 'id' => (string) $comment]])->assertCreated()
+            ->assertJsonPath('data.shared.type', 'comment')
+            ->assertJsonPath('data.shared.comment_id', $comment)
+            ->assertJsonPath('data.shared.item_id', 'movie:550')
+            ->assertJsonPath('data.shared.excerpt', 'Quelle fin !')
+            ->assertJsonPath('data.shared.author.username', 'lea');
     });
 });
