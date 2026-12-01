@@ -19,6 +19,10 @@ class ProfileResource extends JsonResource
             'bio' => $this->bio,
             /** Private account: its lists and reviews are seen by its accepted followers only. */
             'is_private' => (bool) $this->is_private,
+            /** Its page on vixeo.app may be indexed by search engines (never for a private account). */
+            'show_in_search_engines' => (bool) ($this->show_in_search_engines ?? true),
+            /** People who have its address or verified number in their contacts find it (« Retrouver mes amis »). */
+            'discoverable_by_contacts' => (bool) ($this->discoverable_by_contacts ?? true),
             /**
              * Accounts on social networks, in the order of the profile page.
              *

@@ -90,6 +90,8 @@ class SocialProfileController extends Controller
              * @var list<array{network: string, label: string, handle: string, url: string}>
              */
             'social_links' => SocialLinks::present($profile->social_links),
+            /** Its page on vixeo.app may be indexed by search engines: public, and it lets them. */
+            'indexable' => ! $profile->is_private && (bool) ($profile->show_in_search_engines ?? true),
             'is_following' => $status === Follows::FOLLOWING,
             'follows_you' => $viewer instanceof Profile && ! $self && $this->follows->status($profile, $viewer) === Follows::FOLLOWING,
             /** `none`, `requested` (a private account has not accepted yet) or `following`. */

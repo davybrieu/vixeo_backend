@@ -16,9 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'name', 'username', 'bio', 'is_private', 'social_links', 'avatar', 'photo_path', 'cover',
     'cover_path', 'position', 'audio_language', 'subtitle_language', 'no_spoiler', 'skip_intro',
     'skip_recap', 'skip_credits', 'skip_preview', 'rate_after_watching', 'rating_source',
-    'onboarded_at', 'registration_completed_at', 'suspended_at',
+    'onboarded_at', 'registration_completed_at', 'suspended_at', 'show_in_search_engines',
+    'discoverable_by_contacts',
 ])]
-#[Hidden(['sync_revision'])]
+#[Hidden(['sync_revision', 'remember_token', 'phone', 'phone_hash', 'email_hash'])]
 class Profile extends User
 {
     public const MAX_PER_USER = 1;

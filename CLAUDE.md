@@ -299,6 +299,15 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `GET /notifications`, `/count`, `POST /notifications/read`, `GET /notifications/episodes` :
   prochains épisodes de « À voir »), envoyées aussi en push après la réponse (réglage `social`
   de `PUT /push/device`, canal Android `social`).
+- **Confidentialité** (demande du développeur, 01/12/2026 ; doc : `docs/social.md`) :
+  `show_in_search_engines` (vrai par défaut ; `indexable` de la page d'un membre, jamais un compte
+  privé) et `discoverable_by_contacts` (vrai par défaut) par `PUT /profiles/{id}` ; **numéro vérifié
+  par SMS** (`GET|POST|DELETE /me/phone`, `POST /me/phone/verify` : `App\Services\PhoneVerifications`,
+  `App\Support\PhoneNumber` (E.164, sans bibliothèque), `App\Services\Sms\Sms` : Twilio ou le
+  journal hors production ; pays de `SMS_COUNTRIES`, limites par compte, numéro et jour ;
+  `users.phone` chiffrée, `phone_hash`) ; **« Retrouver mes amis »** : `POST /social/contacts/match`
+  (SHA-256 des adresses et numéros des contacts, rien de gardé ; `ContactMatches`, `users.email_hash`
+  tenue à jour par `User`). Tests : `PrivacyTest.php`.
 - **Réseau social des films et séries** (demande du développeur, 23/11/2026, « comme Twitter mais
   sans tweet de texte » ; doc : `docs/social.md`, `docs/moderation.md`) : **toute publication porte
   sur une œuvre** (avis, visionnage, J'aime, liste), la conversation est dans les commentaires.

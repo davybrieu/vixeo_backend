@@ -43,6 +43,8 @@ class ProfileRequest extends FormRequest
                 Rule::unique('users', 'username')->ignore($profile?->id),
             ],
             'is_private' => ['sometimes', 'boolean'],
+            'show_in_search_engines' => ['sometimes', 'boolean'],
+            'discoverable_by_contacts' => ['sometimes', 'boolean'],
             'social_links' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(SocialLinks::NETWORKS))],
             'social_links.*' => ['nullable', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
                 $network = substr($attribute, strlen('social_links.'));

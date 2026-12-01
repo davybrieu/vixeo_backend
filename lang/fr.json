@@ -106,5 +106,17 @@
     "Create a password first, in « Mon compte ».": "Créez d’abord un mot de passe dans « Mon compte ».",
     "This image is not one of this title.": "Cette image n’est pas une image de ce titre.",
     "An account can have only one profile.": "Un compte ne peut avoir qu’un seul profil.",
-    "Address search is unavailable for the moment.": "La recherche d’adresse est indisponible pour le moment."
+    "Address search is unavailable for the moment.": "La recherche d’adresse est indisponible pour le moment.",
+    "Phone verification by SMS is not available yet.": "La vérification par SMS n’est pas encore disponible.",
+    "This phone number is not valid.": "Ce numéro de téléphone n’est pas valide.",
+    "Text messages are not sent to this number yet.": "Vixeo n’envoie pas encore de SMS vers ce numéro. Saisissez un numéro de mobile.",
+    "This phone number is already used by another account.": "Ce numéro est déjà utilisé par un autre compte.",
+    "Too many codes were sent. Try again later.": "Trop de codes ont été envoyés. Réessayez plus tard.",
+    "Your Vixeo code: :code. It expires in :minutes minutes.": "Votre code Vixeo : :code. Il expire dans :minutes minutes.",
+    "The text message could not be sent. Try again in a moment.": "Le SMS n’a pas pu être envoyé. Réessayez dans un instant.",
+    "This code has expired. Ask for a new one.": "Ce code a expiré. Demandez-en un nouveau.",
+    "Too many wrong codes. Ask for a new one.": "Trop de codes erronés. Demandez-en un nouveau.",
+    "This code is not right.": "Ce code n’est pas le bon.",
+    "A code was sent to :phone.": "Un code a été envoyé au :phone.",
+    "Your phone number is verified.": "Votre numéro de téléphone est vérifié."
 }

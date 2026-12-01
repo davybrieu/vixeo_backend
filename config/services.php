@@ -170,6 +170,31 @@ return [
         'private_key' => env('APPLE_PRIVATE_KEY'),
     ],
 
+    /*
+    | Phone number verified by SMS (« Retrouver mes amis », docs/social.md): a six-digit code sent
+    | by Twilio (`twilio`), or written in the log (`log`, outside production only). Empty: the apps
+    | say the verification isn't available yet. Only to the countries listed (SMS fraud), and at
+    | most `daily_limit` codes a day for the whole API.
+    */
+    'sms' => [
+        'driver' => env('SMS_DRIVER'),
+        'countries' => env('SMS_COUNTRIES', 'FR,BE,CH,LU,MC'),
+        'daily_limit' => (int) env('SMS_DAILY_LIMIT', 100),
+    ],
+
+    /*
+    | Twilio (SMS_DRIVER=twilio): the account SID and auth token of the console, and the sender: a
+    | Messaging Service (TWILIO_MESSAGING_SERVICE_SID), else a number or an alphanumeric sender
+    | (TWILIO_FROM, « Vixeo » where the country allows it).
+    */
+    'twilio' => [
+        'sid' => env('TWILIO_ACCOUNT_SID'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
+        'from' => env('TWILIO_FROM'),
+        'messaging_service' => env('TWILIO_MESSAGING_SERVICE_SID'),
+        'base_url' => env('TWILIO_BASE_URL', 'https://api.twilio.com/2010-04-01'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

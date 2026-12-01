@@ -39,6 +39,8 @@ class AccountExport
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,
+                // Verified by SMS (« Retrouver mes amis »).
+                'phone' => $user->phone_verified_at === null ? null : $user->phone,
                 'created_at' => $user->created_at?->toIso8601String(),
                 // « Continuer avec Google / Apple ».
                 'linked_accounts' => SocialAccount::query()->where('user_id', $user->id)->orderBy('id')->get()->map(fn (SocialAccount $account) => [
@@ -52,6 +54,8 @@ class AccountExport
                 'username' => $p->username,
                 'bio' => $p->bio,
                 'is_private' => (bool) $p->is_private,
+                'show_in_search_engines' => (bool) $p->show_in_search_engines,
+                'discoverable_by_contacts' => (bool) $p->discoverable_by_contacts,
                 'social_links' => $p->social_links ?? [],
                 // The poster, backdrop and logo it chose for titles (TitleArtworks).
                 'title_images' => TitleArtwork::query()->where('profile_id', $p->id)->orderBy('id')->get()

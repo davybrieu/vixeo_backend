@@ -55,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('reviews', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         // Comments, lists, likes, blocks (docs/social.md); reports (docs/moderation.md).
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        // « Retrouver mes amis »: a code by SMS now and then (PhoneVerifications limits them too), a
+        // big address book in a few requests.
+        RateLimiter::for('phone', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('contacts', fn (Request $request) => Limit::perHour(30)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('reports', fn (Request $request) => Limit::perHour(30)->by($request->user()?->id ?: $request->ip()));
 
         // Apps register for push notifications at launch and when the profile changes.

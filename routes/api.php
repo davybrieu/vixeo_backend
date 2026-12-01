@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CatalogSearchController;
 use App\Http\Controllers\Api\V1\CatalogTitleController;
 use App\Http\Controllers\Api\V1\CinemaController;
+use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\CoverController;
 use App\Http\Controllers\Api\V1\DeviceLoginController;
 use App\Http\Controllers\Api\V1\DiaryController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\EmailLoginController;
 use App\Http\Controllers\Api\V1\FeedController;
 use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PhoneController;
 use App\Http\Controllers\Api\V1\PlaybackController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ProfileCoverController;
@@ -227,6 +229,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('feed', [FeedController::class, 'index'])->name('feed');
                 Route::get('feed/for-you', [FeedController::class, 'forYou'])->name('feed.for-you');
                 Route::get('suggestions', [FeedController::class, 'suggestions'])->name('suggestions');
+                // « Retrouver mes amis »: the members among the contacts of the phone.
+                Route::post('contacts/match', [ContactController::class, 'match'])->middleware('throttle:contacts')->name('contacts.match');
                 // Lists and top 10s of the active profile.
                 Route::get('lists', [ListController::class, 'mine'])->name('lists.mine');
                 Route::post('lists', [ListController::class, 'store'])->name('lists.store');
@@ -263,6 +267,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('export', [AccountController::class, 'export'])->middleware('throttle:account-export')->name('export');
             Route::get('devices', [AccountController::class, 'devices'])->name('devices');
             Route::delete('devices/{device}', [AccountController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
+            // Its phone number, verified by SMS (« Retrouver mes amis », docs/social.md).
+            Route::get('phone', [PhoneController::class, 'show'])->name('phone.show');
+            Route::post('phone', [PhoneController::class, 'send'])->middleware('throttle:phone')->name('phone.send');
+            Route::post('phone/verify', [PhoneController::class, 'verify'])->middleware('throttle:phone')->name('phone.verify');
+            Route::delete('phone', [PhoneController::class, 'destroy'])->name('phone.destroy');
         });
 
         // Push notifications of this app (docs/notifications.md).

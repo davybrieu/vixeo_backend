@@ -80,6 +80,34 @@ la recherche (`is_private` dans chaque résultat).
 - `Profile::following()` / `followers()` et leurs compteurs ne comptent que les abonnements acceptés.
   Écritures : `App\Services\Social\Follows` uniquement.
 
+## Confidentialité : moteurs de recherche, numéro, amis retrouvés (01/12/2026)
+
+Section « Confidentialité » des « Paramètres » de l'appli (demande du développeur, 01/12/2026) :
+« Compte privé » (ci-dessus), et :
+
+- **`show_in_search_engines`** (`PUT /profiles/{id}`, vrai par défaut) : « Afficher mon profil dans
+  les moteurs de recherche ». La page d'un membre donne `indexable` (public et réglage activé ;
+  jamais un compte privé), que la page web d'un profil (`vixeo.app/member/{pseudo}`) doit traduire
+  par `noindex`. Aujourd'hui ces pages demandent d'être connecté : aucun moteur ne les voit encore.
+- **Numéro vérifié par SMS** (`App\Services\PhoneVerifications`, `App\Support\PhoneNumber`) :
+  `GET /me/phone` (`phone` en E.164 et `display`, null sans numéro vérifié ; `available` : des SMS
+  peuvent partir ; `countries` : où, avec l'indicatif), `POST /me/phone` (`phone` national avec
+  `country`, ou international ; un code à six chiffres par SMS, 10 minutes), `POST /me/phone/verify`
+  (`code` ; 5 erreurs : nouveau code), `DELETE /me/phone`. Un numéro par compte. Seulement vers les
+  pays de `SMS_COUNTRIES` (France : mobiles 06 / 07) ; au plus 5 codes par heure et par compte, 5
+  par jour et par numéro, `SMS_DAILY_LIMIT` par jour pour toute l'API (fraude aux SMS). Envoi :
+  `App\Services\Sms\Sms`, Twilio (`SMS_DRIVER=twilio`, `TWILIO_*`) ou le journal hors production
+  (`log`) ; vide : `available: false`, 503. Colonnes `users.phone` (**chiffrée**), `phone_hash`
+  (SHA-256, unique), `phone_verified_at`.
+- **`discoverable_by_contacts`** (`PUT /profiles/{id}`, vrai par défaut) : « Laisser mes amis me
+  retrouver ». **« Retrouver mes amis »** : `POST /social/contacts/match` (`hashes` : SHA-256 en
+  hexadécimal des adresses des contacts du téléphone, sans espaces et en minuscules, et de leurs
+  numéros en E.164 ; 1 000 par requête, 30 requêtes par heure ; rien n'est gardé ;
+  `App\Services\Social\ContactMatches`) : les membres qui se laissent retrouver, par leur adresse
+  (`users.email_hash`, tenue à jour par `User`) ou leur numéro vérifié ; jamais soi-même, un compte
+  bloqué dans un sens ou l'autre, suspendu ou sans pseudo ; chacun avec `follow_status`, par nom,
+  200 au plus.
+
 ## J'aime sur les avis
 
 `PUT` / `DELETE /social/reviews/{review_id}/like` (`App\Services\Social\ReviewLikes`, table
@@ -289,7 +317,8 @@ spoiler, auteur, couverture d'une liste) est gardé avec le message (`direct_mes
 ## Données du compte
 
 Les nouvelles tables sont supprimées avec le profil (clés étrangères `cascadeOnDelete`) et
-figurent dans l'export (`AccountExport` : `username`, `bio`, `is_private`, `social_links`,
+figurent dans l'export (`AccountExport` : `username`, `bio`, `is_private`,
+`show_in_search_engines`, `discoverable_by_contacts`, le numéro vérifié, `social_links`,
 `following`, `followers`, `review_likes`, `notifications`, `lists`, `list_likes`, `comments`,
 `diary`, `muted`, `reports`, `rate_after_watching`, `photo_url`, `cover`, `cover_url`). Les photos
 et les couvertures de profil sont des fichiers : supprimés par `ProfilePhotos::forget` et

@@ -3994,6 +3994,354 @@
                 }
             }
         },
+        "/v1/me/phone": {
+            "get": {
+                "operationId": "v1.me.phone.show",
+                "description": "`phone` (E.164) and `display` are null without a verified number. `available`: SMS can be\nsent (otherwise the app says the verification isn't available yet); `countries`: where.",
+                "summary": "The account's number",
+                "tags": [
+                    "Compte",
+                    "Phone"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "display": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "verified_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "available": {
+                                                    "type": "boolean",
+                                                    "description": "SMS can be sent: otherwise the app says the verification isn't available yet."
+                                                },
+                                                "countries": {
+                                                    "type": "array",
+                                                    "description": "The countries SMS are sent to, with their calling code.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "calling_code": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "name",
+                                                            "calling_code"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "phone",
+                                                "display",
+                                                "verified_at",
+                                                "available",
+                                                "countries"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.me.phone.send",
+                "description": "Six digits, valid 10 minutes, to the number given (national with `country`, or\ninternational). 422 for a number that isn't one, of a country not served or already used\nby another account; 429 after too many codes; 503 when SMS can't be sent.",
+                "summary": "Send a code by SMS",
+                "tags": [
+                    "Compte",
+                    "Phone"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PhoneCodeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "display": {
+                                                    "type": "string"
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "const": 600
+                                                }
+                                            },
+                                            "required": [
+                                                "phone",
+                                                "display",
+                                                "expires_in"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.me.phone.destroy",
+                "summary": "Remove the number",
+                "tags": [
+                    "Compte",
+                    "Phone"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "display": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "verified_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "available": {
+                                                    "type": "boolean",
+                                                    "description": "SMS can be sent: otherwise the app says the verification isn't available yet."
+                                                },
+                                                "countries": {
+                                                    "type": "array",
+                                                    "description": "The countries SMS are sent to, with their calling code.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "calling_code": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "name",
+                                                            "calling_code"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "phone",
+                                                "display",
+                                                "verified_at",
+                                                "available",
+                                                "countries"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/verify": {
+            "post": {
+                "operationId": "v1.me.phone.verify",
+                "description": "Right, the number becomes the account's (it replaces the previous one). 422 for a wrong or\nexpired code: after 5 wrong ones, a new code is needed.",
+                "summary": "Verify the code",
+                "tags": [
+                    "Compte",
+                    "Phone"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PhoneVerifyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Votre num\u00e9ro de t\u00e9l\u00e9phone est v\u00e9rifi\u00e9."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "display": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "verified_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "available": {
+                                                    "type": "boolean",
+                                                    "description": "SMS can be sent: otherwise the app says the verification isn't available yet."
+                                                },
+                                                "countries": {
+                                                    "type": "array",
+                                                    "description": "The countries SMS are sent to, with their calling code.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "calling_code": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "name",
+                                                            "calling_code"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "phone",
+                                                "display",
+                                                "verified_at",
+                                                "available",
+                                                "countries"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/messages": {
             "get": {
                 "operationId": "v1.messages.index",
@@ -11049,6 +11397,109 @@
                 }
             }
         },
+        "/v1/social/contacts/match": {
+            "post": {
+                "operationId": "v1.social.contacts.match",
+                "description": "`hashes`: SHA-256 of the contacts' addresses (trimmed, lower case) and numbers (E.164),\n1,000 at most per request; nothing is kept. Answers the members who let their friends find\nthem (`discoverable_by_contacts`): by their address, or their number verified by SMS; never\nthe active profile, a blocked or a suspended one. Each with `follow_status` (`none`,\n`requested`, `following`), by name, 200 at most.",
+                "summary": "Find the members among my contacts",
+                "tags": [
+                    "Social",
+                    "Contact"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactMatchRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "avatar": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "photo_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                    },
+                                                    "bio": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "is_private": {
+                                                        "type": "boolean",
+                                                        "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follow_status": {
+                                                        "type": "string",
+                                                        "description": "`none`, `requested` (a private account has not accepted yet) or `following`.",
+                                                        "enum": [
+                                                            "none",
+                                                            "requested",
+                                                            "following"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "username",
+                                                    "name",
+                                                    "avatar",
+                                                    "photo_url",
+                                                    "bio",
+                                                    "is_private",
+                                                    "follow_status"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/social/reports": {
             "post": {
                 "operationId": "v1.social.reports.store",
@@ -11570,6 +12021,10 @@
                                                         ]
                                                     }
                                                 },
+                                                "indexable": {
+                                                    "type": "boolean",
+                                                    "description": "Its page on vixeo.app may be indexed by search engines: public, and it lets them."
+                                                },
                                                 "is_following": {
                                                     "type": "boolean"
                                                 },
@@ -11644,6 +12099,7 @@
                                                 "liked_count",
                                                 "lists_count",
                                                 "social_links",
+                                                "indexable",
                                                 "is_following",
                                                 "follows_you",
                                                 "follow_status",
@@ -13697,6 +14153,23 @@
                 ],
                 "title": "CommentRequest"
             },
+            "ContactMatchRequest": {
+                "type": "object",
+                "properties": {
+                    "hashes": {
+                        "type": "array",
+                        "description": "SHA-256 (hexadecimal) of the contacts' addresses (trimmed, lower case) and numbers\n(E.164, `+33612345678`); 1,000 at most per request.",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{64}$"
+                        }
+                    }
+                },
+                "required": [
+                    "hashes"
+                ],
+                "title": "ContactMatchRequest"
+            },
             "ConversationResource": {
                 "type": "object",
                 "properties": {
@@ -15117,6 +15590,72 @@
                 ],
                 "title": "PersonResource"
             },
+            "PhoneCodeRequest": {
+                "type": "object",
+                "properties": {
+                    "phone": {
+                        "type": "string",
+                        "description": "The number: national (`06 12 34 56 78`, with `country`) or international (`+33 6\u2026`).",
+                        "maxLength": 32
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Country of a national number (ISO 3166-1, `FR`): one of GET /me/phone `countries`.",
+                        "enum": [
+                            "FR",
+                            "BE",
+                            "CH",
+                            "LU",
+                            "MC",
+                            "DE",
+                            "ES",
+                            "IT",
+                            "PT",
+                            "NL",
+                            "GB",
+                            "IE",
+                            "AT",
+                            "CA",
+                            "US",
+                            "MA",
+                            "DZ",
+                            "TN",
+                            "SN",
+                            "CI",
+                            "CM",
+                            "RE",
+                            "YT",
+                            "GP",
+                            "MQ",
+                            "GF",
+                            "NC",
+                            "PF",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "phone"
+                ],
+                "title": "PhoneCodeRequest"
+            },
+            "PhoneVerifyRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "The six digits received by SMS.",
+                        "pattern": "^\\d{6}$"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "PhoneVerifyRequest"
+            },
             "ProfileCoverRequest": {
                 "type": "object",
                 "description": "A profile cover, as a multipart field `cover`.",
@@ -15335,6 +15874,12 @@
                         "maxLength": 30
                     },
                     "is_private": {
+                        "type": "boolean"
+                    },
+                    "show_in_search_engines": {
+                        "type": "boolean"
+                    },
+                    "discoverable_by_contacts": {
                         "type": "boolean"
                     },
                     "social_links": {
@@ -15572,6 +16117,14 @@
                         "type": "boolean",
                         "description": "Private account: its lists and reviews are seen by its accepted followers only."
                     },
+                    "show_in_search_engines": {
+                        "type": "boolean",
+                        "description": "Its page on vixeo.app may be indexed by search engines (never for a private account)."
+                    },
+                    "discoverable_by_contacts": {
+                        "type": "boolean",
+                        "description": "People who have its address or verified number in their contacts find it (\u00ab Retrouver mes amis \u00bb)."
+                    },
                     "social_links": {
                         "type": "array",
                         "description": "Accounts on social networks, in the order of the profile page.",
@@ -15694,6 +16247,8 @@
                     "username",
                     "bio",
                     "is_private",
+                    "show_in_search_engines",
+                    "discoverable_by_contacts",
                     "social_links",
                     "avatar",
                     "photo_url",
