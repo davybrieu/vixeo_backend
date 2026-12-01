@@ -444,7 +444,10 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `/catalog/releases` reste pour les applis installées. Tests : `CinemasTest.php`.
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
-  `logo_url`, et `link` à créditer). Test : `Catalog/WatchProvidersTest.php`.
+  `logo_url`, et `link` à créditer). **« Streaming ailleurs »** (demande du développeur, 01/12/2026,
+  comme Bingers) : quand le pays n'a aucune plateforme, `elsewhere` donne les autres pays où le titre
+  est en streaming (abonnement, gratuit, avec publicité), par code de pays, chacun avec ses
+  plateformes une fois ; vide sinon (la fiche n'en reçoit pas). Test : `Catalog/WatchProvidersTest.php`.
 
 - **Mises à jour des applis** (doc : `docs/mise-a-jour.md`) : **seule source, les releases
   GitHub** `android-<build>` (APK) et `windows-<build>` (installateur `.exe`) publiées par la CI

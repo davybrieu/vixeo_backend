@@ -3490,6 +3490,58 @@
                                                         ]
                                                     }
                                                 },
+                                                "elsewhere": {
+                                                    "type": "array",
+                                                    "description": "Where else it streams, only when this country has no platform at all (\u00ab Streaming\nailleurs \u00bb of the apps, developer's request, 01/12/2026): every other country with\na subscription, free or with-ads offer, by country code, each with its platforms\n(subscription first, then free, then with ads; each once). Empty otherwise.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "country": {
+                                                                "type": "string"
+                                                            },
+                                                            "providers": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "provider_id": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "provider_name": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "logo_path": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "logo_url": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "display_priority": {
+                                                                            "type": "integer"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "provider_id",
+                                                                        "provider_name",
+                                                                        "logo_path",
+                                                                        "logo_url",
+                                                                        "display_priority"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "country",
+                                                            "providers"
+                                                        ]
+                                                    }
+                                                },
                                                 "source": {
                                                     "type": "string",
                                                     "const": "JustWatch"
@@ -3503,6 +3555,7 @@
                                                 "ads",
                                                 "rent",
                                                 "buy",
+                                                "elsewhere",
                                                 "source"
                                             ]
                                         }

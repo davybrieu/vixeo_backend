@@ -52,7 +52,8 @@ class CatalogTitleController extends Controller
         $validated = $request->validate(['country' => ['sometimes', 'string', 'size:2', 'alpha']]);
         $country = strtoupper($validated['country'] ?? config('services.tmdb.region', 'FR'));
         $providers = $this->tmdb->get("{$type->value}/{$id}/watch/providers", [], 'details');
-        $region = $providers['results'][$country] ?? null;
+        $results = is_array($providers['results'] ?? null) ? $providers['results'] : [];
+        $region = $results[$country] ?? null;
         $region = is_array($region) ? $region : [];
 
         return response()->json([
@@ -70,9 +71,59 @@ class CatalogTitleController extends Controller
                 'rent' => self::providers($region['rent'] ?? null),
                 /** @var list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}> */
                 'buy' => self::providers($region['buy'] ?? null),
+                /**
+                 * Where else it streams, only when this country has no platform at all (« Streaming
+                 * ailleurs » of the apps, developer's request, 01/12/2026): every other country with
+                 * a subscription, free or with-ads offer, by country code, each with its platforms
+                 * (subscription first, then free, then with ads; each once). Empty otherwise.
+                 *
+                 * @var list<array{country: string, providers: list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}>}>
+                 */
+                'elsewhere' => self::hasOffer($region) ? [] : self::elsewhere($results, $country),
                 'source' => 'JustWatch',
             ],
         ]);
+    }
+
+    /** The country has a platform of any kind (subscription, free, with ads, rent or buy). */
+    private static function hasOffer(array $region): bool
+    {
+        foreach (['flatrate', 'free', 'ads', 'rent', 'buy'] as $kind) {
+            if (self::providers($region[$kind] ?? null) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The other countries where the title streams (subscription, free or with ads), by country
+     * code, each with its platforms once: subscription first, then free, then with ads.
+     *
+     * @param  array<mixed>  $results  TMDb's `results`, by country code
+     * @return list<array{country: string, providers: list<array{provider_id: int, provider_name: string, logo_path: string|null, logo_url: string|null, display_priority: int}>}>
+     */
+    private static function elsewhere(array $results, string $country): array
+    {
+        $countries = [];
+        foreach ($results as $code => $region) {
+            if (! is_string($code) || $code === $country || ! is_array($region) || preg_match('/^[A-Z]{2}$/', $code) !== 1) {
+                continue;
+            }
+            $streaming = [];
+            foreach (['flatrate', 'free', 'ads'] as $kind) {
+                foreach (self::providers($region[$kind] ?? null) as $provider) {
+                    $streaming[$provider['provider_id']] ??= $provider;
+                }
+            }
+            if ($streaming !== []) {
+                $countries[] = ['country' => $code, 'providers' => array_values($streaming)];
+            }
+        }
+        usort($countries, fn (array $a, array $b) => strcmp($a['country'], $b['country']));
+
+        return $countries;
     }
 
     /**
