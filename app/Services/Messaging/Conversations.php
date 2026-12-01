@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use App\Enums\MessagesFrom;
 use App\Events\ConversationChanged;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
@@ -179,15 +180,20 @@ class Conversations
         $high = max($me->id, $target->id);
 
         // Two taps at once must not open two conversations.
-        return Cache::lock("messages:direct:{$low}:{$high}", 10)->block(5, function () use ($me, $low, $high) {
+        return Cache::lock("messages:direct:{$low}:{$high}", 10)->block(5, function () use ($me, $target, $low, $high) {
             $existing = Conversation::query()
                 ->where('type', Conversation::DIRECT)
                 ->where('profile_low_id', $low)
                 ->where('profile_high_id', $high)
                 ->where('status', '!=', Conversation::REJECTED)
                 ->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            // A new conversation: [target] decides who may write to it (« Qui peut m'écrire »).
+            abort_unless($this->acceptsMessagesFrom($target, $me), 403, __('This member does not accept messages from you.'));
 
-            return $existing ?? DB::transaction(function () use ($me, $low, $high) {
+            return DB::transaction(function () use ($me, $low, $high) {
                 $conversation = Conversation::create([
                     'type' => Conversation::DIRECT,
                     'profile_low_id' => $low,
@@ -216,6 +222,7 @@ class Conversations
         $others = $this->profilesNamed($usernames)->reject(fn (Profile $profile) => $profile->id === $me->id);
         abort_if($others->isEmpty(), 422, __('Add at least one member.'));
         abort_if($this->blocked($me->id, $others->modelKeys()), 403, __('A selected member cannot be added to this group.'));
+        abort_if($this->refuseMessagesFrom($me, $others), 403, __('A selected member does not accept messages from you.'));
 
         return DB::transaction(function () use ($me, $name, $others) {
             $conversation = Conversation::create([
@@ -500,6 +507,7 @@ class Conversations
             __('A group is limited to :count members.', ['count' => Conversation::MAX_GROUP_MEMBERS]),
         );
         abort_if($this->blocked($me->id, $new->modelKeys()), 403, __('A selected member cannot be added to this group.'));
+        abort_if($this->refuseMessagesFrom($me, $new), 403, __('A selected member does not accept messages from you.'));
 
         // A member who left comes back as the same row.
         ConversationMember::query()->upsert(
@@ -690,6 +698,11 @@ class Conversations
         if ($conversation->isPending()) {
             abort_if($conversation->isRequestFor($me), 403, __('Accept the request to answer.'));
             abort_if($attachment, 403, __('Photos and videos can be sent once the request is accepted.'));
+            // The request's sender: the other may have changed « Qui peut m'écrire » since.
+            if (! $conversation->isGroup()) {
+                $others = Profile::query()->whereIn('id', $this->others($conversation, $me)->pluck('profile_id')->all())->get();
+                abort_if($this->refuseMessagesFrom($me, $others), 403, __('This member does not accept messages from you.'));
+            }
         }
         if (! $conversation->isGroup()) {
             abort_if(
@@ -705,6 +718,40 @@ class Conversations
      *
      * @param  list<int>  $others
      */
+    /**
+     * [target] lets [sender] write to it (« Paramètres » → « Messages », `messages_from`): everyone,
+     * only the accounts it follows, or nobody.
+     */
+    public function acceptsMessagesFrom(Profile $target, Profile $sender): bool
+    {
+        return ! $this->refuseMessagesFrom($sender, new Collection([$target]));
+    }
+
+    /**
+     * One of [targets] does not let [sender] write to it: its `messages_from` is `nobody`, or
+     * `following` while it does not follow [sender]. One query at most.
+     *
+     * @param  Collection<int, Profile>  $targets
+     */
+    private function refuseMessagesFrom(Profile $sender, Collection $targets): bool
+    {
+        $setting = fn (Profile $profile) => $profile->messages_from ?? MessagesFrom::Everyone;
+        if ($targets->contains(fn (Profile $profile) => $setting($profile) === MessagesFrom::Nobody)) {
+            return true;
+        }
+        $following = $targets->filter(fn (Profile $profile) => $setting($profile) === MessagesFrom::Following);
+        if ($following->isEmpty()) {
+            return false;
+        }
+        $followers = DB::table('profile_follows')
+            ->where('followed_profile_id', $sender->id)
+            ->whereIn('follower_profile_id', $following->modelKeys())
+            ->whereNotNull('accepted_at')
+            ->count();
+
+        return $followers < $following->count();
+    }
+
     private function blocked(int $profileId, array $others): bool
     {
         if ($others === []) {

@@ -418,3 +418,53 @@ it('authorizes the channel of a conversation for its members only', function () 
     actingAsProfile($bob)->postJson('/api/broadcasting/auth', $auth)->assertOk()->assertJsonStructure(['auth']);
     actingAsProfile($carol)->postJson('/api/broadcasting/auth', $auth)->assertForbidden();
 });
+
+it('lets a member choose who may write to it: everyone by default, the accounts it follows, or nobody', function () {
+    $alice = messagingProfile('alice');
+    $bob = messagingProfile('bob');
+    $carol = messagingProfile('carol');
+
+    // Everyone by default.
+    actingAsProfile($bob)->getJson("/api/v1/profiles/{$bob->id}")->assertOk()->assertJsonPath('data.messages_from', 'everyone');
+    $accepted = conversationWith($carol, $bob);
+
+    // Nobody: no new conversation nor group; a conversation already accepted goes on.
+    actingAsProfile($bob)->putJson("/api/v1/profiles/{$bob->id}", ['messages_from' => 'nobody'])
+        ->assertOk()->assertJsonPath('data.messages_from', 'nobody');
+    actingAsProfile($alice)->postJson('/api/v1/messages/with/bob')
+        ->assertForbidden()->assertJsonPath('message', 'Ce membre n’accepte pas de messages de votre part.');
+    actingAsProfile($alice)->postJson('/api/v1/messages/groups', ['name' => 'Cinéma', 'usernames' => ['bob', 'carol']])
+        ->assertForbidden()->assertJsonPath('message', 'Un membre choisi n’accepte pas de messages de votre part.');
+    actingAsProfile($carol)->postJson("/api/v1/messages/{$accepted}", ['body' => 'Toujours là'])->assertCreated();
+    // Bob still writes to whom he wants.
+    actingAsProfile($bob)->postJson('/api/v1/messages/with/alice')->assertOk();
+
+    // The accounts it follows: Dave once Bob follows him. Alice gets back the request Bob made her.
+    actingAsProfile($bob)->putJson("/api/v1/profiles/{$bob->id}", ['messages_from' => 'following'])->assertOk();
+    actingAsProfile($alice)->postJson('/api/v1/messages/with/bob')->assertOk();
+    $dave = messagingProfile('dave');
+    actingAsProfile($dave)->postJson('/api/v1/messages/with/bob')->assertForbidden();
+    $group = actingAsProfile($dave)->postJson('/api/v1/messages/groups', ['name' => 'Séries', 'usernames' => ['carol']])
+        ->assertCreated()->json('conversation_id');
+    actingAsProfile($dave)->postJson("/api/v1/messages/{$group}/group/members", ['usernames' => ['bob']])->assertForbidden();
+    actingAsProfile($bob)->postJson('/api/v1/social/profiles/dave/follow')->assertOk();
+    actingAsProfile($dave)->postJson('/api/v1/messages/with/bob')->assertOk();
+    actingAsProfile($dave)->postJson("/api/v1/messages/{$group}/group/members", ['usernames' => ['bob']])->assertOk();
+
+    // Only these three values.
+    actingAsProfile($bob)->putJson("/api/v1/profiles/{$bob->id}", ['messages_from' => 'friends'])
+        ->assertUnprocessable()->assertJsonValidationErrors('messages_from');
+});
+
+it('stops a request\'s sender when the other no longer accepts its messages', function () {
+    $alice = messagingProfile('alice');
+    $bob = messagingProfile('bob');
+
+    $request = conversationWith($alice, $bob, accepted: false);
+    actingAsProfile($alice)->postJson("/api/v1/messages/{$request}", ['body' => 'Salut'])->assertCreated();
+    actingAsProfile($bob)->putJson("/api/v1/profiles/{$bob->id}", ['messages_from' => 'nobody'])->assertOk();
+    actingAsProfile($alice)->postJson("/api/v1/messages/{$request}", ['body' => 'Encore moi'])->assertForbidden();
+    // Bob can still accept it: then they both write.
+    actingAsProfile($bob)->postJson("/api/v1/messages/{$request}/accept")->assertOk();
+    actingAsProfile($alice)->postJson("/api/v1/messages/{$request}", ['body' => 'Merci'])->assertCreated();
+});

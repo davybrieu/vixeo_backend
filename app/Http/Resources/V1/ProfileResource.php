@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Enums\MessagesFrom;
 use App\Models\Profile;
 use App\Support\SocialLinks;
 use Illuminate\Http\Request;
@@ -23,6 +24,11 @@ class ProfileResource extends JsonResource
             'show_in_search_engines' => (bool) ($this->show_in_search_engines ?? true),
             /** People who have its address or verified number in their contacts find it (« Retrouver mes amis »). */
             'discoverable_by_contacts' => (bool) ($this->discoverable_by_contacts ?? true),
+            /**
+             * Who may write to it (« Paramètres » → « Messages »): `everyone` (the default), `following`
+             * (the accounts it follows) or `nobody`; conversations it already accepted go on.
+             */
+            'messages_from' => ($this->messages_from ?? MessagesFrom::Everyone)->value,
             /**
              * Accounts on social networks, in the order of the profile page.
              *

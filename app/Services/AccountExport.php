@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\MessagesFrom;
 use App\Models\DiaryEntry;
 use App\Models\DirectMessage;
 use App\Models\EpisodeNotification;
@@ -56,6 +57,7 @@ class AccountExport
                 'is_private' => (bool) $p->is_private,
                 'show_in_search_engines' => (bool) $p->show_in_search_engines,
                 'discoverable_by_contacts' => (bool) $p->discoverable_by_contacts,
+                'messages_from' => ($p->messages_from ?? MessagesFrom::Everyone)->value,
                 'social_links' => $p->social_links ?? [],
                 // The poster, backdrop and logo it chose for titles (TitleArtworks).
                 'title_images' => TitleArtwork::query()->where('profile_id', $p->id)->orderBy('id')->get()

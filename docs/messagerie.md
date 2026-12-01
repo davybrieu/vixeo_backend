@@ -21,6 +21,22 @@ Code : `App\Http\Controllers\Api\V1\DirectMessageController` (routes), `App\Serv
   demande peut être refaite).
 - Une conversation directe garde ses deux profils dans `profile_low_id` < `profile_high_id`.
 
+## Qui peut m'écrire
+
+Demande du développeur (01/12/2026) : « Paramètres » → « Messages » des applis. Champ du profil
+`messages_from` (`PUT /profiles/{id}`, `App\Enums\MessagesFrom`) :
+
+- `everyone` (**par défaut**) : tout membre ;
+- `following` : les comptes que le membre suit (abonnement accepté) ;
+- `nobody` : personne.
+
+Il décide qui peut **démarrer une conversation** avec le membre (`POST /messages/with/{pseudo}` :
+403 « Ce membre n’accepte pas de messages de votre part. »), **l'ajouter à un groupe** (création ou
+ajout : 403 « Un membre choisi n’accepte pas de messages de votre part. ») et **continuer d'écrire
+dans une demande** qu'il n'a pas encore acceptée (s'il change d'avis entre-temps). Une conversation
+déjà acceptée continue, et le membre peut toujours accepter une demande reçue. Contrôle :
+`Conversations::acceptsMessagesFrom` (une requête au plus pour plusieurs membres).
+
 ## Groupes
 
 - `POST /messages/groups` `{name, usernames[]}` : le profil actif est **administrateur** (`admin`),

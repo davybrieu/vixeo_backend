@@ -251,6 +251,7 @@ return [
         'is_private' => 'compte privé',
         'show_in_search_engines' => 'afficher mon profil dans les moteurs de recherche',
         'discoverable_by_contacts' => 'laisser mes amis me retrouver',
+        'messages_from' => 'qui peut m’écrire',
         'hashes' => 'contacts',
         'phone' => 'numéro de téléphone',
         'country' => 'pays',

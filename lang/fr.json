@@ -68,6 +68,8 @@
     "This conversation is not available.": "Cette conversation n’est pas disponible.",
     "Add at least one member.": "Ajoutez au moins un membre.",
     "A selected member cannot be added to this group.": "Un membre choisi ne peut pas être ajouté à ce groupe.",
+    "A selected member does not accept messages from you.": "Un membre choisi n’accepte pas de messages de votre part.",
+    "This member does not accept messages from you.": "Ce membre n’accepte pas de messages de votre part.",
     ":name created the group « :group ».": ":name a créé le groupe « :group ».",
     "This request can no longer be accepted.": "Cette demande ne peut plus être acceptée.",
     "The file could not be saved.": "Le fichier n’a pas pu être enregistré.",

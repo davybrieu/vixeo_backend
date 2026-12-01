@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'cover_path', 'position', 'audio_language', 'subtitle_language', 'no_spoiler', 'skip_intro',
     'skip_recap', 'skip_credits', 'skip_preview', 'rate_after_watching', 'rating_source',
     'onboarded_at', 'registration_completed_at', 'suspended_at', 'show_in_search_engines',
-    'discoverable_by_contacts',
+    'discoverable_by_contacts', 'messages_from',
 ])]
 #[Hidden(['sync_revision', 'remember_token', 'phone', 'phone_hash', 'email_hash'])]
 class Profile extends User

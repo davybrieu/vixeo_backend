@@ -358,7 +358,11 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   **distribution** (30/11/2026 : `direct_message_deliveries`, `Conversations::deliver` quand l'appli
   lit ses conversations, son nombre de non lus, ses demandes ou une conversation) et **« Infos »
   d'un message** (`GET /messages/{id}/{message}/info` : envoyé, distribué et lu, par membre),
-  suppression d'un message pour tous, blocage ; comptes avec un pseudo. Écritures :
+  suppression d'un message pour tous, blocage ; comptes avec un pseudo. **« Qui peut m'écrire »**
+  (demande du développeur, 01/12/2026 ; « Paramètres » → « Messages » des applis) : `messages_from`
+  du profil (`App\Enums\MessagesFrom` : `everyone` par défaut, `following`, `nobody`), appliqué au
+  démarrage d'une conversation, à l'ajout dans un groupe et aux messages d'une demande pas encore
+  acceptée (`Conversations::acceptsMessagesFrom`) ; une conversation acceptée continue. Écritures :
   `App\Services\Messaging\Conversations` **uniquement** (modèles `Conversation`,
   `ConversationMember`, `DirectMessage`, `MessageAttachment`, `MessageRead`, `MessageDelivery`,
   `MessageBlock` ; tables

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MessagesFrom;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,7 +17,7 @@ use Laravel\Sanctum\HasApiTokens;
     'cover', 'cover_path', 'position', 'sync_revision', 'audio_language', 'subtitle_language',
     'no_spoiler', 'skip_intro', 'skip_recap', 'skip_credits', 'skip_preview',
     'rate_after_watching', 'rating_source', 'onboarded_at', 'registration_completed_at',
-    'suspended_at', 'show_in_search_engines', 'discoverable_by_contacts',
+    'suspended_at', 'show_in_search_engines', 'discoverable_by_contacts', 'messages_from',
 ])]
 #[Hidden(['remember_token', 'phone', 'phone_hash', 'email_hash'])]
 class User extends Authenticatable
@@ -43,6 +44,8 @@ class User extends Authenticatable
             'suspended_at' => 'datetime',
             'show_in_search_engines' => 'boolean',
             'discoverable_by_contacts' => 'boolean',
+            // Who may write to it (« Paramètres » → « Messages »).
+            'messages_from' => MessagesFrom::class,
             // Its verified number (E.164), never in clear in the database.
             'phone' => 'encrypted',
             'phone_verified_at' => 'datetime',

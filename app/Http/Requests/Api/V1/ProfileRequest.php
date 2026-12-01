@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Enums\MessagesFrom;
 use App\Models\Profile;
 use App\Services\AvatarCatalog;
 use App\Services\CoverCatalog;
@@ -45,6 +46,8 @@ class ProfileRequest extends FormRequest
             'is_private' => ['sometimes', 'boolean'],
             'show_in_search_engines' => ['sometimes', 'boolean'],
             'discoverable_by_contacts' => ['sometimes', 'boolean'],
+            /** Who may write to the member: everyone (the default), the accounts it follows, or nobody. */
+            'messages_from' => ['sometimes', Rule::enum(MessagesFrom::class)],
             'social_links' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(SocialLinks::NETWORKS))],
             'social_links.*' => ['nullable', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
                 $network = substr($attribute, strlen('social_links.'));
