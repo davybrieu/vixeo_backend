@@ -57,7 +57,9 @@ class SocialProfileController extends Controller
             ->limit(30)
             ->get();
 
-        return response()->json(['data' => $profiles->map(fn (Profile $profile) => $this->identity($profile))]);
+        $followers = $this->follows->followersOf($viewer instanceof Profile ? $viewer : null, $profiles->modelKeys());
+
+        return response()->json(['data' => $profiles->map(fn (Profile $profile) => $this->identity($profile, $followers))]);
     }
 
     /**
@@ -387,9 +389,11 @@ class SocialProfileController extends Controller
         // The latest first; the id breaks ties (follows of the same second) so pages never overlap.
         $page = $profile->{$relation}()->orderByDesc('profile_follows.created_at')->orderByDesc('users.id')
             ->paginate(self::PER_PAGE);
+        $viewer = ResolveProfile::profile($request);
+        $followers = $this->follows->followersOf($viewer instanceof Profile ? $viewer : null, $page->getCollection()->modelKeys());
 
         return response()->json([
-            'data' => $page->getCollection()->map(fn (Profile $member) => $this->identity($member))->values(),
+            'data' => $page->getCollection()->map(fn (Profile $member) => $this->identity($member, $followers))->values(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage()],
         ]);
     }
@@ -440,17 +444,26 @@ class SocialProfileController extends Controller
             ->firstOrFail();
     }
 
-    /** A profile in a list (search, followers): who it is, without counters. */
-    private function identity(Profile $profile): array
+    /**
+     * A profile in a list (search, followers): who it is, without counters; with [followers] (from
+     * Follows::followersOf), whether it follows the active profile.
+     *
+     * @param  array<int, true>|null  $followers
+     */
+    private function identity(Profile $profile, ?array $followers = null): array
     {
-        return SocialCards::identity($profile);
+        return [
+            ...SocialCards::identity($profile),
+            /** It follows the active profile (« Te suit »). */
+            'follows_you' => $followers !== null && isset($followers[(int) $profile->id]),
+        ];
     }
 
     /** A profile's page: who it is, its counters (loaded by publicProfile) and its public address. */
     private function summary(Profile $profile): array
     {
         return [
-            ...$this->identity($profile),
+            ...SocialCards::identity($profile),
             /** The page of the profile on the site, shared from the app (« Partager »). */
             'share_url' => config('vixeo.app_url').'/member/'.rawurlencode((string) $profile->username),
             /** Cover id (GET /covers): the banner of its page. */

@@ -248,7 +248,7 @@ class TmdbCatalog
     }
 
     /**
-     * Every movie or TV show of a person (as cast), each once, ordered by vote count.
+     * Every movie or TV show of a person (as cast or crew), each once, ordered by vote count.
      * Same TMDb call as person().
      *
      * @return list<array<string, mixed>>
@@ -281,7 +281,9 @@ class TmdbCatalog
     }
 
     /**
-     * A person's credits, separated by media type and ordered by vote count.
+     * A person's credits, as cast and as crew (actor, director, writer, creator, producer…: developer's
+     * request, 01/12/2026), each title once with all its jobs in French (`person_jobs`, the most
+     * important first, « Interprétation » for a role), separated by media type and ordered by vote count.
      *
      * @param  array<string, mixed>  $person
      * @return array<string, list<array<string, mixed>>>
@@ -289,9 +291,28 @@ class TmdbCatalog
     private function sortedCredits(array $person): array
     {
         $credits = [];
+        $jobs = [];
+        $add = function (array $credit, int $rank, string $job) use (&$credits, &$jobs) {
+            $key = $credit['media_type'].'-'.$credit['id'];
+            $credits[$key] ??= $credit;
+            if (($credits[$key]['character'] ?? null) === null && isset($credit['character'])) {
+                $credits[$key]['character'] = $credit['character'];
+            }
+            $jobs[$key][$job] = min($jobs[$key][$job] ?? PHP_INT_MAX, $rank);
+        };
         foreach ($this->items($person['combined_credits']['cast'] ?? []) as $credit) {
-            $credits[$credit['media_type'].'-'.$credit['id']] ??= $credit;
+            $add($credit, -1, 'Interprétation');
         }
+        foreach ($this->items($person['combined_credits']['crew'] ?? []) as $credit) {
+            [$rank, $job] = TitleCrew::job((string) ($credit['job'] ?? ''), isset($credit['department']) ? (string) $credit['department'] : null);
+            unset($credit['character']);
+            $add($credit, $rank, $job);
+        }
+        foreach ($credits as $key => &$credit) {
+            asort($jobs[$key]);
+            $credit['person_jobs'] = array_keys($jobs[$key]);
+        }
+        unset($credit);
         $credits = array_values($credits);
 
         $byType = [

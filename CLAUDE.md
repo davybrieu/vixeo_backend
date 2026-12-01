@@ -185,7 +185,10 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
     TMDb sinon titres similaires, même choix que la fiche), `GET /catalog/{type}/{id}/credits?page=`
     (`crew` : réalisation ou création, sur la première page ; `cast` : 20 membres de la
     distribution par page, `CreditsResource::PAGE`) et
-    `GET /catalog/person/{id}/credits?sort=popular|date&page=` (chaque titre une fois ; même
+    `GET /catalog/person/{id}/credits?sort=popular|date&page=` (chaque titre une fois, **qu'elle y
+    joue ou y travaille** : `cast` et `crew` de TMDb fusionnés, avec ses métiers en français `jobs`
+    (« Interprétation », « Réalisation »…, `TitleCrew::job`) et `character`, demande du développeur,
+    01/12/2026 ; même
     appel TMDb que la page, en cache ; note IMDb pour les 20 de la page seulement). Les titres ne sont
     jamais filtrés selon un profil.
   - **Pages de 20** (demande du développeur, 24/11/2026 : « éviter les trop grosses requêtes ») :
@@ -278,6 +281,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `++users.sync_revision` sous verrou. **Plus de personnes suivies** (acteurs, réalisateurs… :
   supprimées le 25/11/2026, demande du développeur : ni groupe `followed`, ni type `person`, ni
   `/people`, ni `people_count`) ; ne pas les réintroduire.
+- **« Te suit »** (demande du développeur, 01/12/2026) : `follows_you` dans les listes de comptes
+  (recherche, abonnés, abonnements, « Vu par » de la fiche sociale), une requête par liste
+  (`Follows::followersOf`).
 - **Recherche de membres** (`GET /social/search`, `SocialProfileController`) : comptes
   avec un pseudo, **jamais le profil actif lui-même** (demande du développeur, 20/11/2026 : on
   ouvre son propre profil par la navigation, « Profil »). Les listes de comptes (recherche,

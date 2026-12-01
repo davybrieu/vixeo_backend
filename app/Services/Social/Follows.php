@@ -116,6 +116,25 @@ class Follows
             ])->values()->all();
     }
 
+    /**
+     * Among [ids], the profiles that follow [viewer] (accepted): the « Te suit » badge of the lists
+     * of accounts, in one query.
+     *
+     * @param  iterable<int>  $ids
+     * @return array<int, true>
+     */
+    public function followersOf(?Profile $viewer, iterable $ids): array
+    {
+        $ids = collect($ids)->map(fn (mixed $id) => (int) $id)->unique()->values()->all();
+        if ($viewer === null || $ids === []) {
+            return [];
+        }
+
+        return DB::table('profile_follows')->where('followed_profile_id', $viewer->id)->whereNotNull('accepted_at')
+            ->whereIn('follower_profile_id', $ids)->pluck('follower_profile_id')
+            ->mapWithKeys(fn (mixed $id) => [(int) $id => true])->all();
+    }
+
     private function row(Profile $follower, Profile $target): ?object
     {
         return $this->query($follower, $target)->first();

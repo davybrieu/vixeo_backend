@@ -53,3 +53,22 @@ it('gives my lists 20 at a time, with the ones that have a title', function () {
     $second = $this->getJson('/api/v1/social/lists?page=2')->assertOk();
     expect($second->json('data'))->toHaveCount(3);
 });
+
+it('says in the lists of accounts which ones follow the active profile (« Te suit »)', function () {
+    $lea = pagingMember('lea');
+    $max = pagingMember('max');
+    $eve = pagingMember('eve');
+    $follows = app(Follows::class);
+    $follows->follow($max, $lea);
+    $follows->follow($eve, $lea);
+    // Max follows me (Zoé); Ève doesn't.
+    $zoe = pagingMember('zoe');
+    $follows->follow($max, $zoe);
+    Sanctum::actingAs($zoe->user);
+
+    $rows = collect($this->getJson('/api/v1/social/profiles/lea/followers')->assertOk()->json('data'))->keyBy('username');
+    expect($rows['max']['follows_you'])->toBeTrue()
+        ->and($rows['eve']['follows_you'])->toBeFalse();
+    $found = collect($this->getJson('/api/v1/social/search?query=ma')->assertOk()->json('data'))->keyBy('username');
+    expect($found['max']['follows_you'])->toBeTrue();
+});

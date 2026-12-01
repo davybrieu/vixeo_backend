@@ -101,10 +101,13 @@ class TitleSocial
             ->whereNull('hidden_at')->whereIn('profile_id', $following)->get()->keyBy('profile_id');
         $profiles = Profile::query()->whereIn('id', $watched->merge($ratings->keys())->unique()->all())
             ->whereNull('suspended_at')->get();
+        $followers = app(Follows::class)->followersOf($viewer, $profiles->modelKeys());
 
         return $profiles
             ->map(fn (Profile $p) => [
                 ...SocialCards::identity($p),
+                /** It follows the active profile (« Te suit »). */
+                'follows_you' => isset($followers[(int) $p->id]),
                 /** Its rating, 0.5 to 10, null when only watched. */
                 'rating' => $ratings->has($p->id) ? (float) $ratings[$p->id]->value : null,
                 'review_id' => $ratings->has($p->id) ? (int) $ratings[$p->id]->id : null,

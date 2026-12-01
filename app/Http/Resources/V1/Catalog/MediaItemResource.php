@@ -80,6 +80,15 @@ class MediaItemResource extends JsonResource
                 /** Minimum age (0 = all audiences), null when unknown. */
                 'age_rating' => isset($summary['age_rating']) ? (int) $summary['age_rating'] : null,
             ],
+            /**
+             * In a person's filmography: what they did on it, in French, the most important first
+             * (« Interprétation », « Réalisation », « Scénario »…); empty elsewhere.
+             *
+             * @var list<string>
+             */
+            'jobs' => array_values(array_map(strval(...), (array) ($r['person_jobs'] ?? []))),
+            /** In a person's filmography: the character they play, when they act in it. */
+            'character' => isset($r['person_jobs']) ? F::string($r, 'character') : null,
         ];
     }
 }

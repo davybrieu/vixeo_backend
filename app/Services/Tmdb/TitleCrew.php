@@ -123,7 +123,7 @@ final class TitleCrew
     }
 
     /** @return array{int, string} its rank and its French name */
-    private static function job(string $job, ?string $department): array
+    public static function job(string $job, ?string $department): array
     {
         $jobs = array_keys(self::JOBS);
         $index = array_search($job, $jobs, true);

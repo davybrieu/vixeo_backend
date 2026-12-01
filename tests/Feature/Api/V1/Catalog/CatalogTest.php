@@ -346,6 +346,47 @@ it('lists a person\'s movies and TV shows separately', function () {
     $this->getJson('/api/v1/catalog/person/287/credits?type=rating')->assertUnprocessable()->assertJsonValidationErrors('type');
 });
 
+it('lists every title a person worked on, as cast or crew, once each with its jobs', function () {
+    Http::fake(['api.themoviedb.org/3/person/7467*' => Http::response([
+        'id' => 7467, 'name' => 'David Fincher', 'profile_path' => null, 'known_for_department' => 'Directing',
+        'combined_credits' => [
+            'cast' => [
+                Tmdb::movie(550, ['media_type' => 'movie', 'vote_count' => 30000, 'character' => 'Lui-même']),
+            ],
+            'crew' => [
+                Tmdb::movie(550, ['media_type' => 'movie', 'vote_count' => 30000, 'job' => 'Director', 'department' => 'Directing']),
+                Tmdb::movie(550, ['media_type' => 'movie', 'vote_count' => 30000, 'job' => 'Executive Producer', 'department' => 'Production']),
+                Tmdb::movie(807, ['media_type' => 'movie', 'title' => 'Seven', 'vote_count' => 20000, 'job' => 'Director', 'department' => 'Directing']),
+                Tmdb::movie(807, ['media_type' => 'movie', 'title' => 'Seven', 'vote_count' => 20000, 'job' => 'Screenplay', 'department' => 'Writing']),
+                Tmdb::show(1, ['media_type' => 'tv', 'name' => 'Mindhunter', 'vote_count' => 5000, 'job' => 'Executive Producer', 'department' => 'Production']),
+                Tmdb::show(2, ['media_type' => 'tv', 'name' => 'House of Cards', 'vote_count' => 3000, 'job' => 'Gaffer', 'department' => 'Lighting']),
+                // Not a movie nor a show: left out.
+                ['id' => 9, 'media_type' => 'person', 'job' => 'Director'],
+            ],
+        ],
+    ])]);
+
+    $person = $this->getJson('/api/v1/catalog/person/7467')->assertOk()->json('data');
+    expect(array_column($person['movies'], 'title'))->toBe(['Fight Club', 'Seven'])
+        ->and(array_column($person['shows'], 'title'))->toBe(['Mindhunter', 'House of Cards'])
+        ->and([$person['movies_count'], $person['shows_count']])->toBe([2, 2])
+        // Each title once, with all its jobs: the role first, then the most important.
+        ->and($person['movies'][0]['jobs'])->toBe(['Interprétation', 'Réalisation', 'Production exécutive'])
+        ->and($person['movies'][0]['character'])->toBe('Lui-même')
+        ->and($person['movies'][1]['jobs'])->toBe(['Réalisation', 'Scénario'])
+        ->and($person['movies'][1]['character'])->toBeNull()
+        ->and($person['shows'][1]['jobs'])->toBe(['Lumière']);
+
+    // « Voir tout »: the same titles, 20 a page.
+    $this->getJson('/api/v1/catalog/person/7467/credits?type=movie')->assertOk()
+        ->assertJsonPath('meta.total_results', 2)
+        ->assertJsonPath('data.1.title', 'Seven')
+        ->assertJsonPath('data.1.jobs', ['Réalisation', 'Scénario']);
+    $this->getJson('/api/v1/catalog/person/7467/credits?type=tv')->assertOk()
+        ->assertJsonPath('meta.total_results', 2)
+        ->assertJsonPath('data.0.jobs', ['Production exécutive']);
+});
+
 it('lists a catalog page and caps TMDb page counts', function () {
     Http::fake(['api.themoviedb.org/3/tv/on_the_air*' => Http::response(Tmdb::page([Tmdb::show(1)], totalPages: 900, page: 2))]);
 

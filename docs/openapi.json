@@ -15017,6 +15017,10 @@
                                                     "is_private": {
                                                         "type": "boolean",
                                                         "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follows_you": {
+                                                        "type": "boolean",
+                                                        "description": "It follows the active profile (\u00ab Te suit \u00bb)."
                                                     }
                                                 },
                                                 "required": [
@@ -15026,7 +15030,8 @@
                                                     "avatar",
                                                     "photo_url",
                                                     "bio",
-                                                    "is_private"
+                                                    "is_private",
+                                                    "follows_you"
                                                 ]
                                             }
                                         }
@@ -15408,6 +15413,10 @@
                                                     "is_private": {
                                                         "type": "boolean",
                                                         "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follows_you": {
+                                                        "type": "boolean",
+                                                        "description": "It follows the active profile (\u00ab Te suit \u00bb)."
                                                     }
                                                 },
                                                 "required": [
@@ -15417,7 +15426,8 @@
                                                     "avatar",
                                                     "photo_url",
                                                     "bio",
-                                                    "is_private"
+                                                    "is_private",
+                                                    "follows_you"
                                                 ]
                                             }
                                         },
@@ -15530,6 +15540,10 @@
                                                     "is_private": {
                                                         "type": "boolean",
                                                         "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follows_you": {
+                                                        "type": "boolean",
+                                                        "description": "It follows the active profile (\u00ab Te suit \u00bb)."
                                                     }
                                                 },
                                                 "required": [
@@ -15539,7 +15553,8 @@
                                                     "avatar",
                                                     "photo_url",
                                                     "bio",
-                                                    "is_private"
+                                                    "is_private",
+                                                    "follows_you"
                                                 ]
                                             }
                                         },
@@ -16955,6 +16970,10 @@
                                                     "is_private": {
                                                         "type": "boolean",
                                                         "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follows_you": {
+                                                        "type": "boolean",
+                                                        "description": "It follows the active profile (\u00ab Te suit \u00bb)."
                                                     }
                                                 },
                                                 "required": [
@@ -16964,7 +16983,8 @@
                                                     "avatar",
                                                     "photo_url",
                                                     "bio",
-                                                    "is_private"
+                                                    "is_private",
+                                                    "follows_you"
                                                 ]
                                             }
                                         },
@@ -17004,6 +17024,10 @@
                                                     "is_private": {
                                                         "type": "boolean",
                                                         "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "follows_you": {
+                                                        "type": "boolean",
+                                                        "description": "It follows the active profile (\u00ab Te suit \u00bb)."
                                                     }
                                                 },
                                                 "required": [
@@ -17013,7 +17037,8 @@
                                                     "avatar",
                                                     "photo_url",
                                                     "bio",
-                                                    "is_private"
+                                                    "is_private",
+                                                    "follows_you"
                                                 ]
                                             }
                                         }
@@ -18327,6 +18352,20 @@
                             "genres",
                             "age_rating"
                         ]
+                    },
+                    "jobs": {
+                        "type": "array",
+                        "description": "In a person's filmography: what they did on it, in French, the most important first\n(\u00ab Interpr\u00e9tation \u00bb, \u00ab R\u00e9alisation \u00bb, \u00ab Sc\u00e9nario \u00bb\u2026); empty elsewhere.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "character": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "In a person's filmography: the character they play, when they act in it."
                     }
                 },
                 "required": [
@@ -18346,7 +18385,9 @@
                     "backdrop_url",
                     "logo_url",
                     "logo_aspect_ratio",
-                    "summary"
+                    "summary",
+                    "jobs",
+                    "character"
                 ],
                 "title": "MediaItemResource"
             },
