@@ -134,21 +134,29 @@ class SocialCards
     }
 
     /**
-     * A comment on a title, or a reply (`parent_id`), as the apps show it: its author, text
-     * (maybe with spoilers), J'aime and replies.
+     * A comment on a title or on a review, or a reply (`parent_id`), as the apps show it: its
+     * author, text (maybe with spoilers, maybe translated), photo or GIF, J'aime and replies.
      *
      * @return array<string, mixed>
      */
-    public static function titleComment(TitleComment $comment, ?Profile $viewer, bool $liked): array
+    public static function titleComment(TitleComment $comment, ?Profile $viewer, bool $liked, bool $ownsReview = false): array
     {
         $mine = $viewer !== null && (int) $comment->profile_id === (int) $viewer->id;
 
         return [
             'id' => (int) $comment->id,
-            /** The comment it answers; null: a comment on the title. */
+            /** The comment it answers; null: a comment on the title or the review. */
             'parent_id' => $comment->parent_id === null ? null : (int) $comment->parent_id,
+            /** The review it is on; null: a comment on the title. */
+            'review_id' => $comment->tmdb_rating_id === null ? null : (int) $comment->tmdb_rating_id,
             'author' => self::identity($comment->profile),
+            /** May be empty with a photo or a GIF. */
             'body' => (string) $comment->body,
+            /** The language it is written in (`en`, `de`…), when it isn't French and was translated. */
+            'language' => $comment->translation === null || $comment->language === null ? null : (string) $comment->language,
+            /** Its text in French (DeepL), when it is written in another language. */
+            'translation' => $comment->translation === null ? null : (string) $comment->translation,
+            'attachment' => self::attachment($comment->attachment),
             'contains_spoilers' => (bool) $comment->contains_spoilers,
             'created_at' => (string) $comment->created_at?->toIso8601String(),
             'likes_count' => (int) $comment->likes_count,
@@ -156,13 +164,44 @@ class SocialCards
             /** The active profile likes it. */
             'liked' => $liked,
             'is_mine' => $mine,
-            /** Its author only. */
-            'can_delete' => $mine,
+            /** Its author, or the author of the review it is on. */
+            'can_delete' => $mine || $ownsReview,
+            /** Its page in the apps (« Partager le lien »). */
+            'share_url' => config('vixeo.app_url').'/comments/'.(int) $comment->id,
             'title' => [
                 'type' => (string) $comment->media_type,
                 'id' => (int) $comment->tmdb_id,
                 'title' => $comment->title,
             ],
+        ];
+    }
+
+    /**
+     * The photo or the GIF of a comment: its address and its size (the apps reserve its place).
+     *
+     * @return array{kind: string, url: string, width: int, height: int}|null
+     */
+    public static function attachment(mixed $attachment): ?array
+    {
+        if (! is_array($attachment)) {
+            return null;
+        }
+        $kind = (string) ($attachment['kind'] ?? '');
+        $url = match ($kind) {
+            'photo' => is_string($attachment['name'] ?? null) ? CommentPhotos::url($attachment['name']) : null,
+            'gif' => is_string($attachment['url'] ?? null) ? $attachment['url'] : null,
+            default => null,
+        };
+        if ($url === null) {
+            return null;
+        }
+
+        return [
+            /** `photo` or `gif` (from GIPHY). */
+            'kind' => $kind,
+            'url' => (string) $url,
+            'width' => (int) ($attachment['width'] ?? 0),
+            'height' => (int) ($attachment['height'] ?? 0),
         ];
     }
 }

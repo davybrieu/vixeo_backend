@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\DiaryController;
 use App\Http\Controllers\Api\V1\DirectMessageController;
 use App\Http\Controllers\Api\V1\EmailLoginController;
 use App\Http\Controllers\Api\V1\FeedController;
+use App\Http\Controllers\Api\V1\GifController;
 use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PhoneController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Api\V1\WeeklyReleasesController;
 use App\Http\Middleware\ResolveProfile;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
+use App\Services\Social\CommentPhotos;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -76,6 +78,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->where('name', ProfilePhotos::NAME_PATTERN)
         ->middleware('throttle:profile-photos')
         ->name('profile-photos.show');
+    // Photos of comments (App\Services\Social\CommentPhotos): the same.
+    Route::get('comment-photos/{name}', [TitleCommentController::class, 'photo'])
+        ->where('name', CommentPhotos::NAME_PATTERN)
+        ->middleware('throttle:profile-photos')
+        ->name('comment-photos.show');
     // Profile covers (App\Services\ProfileCovers): the same.
     Route::get('profile-covers/{name}', [ProfileCoverController::class, 'show'])
         ->where('name', ProfileCovers::NAME_PATTERN)
@@ -111,6 +118,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('title-comments/{comment}/replies', [TitleCommentController::class, 'replies'])->whereNumber('comment')->name('title-comments.replies');
         Route::get('lists/{list}', [ListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::get('lists/{list}/comments', [ListController::class, 'comments'])->whereNumber('list')->name('lists.comments');
+        // GIFs for a comment, from GIPHY (docs/social.md).
+        Route::get('gifs', [GifController::class, 'index'])->name('gifs');
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
     });
 
@@ -211,7 +220,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::put('reviews/{review}/like', [SocialProfileController::class, 'likeReview'])->whereNumber('review')->name('reviews.like');
             Route::delete('reviews/{review}/like', [SocialProfileController::class, 'unlikeReview'])->whereNumber('review')->name('reviews.unlike');
             Route::middleware('throttle:social')->group(function () {
-                // Comments (docs/social.md).
+                // Comments of a review (the same as those of a title), and of a list (docs/social.md).
                 Route::post('reviews/{review}/comments', [ReviewSocialController::class, 'comment'])->whereNumber('review')->name('reviews.comment');
                 Route::delete('comments/{comment}', [ReviewSocialController::class, 'deleteComment'])->whereNumber('comment')->name('comments.destroy');
                 // Comments on a title (docs/social.md).
@@ -219,6 +228,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::delete('title-comments/{comment}', [TitleCommentController::class, 'destroy'])->whereNumber('comment')->name('title-comments.destroy');
                 Route::put('title-comments/{comment}/like', [TitleCommentController::class, 'like'])->whereNumber('comment')->name('title-comments.like');
                 Route::delete('title-comments/{comment}/like', [TitleCommentController::class, 'unlike'])->whereNumber('comment')->name('title-comments.unlike');
+                // « Masquer le commentaire »: for the active profile only.
+                Route::put('title-comments/{comment}/hide', [TitleCommentController::class, 'hide'])->whereNumber('comment')->name('title-comments.hide');
+                Route::delete('title-comments/{comment}/hide', [TitleCommentController::class, 'unhide'])->whereNumber('comment')->name('title-comments.unhide');
                 // Blocked everywhere, or hidden from the feed only.
                 Route::post('profiles/{username}/block', [SocialProfileController::class, 'block'])->name('profiles.block');
                 Route::delete('profiles/{username}/block', [SocialProfileController::class, 'unblock'])->name('profiles.unblock');

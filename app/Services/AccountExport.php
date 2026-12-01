@@ -23,6 +23,7 @@ use App\Models\TitleArtwork;
 use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Models\User;
+use App\Services\Social\SocialCards;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -102,12 +103,14 @@ class AccountExport
                     'contains_spoilers' => (bool) $c->contains_spoilers,
                     'created_at' => $c->created_at?->toIso8601String(),
                 ])->values()->all(),
-                // Comments on movies and TV shows, and replies.
+                // Comments on movies and TV shows and on reviews, and replies.
                 'title_comments' => TitleComment::query()->where('profile_id', $p->id)->orderBy('id')->get()->map(fn (TitleComment $c) => [
                     'item_id' => "{$c->media_type}:{$c->tmdb_id}",
                     'title' => $c->title,
+                    'review_id' => $c->tmdb_rating_id,
                     'in_reply_to' => $c->parent_id,
                     'body' => $c->body,
+                    'attachment' => SocialCards::attachment($c->attachment),
                     'contains_spoilers' => (bool) $c->contains_spoilers,
                     'created_at' => $c->created_at?->toIso8601String(),
                 ])->values()->all(),

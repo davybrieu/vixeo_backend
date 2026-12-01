@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A comment on a movie or a TV show, or a reply to one (`parent_id`), as on Twitter
- * (docs/social.md). Written only through App\Services\Social\TitleComments.
+ * A comment on a movie or a TV show, or on a review (`tmdb_rating_id`), or a reply to one
+ * (`parent_id`), as on Twitter and Bingers (docs/social.md): maybe a photo or a GIF
+ * (`attachment`), and its French translation (`language`, `translation`). Written only through
+ * App\Services\Social\TitleComments.
  */
 class TitleComment extends Model
 {
@@ -25,6 +27,8 @@ class TitleComment extends Model
             'replies_count' => 'integer',
             'contains_spoilers' => 'boolean',
             'hidden_at' => 'datetime',
+            'tmdb_rating_id' => 'integer',
+            'attachment' => 'array',
         ];
     }
 
@@ -32,6 +36,12 @@ class TitleComment extends Model
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
+    }
+
+    /** The review it is on; null: a comment on the title itself. @return BelongsTo<TmdbRating, $this> */
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(TmdbRating::class, 'tmdb_rating_id');
     }
 
     /** @return BelongsTo<TitleComment, $this> */

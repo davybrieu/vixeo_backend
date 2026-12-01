@@ -2,21 +2,24 @@
 
 namespace App\Services\Social;
 
-use App\Enums\MediaType;
 use App\Models\Profile;
 use App\Models\SocialNotification;
 use App\Models\TitleComment;
+use App\Models\TitleCommentHide;
 use App\Models\TitleCommentLike;
+use App\Services\Translation\DeepL;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Comments on a movie or a TV show, as on Twitter (developer's request, 30/11/2026; docs/social.md):
- * a member writes about the title, anyone answers any comment (a thread), J'aime them. The author
- * of the comment answered or liked is notified. Comments of blocked, suspended or private (not
- * followed) profiles are left out, and those hidden by the moderation.
+ * Comments on a movie or a TV show, or on a review, as on Twitter and Bingers (developer's
+ * requests, 30/11/2026 and 01/12/2026; docs/social.md): a member writes, with a photo or a GIF if it
+ * wants; anyone answers any comment (a thread) and J'aime them. A comment in another language is
+ * translated into French once (DeepL). The author of the comment answered or liked is notified,
+ * and the author of the review commented. Comments of blocked, suspended or private (not followed)
+ * profiles are left out, those hidden by the moderation, and those the reader hid for itself.
  */
 class TitleComments
 {
@@ -30,17 +33,25 @@ class TitleComments
         private Audience $audience,
         private SocialNotifications $notifications,
         private TitleSnapshots $snapshots,
+        private CommentPhotos $photos,
+        private DeepL $deepl,
     ) {}
 
     /**
-     * A page of the comments on a title (not the replies): `popular` (the most liked, then the
-     * most answered, then the most recent) or `recent`.
+     * A page of the comments on [target] (not the replies): `popular` (the most liked, then the
+     * most answered, then the most recent) or `recent`; [following]: only those of the profiles
+     * [viewer] follows, and its own (« Abonnements »).
      *
      * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int}}
      */
-    public function page(?Profile $viewer, MediaType $type, int $id, string $sort, int $page): array
+    public function page(?Profile $viewer, CommentTarget $target, string $sort, int $page, bool $following = false): array
     {
-        $query = $this->visible($viewer)->where('media_type', $type->value)->where('tmdb_id', $id)->whereNull('parent_id');
+        $query = $target->constrain($this->visible($viewer))->whereNull('parent_id');
+        if ($following && $viewer !== null) {
+            $query->where(fn (Builder $q) => $q->where('profile_id', $viewer->id)
+                ->orWhereIn('profile_id', DB::table('profile_follows')->select('followed_profile_id')
+                    ->where('follower_profile_id', $viewer->id)->whereNotNull('accepted_at')));
+        }
         if ($sort === 'recent') {
             $query->orderByDesc('id');
         } else {
@@ -64,9 +75,9 @@ class TitleComments
 
     /**
      * [comment] and the comments it answers (the first one first, those [viewer] can't see left
-     * out), with its title.
+     * out), with its title and, on a review, the review's id and author.
      *
-     * @return array{data: array<string, mixed>, ancestors: list<array<string, mixed>>, title: array{type: string, id: int, title: string|null}}
+     * @return array{data: array<string, mixed>, ancestors: list<array<string, mixed>>, title: array{type: string, id: int, title: string|null}, review: array{id: int, author: array<string, mixed>}|null}
      */
     public function thread(?Profile $viewer, TitleComment $comment): array
     {
@@ -86,6 +97,7 @@ class TitleComments
         ));
         $cards = $this->cards(new Collection([...$visible, $comment]), $viewer);
         $card = array_pop($cards);
+        $review = $comment->tmdb_rating_id === null ? null : $comment->review()->with('profile')->first();
 
         return [
             'data' => $card,
@@ -95,43 +107,56 @@ class TitleComments
                 'id' => (int) $comment->tmdb_id,
                 'title' => $comment->title,
             ],
+            /** The review commented; null: a comment on the title. */
+            'review' => $review === null ? null : [
+                'id' => (int) $review->id,
+                'author' => SocialCards::identity($review->profile),
+            ],
         ];
     }
 
-    /** Comments on a title, replies included (the number of « Commentaires » on its page). */
-    public function count(MediaType $type, int $id): int
+    /** Comments on a title, replies included, not those of its reviews (« Commentaires » of its page). */
+    public function count(CommentTarget $target): int
     {
-        return TitleComment::query()->where('media_type', $type->value)->where('tmdb_id', $id)
-            ->whereNull('hidden_at')->count();
+        return $target->constrain(TitleComment::query())->whereNull('hidden_at')->count();
     }
 
     /**
-     * [author] comments the title, or answers [parent] (a comment on the same title it can see:
-     * 404 otherwise). The author of [parent] is notified.
+     * [author] comments [target], or answers [parent] (a comment of the same target it can see:
+     * 404 otherwise), with maybe a photo or a GIF ([attachment]). The author of [parent] is
+     * notified, else the author of the review commented. A text is translated after the response.
+     *
+     * @param  array<string, mixed>|null  $attachment  from CommentPhotos::store or Giphy::find
      */
-    public function add(Profile $author, MediaType $type, int $id, string $body, bool $spoilers, ?TitleComment $parent = null): TitleComment
-    {
+    public function add(
+        Profile $author,
+        CommentTarget $target,
+        string $body,
+        bool $spoilers,
+        ?TitleComment $parent = null,
+        ?array $attachment = null,
+    ): TitleComment {
         if ($parent !== null) {
             $parent->loadMissing('profile');
             abort_if(
-                $parent->hidden_at !== null
-                    || $parent->media_type !== $type->value
-                    || (int) $parent->tmdb_id !== $id
-                    || ! $this->audience->canSee($author, $parent->profile),
+                $parent->hidden_at !== null || ! $target->contains($parent) || ! $this->audience->canSee($author, $parent->profile),
                 404,
             );
         }
-        $title = $parent?->title ?? ($this->snapshots->of(["{$type->value}:{$id}"])["{$type->value}:{$id}"]['title'] ?? null);
+        $key = "{$target->type->value}:{$target->id}";
+        $title = $parent?->title ?? $target->review?->title ?? ($this->snapshots->of([$key])[$key]['title'] ?? null);
 
-        $comment = DB::transaction(function () use ($author, $type, $id, $body, $spoilers, $parent, $title) {
+        $comment = DB::transaction(function () use ($author, $target, $body, $spoilers, $parent, $title, $attachment) {
             $comment = TitleComment::query()->create([
                 'profile_id' => $author->id,
-                'media_type' => $type->value,
-                'tmdb_id' => $id,
+                'media_type' => $target->type->value,
+                'tmdb_id' => $target->id,
+                'tmdb_rating_id' => $target->review?->id,
                 'parent_id' => $parent?->id,
-                'title' => $title !== null && $title !== '' ? mb_substr($title, 0, 255) : null,
+                'title' => $title !== null && $title !== '' ? mb_substr((string) $title, 0, 255) : null,
                 'body' => $body,
                 'contains_spoilers' => $spoilers,
+                'attachment' => $attachment,
             ]);
             if ($parent !== null) {
                 TitleComment::query()->whereKey($parent->id)->increment('replies_count');
@@ -142,19 +167,53 @@ class TitleComments
         $comment->setRelation('profile', $author);
         if ($parent !== null) {
             $this->notifications->notify($parent->profile, $author, SocialNotification::TITLE_COMMENT_REPLY, titleComment: $comment);
+        } elseif ($target->review !== null) {
+            $target->review->loadMissing('profile');
+            $this->notifications->notify(
+                $target->review->profile, $author, SocialNotification::REVIEW_COMMENT, rating: $target->review, titleComment: $comment,
+            );
+        }
+        if ($body !== '' && $this->deepl->available()) {
+            $id = (int) $comment->id;
+            dispatch(fn () => app(self::class)->translate($id))->afterResponse();
         }
 
         return $comment;
     }
 
     /**
-     * Its author only (403 otherwise); its replies go with it, the deepest first (MySQL cascades
-     * 15 levels at most), with their J'aime and notifications.
+     * The comment [id] translated into French by DeepL, once: `language` is the language DeepL
+     * detected, `translation` the French text (null when the comment is in French). Nothing when
+     * DeepL can't answer.
+     */
+    public function translate(int $id): void
+    {
+        $comment = TitleComment::query()->find($id);
+        if ($comment === null || $comment->language !== null || trim((string) $comment->body) === '') {
+            return;
+        }
+        $result = $this->deepl->translate((string) $comment->body, 'FR');
+        if ($result === null) {
+            return;
+        }
+        $comment->timestamps = false;
+        $comment->forceFill([
+            'language' => $result['language'],
+            'translation' => $result['language'] === 'fr' || $result['text'] === $comment->body ? null : $result['text'],
+        ])->save();
+    }
+
+    /**
+     * Its author, or the author of the review it is on (403 otherwise); its replies go with it, the
+     * deepest first (MySQL cascades 15 levels at most), with their J'aime, notifications and photos.
      */
     public function delete(Profile $profile, TitleComment $comment): void
     {
-        abort_unless((int) $comment->profile_id === (int) $profile->id, 403, __('You cannot delete this comment.'));
-        DB::transaction(function () use ($comment) {
+        $allowed = (int) $comment->profile_id === (int) $profile->id
+            || ($comment->tmdb_rating_id !== null && (int) $comment->review()->value('profile_id') === (int) $profile->id);
+        abort_unless($allowed, 403, __('You cannot delete this comment.'));
+        $attachments = [];
+        DB::transaction(function () use ($comment, &$attachments) {
             if ($comment->parent_id !== null) {
                 TitleComment::query()->whereKey($comment->parent_id)->where('replies_count', '>', 0)->decrement('replies_count');
             }
@@ -166,10 +225,12 @@ class TitleComments
             }
             foreach (array_reverse($levels) as $level) {
                 foreach (array_chunk($level, 500) as $chunk) {
+                    array_push($attachments, ...TitleComment::query()->whereKey($chunk)->whereNotNull('attachment')->pluck('attachment')->all());
                     TitleComment::query()->whereKey($chunk)->delete();
                 }
             }
         });
+        $this->photos->forget($attachments);
     }
 
     /**
@@ -201,13 +262,33 @@ class TitleComments
     }
 
     /**
-     * The comments [viewer] sees: not hidden, by a member it may see.
+     * « Masquer le commentaire »: [profile] no longer sees [comment] (nor its replies) in the
+     * comments it reads; [hidden] false shows it again. The others still see it.
+     */
+    public function hide(Profile $profile, TitleComment $comment, bool $hidden): void
+    {
+        if ($hidden) {
+            TitleCommentHide::query()->firstOrCreate(
+                ['profile_id' => $profile->id, 'title_comment_id' => $comment->id],
+                ['created_at' => now()],
+            );
+        } else {
+            TitleCommentHide::query()->where('profile_id', $profile->id)->where('title_comment_id', $comment->id)->delete();
+        }
+    }
+
+    /**
+     * The comments [viewer] sees: not hidden (by the moderation or by itself), by a member it may see.
      *
      * @return Builder<TitleComment>
      */
     private function visible(?Profile $viewer): Builder
     {
-        return $this->audience->constrain(TitleComment::query()->whereNull('hidden_at'), $viewer);
+        return $this->audience->constrain(TitleComment::query()->whereNull('hidden_at'), $viewer)
+            ->when($viewer !== null, fn (Builder $q) => $q->whereNotIn(
+                'id',
+                TitleCommentHide::query()->select('title_comment_id')->where('profile_id', $viewer->id),
+            ));
     }
 
     /**
@@ -227,7 +308,8 @@ class TitleComments
     }
 
     /**
-     * The cards of [comments] (their profiles loaded), with what [viewer] liked: one query.
+     * The cards of [comments] (their profiles loaded), with what [viewer] liked and the reviews it
+     * wrote (it may delete their comments): two queries.
      *
      * @param  Collection<int, TitleComment>  $comments
      * @return list<array<string, mixed>>
@@ -237,8 +319,15 @@ class TitleComments
         $liked = $viewer === null || $comments->isEmpty() ? [] : TitleCommentLike::query()
             ->where('profile_id', $viewer->id)->whereIn('title_comment_id', $comments->modelKeys())
             ->pluck('title_comment_id')->map(fn (mixed $id) => (int) $id)->all();
+        $reviewIds = $comments->pluck('tmdb_rating_id')->filter()->unique()->values()->all();
+        $myReviews = $viewer === null || $reviewIds === [] ? [] : DB::table('tmdb_ratings')
+            ->whereIn('id', $reviewIds)->where('profile_id', $viewer->id)->pluck('id')->map(fn (mixed $id) => (int) $id)->all();
 
-        return $comments->map(fn (TitleComment $c) => SocialCards::titleComment($c, $viewer, in_array((int) $c->id, $liked, true)))
-            ->values()->all();
+        return $comments->map(fn (TitleComment $c) => SocialCards::titleComment(
+            $c,
+            $viewer,
+            in_array((int) $c->id, $liked, true),
+            $c->tmdb_rating_id !== null && in_array((int) $c->tmdb_rating_id, $myReviews, true),
+        ))->values()->all();
     }
 }

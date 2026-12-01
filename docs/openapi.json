@@ -9484,7 +9484,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "The comment written (`review_comment`, `list_comment`).",
+                                                        "description": "The comment written on a list (`list_comment`; a review's: `title_comment`).",
                                                         "properties": {
                                                             "id": {
                                                                 "type": "integer"
@@ -9507,7 +9507,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "The comment on a title: the reply written (`title_comment_reply`) or my comment\nliked (`title_comment_like`); the app opens its thread (`id`).",
+                                                        "description": "The comment on a title or a review: written on my review (`review_comment`), the\nreply written (`title_comment_reply`) or my comment liked (`title_comment_like`);\nthe app opens its thread (`id`).",
                                                         "properties": {
                                                             "id": {
                                                                 "type": "integer"
@@ -9527,6 +9527,20 @@
                                                             "body": {
                                                                 "type": "string"
                                                             },
+                                                            "attachment": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "`photo` or `gif` when it has one (its text may then be empty)."
+                                                            },
+                                                            "review_id": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "description": "The review it is on (`review_comment`); null: a comment on the title."
+                                                            },
                                                             "contains_spoilers": {
                                                                 "type": "boolean"
                                                             }
@@ -9537,6 +9551,8 @@
                                                             "tmdb_id",
                                                             "title",
                                                             "body",
+                                                            "attachment",
+                                                            "review_id",
                                                             "contains_spoilers"
                                                         ]
                                                     },
@@ -11073,6 +11089,73 @@
                 }
             }
         },
+        "/v1/comment-photos/{name}": {
+            "get": {
+                "operationId": "v1.comment-photos.show",
+                "description": "Public (images are loaded without a bearer token), at the address of its `attachment`;\ncached for a year.",
+                "summary": "A photo of a comment",
+                "tags": [
+                    "Social",
+                    "TitleComment"
+                ],
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=31536000, immutable"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/social/profiles/{username}/activity": {
             "get": {
                 "operationId": "v1.social.profiles.activity",
@@ -11609,7 +11692,7 @@
         "/v1/social/reviews/{review}/comments": {
             "get": {
                 "operationId": "v1.social.reviews.comments",
-                "description": "The latest 50, oldest first; `before` (a comment id) for older ones.",
+                "description": "The same as those of a title (`GET /social/titles/{type}/{id}/comments`): the comments on\nthe review (not the replies), 20 per page (`page`), `sort` (`popular` or `recent`),\n`filter=following`. The author of the review may delete any of them (`can_delete`).",
                 "summary": "Comments of a review",
                 "tags": [
                     "Social",
@@ -11622,6 +11705,14 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
                         }
                     }
                 ],
@@ -11640,6 +11731,20 @@
                                                 "properties": {
                                                     "id": {
                                                         "type": "integer"
+                                                    },
+                                                    "parent_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The comment it answers; null: a comment on the title or the review."
+                                                    },
+                                                    "review_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The review it is on; null: a comment on the title."
                                                     },
                                                     "author": {
                                                         "type": "object",
@@ -11688,7 +11793,49 @@
                                                         ]
                                                     },
                                                     "body": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "May be empty with a photo or a GIF."
+                                                    },
+                                                    "language": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                    },
+                                                    "translation": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its text in French (DeepL), when it is written in another language."
+                                                    },
+                                                    "attachment": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "description": "`photo` or `gif` (from GIPHY)."
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "width": {
+                                                                "type": "integer"
+                                                            },
+                                                            "height": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "url",
+                                                            "width",
+                                                            "height"
+                                                        ]
                                                     },
                                                     "contains_spoilers": {
                                                         "type": "boolean"
@@ -11696,32 +11843,94 @@
                                                     "created_at": {
                                                         "type": "string"
                                                     },
+                                                    "likes_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "replies_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "liked": {
+                                                        "type": "boolean",
+                                                        "description": "The active profile likes it."
+                                                    },
                                                     "is_mine": {
                                                         "type": "boolean"
                                                     },
                                                     "can_delete": {
                                                         "type": "boolean",
-                                                        "description": "Its author, or the author of the review or list."
+                                                        "description": "Its author, or the author of the review it is on."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
+                                                    },
+                                                    "title": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "id",
+                                                            "title"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "parent_id",
+                                                    "review_id",
                                                     "author",
                                                     "body",
+                                                    "language",
+                                                    "translation",
+                                                    "attachment",
                                                     "contains_spoilers",
                                                     "created_at",
+                                                    "likes_count",
+                                                    "replies_count",
+                                                    "liked",
                                                     "is_mine",
-                                                    "can_delete"
+                                                    "can_delete",
+                                                    "share_url",
+                                                    "title"
                                                 ]
                                             }
                                         },
-                                        "has_more": {
-                                            "type": "boolean"
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "data",
-                                        "has_more"
+                                        "meta"
                                     ]
                                 }
                             }
@@ -11753,7 +11962,7 @@
             },
             "post": {
                 "operationId": "v1.social.reviews.comment",
-                "description": "Its author is notified.",
+                "description": "As a comment on a title (JSON, or multipart with a `photo`; or `gif_id`; `parent_id` for a\nreply). The author of the review is notified, or the author of the comment answered.",
                 "summary": "Comment a review",
                 "tags": [
                     "Social",
@@ -11770,11 +11979,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/CommentRequest"
+                                "$ref": "#/components/schemas/TitleCommentRequest"
                             }
                         }
                     }
@@ -11792,6 +12000,20 @@
                                             "properties": {
                                                 "id": {
                                                     "type": "integer"
+                                                },
+                                                "parent_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "The comment it answers; null: a comment on the title or the review."
+                                                },
+                                                "review_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "The review it is on; null: a comment on the title."
                                                 },
                                                 "author": {
                                                     "type": "object",
@@ -11840,7 +12062,49 @@
                                                     ]
                                                 },
                                                 "body": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "May be empty with a photo or a GIF."
+                                                },
+                                                "language": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                },
+                                                "translation": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Its text in French (DeepL), when it is written in another language."
+                                                },
+                                                "attachment": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": "string",
+                                                            "description": "`photo` or `gif` (from GIPHY)."
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        },
+                                                        "width": {
+                                                            "type": "integer"
+                                                        },
+                                                        "height": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "kind",
+                                                        "url",
+                                                        "width",
+                                                        "height"
+                                                    ]
                                                 },
                                                 "contains_spoilers": {
                                                     "type": "boolean"
@@ -11848,22 +12112,68 @@
                                                 "created_at": {
                                                     "type": "string"
                                                 },
+                                                "likes_count": {
+                                                    "type": "integer"
+                                                },
+                                                "replies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "liked": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile likes it."
+                                                },
                                                 "is_mine": {
                                                     "type": "boolean"
                                                 },
                                                 "can_delete": {
                                                     "type": "boolean",
-                                                    "description": "Its author, or the author of the review or list."
+                                                    "description": "Its author, or the author of the review it is on."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
+                                                },
+                                                "title": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "type": {
+                                                            "type": "string"
+                                                        },
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "title": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "type",
+                                                        "id",
+                                                        "title"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "id",
+                                                "parent_id",
+                                                "review_id",
                                                 "author",
                                                 "body",
+                                                "language",
+                                                "translation",
+                                                "attachment",
                                                 "contains_spoilers",
                                                 "created_at",
+                                                "likes_count",
+                                                "replies_count",
+                                                "liked",
                                                 "is_mine",
-                                                "can_delete"
+                                                "can_delete",
+                                                "share_url",
+                                                "title"
                                             ]
                                         }
                                     },
@@ -12302,7 +12612,7 @@
         "/v1/social/titles/{type}/{id}/comments": {
             "get": {
                 "operationId": "v1.social.titles.comments",
-                "description": "The comments on the title itself (not the replies), 20 per page (`page`); `sort`: `popular`\n(the most liked, then the most answered; default) or `recent`. Each has its numbers of\nJ'aime and of replies, and `liked` by the active profile.",
+                "description": "The comments on the title itself (not the replies, nor those of its reviews), 20 per page\n(`page`); `sort`: `popular` (the most liked, then the most answered; default) or `recent`;\n`filter=following`: only those of the profiles the active profile follows, and its own\n(\u00ab Abonnements \u00bb). Each has its numbers of J'aime and of replies, `liked` by the active\nprofile, its photo or GIF and, written in another language, its French `translation`.",
                 "summary": "Comments on a title",
                 "tags": [
                     "Social",
@@ -12356,7 +12666,14 @@
                                                             "integer",
                                                             "null"
                                                         ],
-                                                        "description": "The comment it answers; null: a comment on the title."
+                                                        "description": "The comment it answers; null: a comment on the title or the review."
+                                                    },
+                                                    "review_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The review it is on; null: a comment on the title."
                                                     },
                                                     "author": {
                                                         "type": "object",
@@ -12405,7 +12722,49 @@
                                                         ]
                                                     },
                                                     "body": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "May be empty with a photo or a GIF."
+                                                    },
+                                                    "language": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                    },
+                                                    "translation": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its text in French (DeepL), when it is written in another language."
+                                                    },
+                                                    "attachment": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "description": "`photo` or `gif` (from GIPHY)."
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "width": {
+                                                                "type": "integer"
+                                                            },
+                                                            "height": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "url",
+                                                            "width",
+                                                            "height"
+                                                        ]
                                                     },
                                                     "contains_spoilers": {
                                                         "type": "boolean"
@@ -12428,7 +12787,11 @@
                                                     },
                                                     "can_delete": {
                                                         "type": "boolean",
-                                                        "description": "Its author only."
+                                                        "description": "Its author, or the author of the review it is on."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
                                                     },
                                                     "title": {
                                                         "type": "object",
@@ -12456,8 +12819,12 @@
                                                 "required": [
                                                     "id",
                                                     "parent_id",
+                                                    "review_id",
                                                     "author",
                                                     "body",
+                                                    "language",
+                                                    "translation",
+                                                    "attachment",
                                                     "contains_spoilers",
                                                     "created_at",
                                                     "likes_count",
@@ -12465,6 +12832,7 @@
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
+                                                    "share_url",
                                                     "title"
                                                 ]
                                             }
@@ -12526,7 +12894,7 @@
             },
             "post": {
                 "operationId": "v1.social.titles.comment",
-                "description": "With `parent_id`: a reply to that comment (on the same title), whose author is notified.",
+                "description": "JSON, or multipart with a `photo`; or a GIF (`gif_id`, from `GET /social/gifs`). With\n`parent_id`: a reply to that comment (on the same title), whose author is notified. A text\nin another language than French is translated after the response (DeepL).",
                 "summary": "Comment a title, or answer a comment",
                 "tags": [
                     "Social",
@@ -12552,9 +12920,8 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "$ref": "#/components/schemas/TitleCommentRequest"
                             }
@@ -12580,7 +12947,14 @@
                                                         "integer",
                                                         "null"
                                                     ],
-                                                    "description": "The comment it answers; null: a comment on the title."
+                                                    "description": "The comment it answers; null: a comment on the title or the review."
+                                                },
+                                                "review_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "The review it is on; null: a comment on the title."
                                                 },
                                                 "author": {
                                                     "type": "object",
@@ -12629,7 +13003,49 @@
                                                     ]
                                                 },
                                                 "body": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "May be empty with a photo or a GIF."
+                                                },
+                                                "language": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                },
+                                                "translation": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Its text in French (DeepL), when it is written in another language."
+                                                },
+                                                "attachment": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": "string",
+                                                            "description": "`photo` or `gif` (from GIPHY)."
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        },
+                                                        "width": {
+                                                            "type": "integer"
+                                                        },
+                                                        "height": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "kind",
+                                                        "url",
+                                                        "width",
+                                                        "height"
+                                                    ]
                                                 },
                                                 "contains_spoilers": {
                                                     "type": "boolean"
@@ -12652,7 +13068,11 @@
                                                 },
                                                 "can_delete": {
                                                     "type": "boolean",
-                                                    "description": "Its author only."
+                                                    "description": "Its author, or the author of the review it is on."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
                                                 },
                                                 "title": {
                                                     "type": "object",
@@ -12680,8 +13100,12 @@
                                             "required": [
                                                 "id",
                                                 "parent_id",
+                                                "review_id",
                                                 "author",
                                                 "body",
+                                                "language",
+                                                "translation",
+                                                "attachment",
                                                 "contains_spoilers",
                                                 "created_at",
                                                 "likes_count",
@@ -12689,6 +13113,7 @@
                                                 "liked",
                                                 "is_mine",
                                                 "can_delete",
+                                                "share_url",
                                                 "title"
                                             ]
                                         }
@@ -12734,7 +13159,7 @@
         "/v1/social/title-comments/{comment}": {
             "get": {
                 "operationId": "v1.social.title-comments.show",
-                "description": "`data`: the comment; `ancestors`: the comments it answers, the first one first (those the\nactive profile can't see left out); `title`: the movie or show. 403: a private account the\nactive profile doesn't follow; 404: deleted, hidden or blocked.",
+                "description": "`data`: the comment; `ancestors`: the comments it answers, the first one first (those the\nactive profile can't see left out); `title`: the movie or show; `review`: the review it is\non (null: a comment on the title). 403: a private account the active profile doesn't follow;\n404: deleted, hidden or blocked.",
                 "summary": "A comment and what it answers",
                 "tags": [
                     "Social",
@@ -12772,7 +13197,14 @@
                                                             "integer",
                                                             "null"
                                                         ],
-                                                        "description": "The comment it answers; null: a comment on the title."
+                                                        "description": "The comment it answers; null: a comment on the title or the review."
+                                                    },
+                                                    "review_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The review it is on; null: a comment on the title."
                                                     },
                                                     "author": {
                                                         "type": "object",
@@ -12821,7 +13253,49 @@
                                                         ]
                                                     },
                                                     "body": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "May be empty with a photo or a GIF."
+                                                    },
+                                                    "language": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                    },
+                                                    "translation": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its text in French (DeepL), when it is written in another language."
+                                                    },
+                                                    "attachment": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "description": "`photo` or `gif` (from GIPHY)."
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "width": {
+                                                                "type": "integer"
+                                                            },
+                                                            "height": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "url",
+                                                            "width",
+                                                            "height"
+                                                        ]
                                                     },
                                                     "contains_spoilers": {
                                                         "type": "boolean"
@@ -12844,7 +13318,11 @@
                                                     },
                                                     "can_delete": {
                                                         "type": "boolean",
-                                                        "description": "Its author only."
+                                                        "description": "Its author, or the author of the review it is on."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
                                                     },
                                                     "title": {
                                                         "type": "object",
@@ -12872,8 +13350,12 @@
                                                 "required": [
                                                     "id",
                                                     "parent_id",
+                                                    "review_id",
                                                     "author",
                                                     "body",
+                                                    "language",
+                                                    "translation",
+                                                    "attachment",
                                                     "contains_spoilers",
                                                     "created_at",
                                                     "likes_count",
@@ -12881,6 +13363,7 @@
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
+                                                    "share_url",
                                                     "title"
                                                 ]
                                             }
@@ -12906,12 +13389,75 @@
                                                 "id",
                                                 "title"
                                             ]
+                                        },
+                                        "review": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The review commented; null: a comment on the title.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "author": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "username": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "avatar": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "photo_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                        },
+                                                        "bio": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "is_private": {
+                                                            "type": "boolean",
+                                                            "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "username",
+                                                        "name",
+                                                        "avatar",
+                                                        "photo_url",
+                                                        "bio",
+                                                        "is_private"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "author"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "data",
                                         "ancestors",
-                                        "title"
+                                        "title",
+                                        "review"
                                     ]
                                 }
                             }
@@ -12943,7 +13489,7 @@
             },
             "delete": {
                 "operationId": "v1.social.title-comments.destroy",
-                "description": "Its author only; its replies are deleted with it.",
+                "description": "Its author, or the author of the review it is on; its replies, photos and GIFs are deleted\nwith it.",
                 "summary": "Delete a comment",
                 "tags": [
                     "Social",
@@ -13039,7 +13585,14 @@
                                                             "integer",
                                                             "null"
                                                         ],
-                                                        "description": "The comment it answers; null: a comment on the title."
+                                                        "description": "The comment it answers; null: a comment on the title or the review."
+                                                    },
+                                                    "review_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The review it is on; null: a comment on the title."
                                                     },
                                                     "author": {
                                                         "type": "object",
@@ -13088,7 +13641,49 @@
                                                         ]
                                                     },
                                                     "body": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "May be empty with a photo or a GIF."
+                                                    },
+                                                    "language": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The language it is written in (`en`, `de`\u2026), when it isn't French and was translated."
+                                                    },
+                                                    "translation": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its text in French (DeepL), when it is written in another language."
+                                                    },
+                                                    "attachment": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "description": "`photo` or `gif` (from GIPHY)."
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "width": {
+                                                                "type": "integer"
+                                                            },
+                                                            "height": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "url",
+                                                            "width",
+                                                            "height"
+                                                        ]
                                                     },
                                                     "contains_spoilers": {
                                                         "type": "boolean"
@@ -13111,7 +13706,11 @@
                                                     },
                                                     "can_delete": {
                                                         "type": "boolean",
-                                                        "description": "Its author only."
+                                                        "description": "Its author, or the author of the review it is on."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page in the apps (\u00ab Partager le lien \u00bb)."
                                                     },
                                                     "title": {
                                                         "type": "object",
@@ -13139,8 +13738,12 @@
                                                 "required": [
                                                     "id",
                                                     "parent_id",
+                                                    "review_id",
                                                     "author",
                                                     "body",
+                                                    "language",
+                                                    "translation",
+                                                    "attachment",
                                                     "contains_spoilers",
                                                     "created_at",
                                                     "likes_count",
@@ -13148,6 +13751,7 @@
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
+                                                    "share_url",
                                                     "title"
                                                 ]
                                             }
@@ -13173,6 +13777,118 @@
                                         }
                                     },
                                     "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/gifs": {
+            "get": {
+                "operationId": "v1.social.gifs",
+                "description": "`q`: words to search (50 characters at most); without them, the trending GIFs. 24 per page\n(`page`). Each has its `id` (sent with a comment as `gif_id`), the image to show (`url`), a\nsmaller one for the grid (`preview_url`) and its size. `available`: false when the server\nhas no GIPHY key (no GIFs). The apps show \u00ab Powered by GIPHY \u00bb where they search.",
+                "summary": "Search GIFs",
+                "tags": [
+                    "Social",
+                    "Gif"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "available": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "url": {
+                                                        "type": "string"
+                                                    },
+                                                    "preview_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "width": {
+                                                        "type": "integer"
+                                                    },
+                                                    "height": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "title",
+                                                    "url",
+                                                    "preview_url",
+                                                    "width",
+                                                    "height"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {},
+                                                "has_more": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "has_more"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "available",
                                         "data",
                                         "meta"
                                     ]
@@ -13276,8 +13992,8 @@
         "/v1/social/comments/{comment}": {
             "delete": {
                 "operationId": "v1.social.comments.destroy",
-                "description": "Its author, or the author of the review or list it is on.",
-                "summary": "Delete a comment",
+                "description": "Its author, or the author of the list it is on. (Those of a review and of a title:\n`DELETE /social/title-comments/{comment}`.)",
+                "summary": "Delete a comment of a list",
                 "tags": [
                     "Social",
                     "ReviewSocial"
@@ -13445,6 +14161,102 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/title-comments/{comment}/hide": {
+            "put": {
+                "operationId": "v1.social.title-comments.hide",
+                "description": "\u00ab Masquer le commentaire \u00bb: the active profile no longer sees it (nor its replies) in the\ncomments it reads; the others still see it.",
+                "summary": "Hide a comment",
+                "tags": [
+                    "Social",
+                    "TitleComment"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.social.title-comments.unhide",
+                "summary": "Show a hidden comment again",
+                "tags": [
+                    "Social",
+                    "TitleComment"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -20234,10 +21046,14 @@
             },
             "TitleCommentRequest": {
                 "type": "object",
+                "description": "A comment on a title or on a review, or a reply: JSON, or multipart with a photo.",
                 "properties": {
                     "body": {
-                        "type": "string",
-                        "description": "The comment (spaces around it removed), 500 characters at most.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The comment (spaces around it removed), 500 characters at most; may be left out with a photo or a GIF.",
                         "maxLength": 500
                     },
                     "contains_spoilers": {
@@ -20249,13 +21065,24 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The comment it answers (on the same title); left out: a comment on the title.",
+                        "description": "The comment it answers (of the same title or review); left out: a comment on the title or the review.",
                         "minimum": 1
+                    },
+                    "photo": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "A photo (multipart): JPEG, PNG or WebP, 32 to 4,096 pixels a side, 8 MB at most; kept 1,600 pixels on its longest side at most, without its metadata."
+                    },
+                    "gif_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Or a GIF: its id in the results of `GET /social/gifs`.",
+                        "pattern": "^[A-Za-z0-9]{1,64}$"
                     }
                 },
-                "required": [
-                    "body"
-                ],
                 "title": "TitleCommentRequest"
             },
             "TitleRatingsResource": {

@@ -346,6 +346,18 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   notifications `title_comment_reply` / `title_comment_like` (`social_notifications.title_comment_id`),
   signalement `title_comment`, `comments_count` de la fiche sociale, export du compte. Tests :
   `tests/Feature/Api/V1/TitleCommentsTest.php`.
+- **Commentaires façon Bingers** (demande du développeur, 01/12/2026 ; doc : `docs/social.md`) :
+  **les commentaires d'un avis sont ceux d'un titre** (`title_comments.tmdb_rating_id` ;
+  `GET|POST /social/reviews/{review}/comments` comme `/social/titles/{type}/{id}/comments`, déplacés
+  de `social_comments` par la migration `extend_title_comments` ; `social_comments` ne sert plus
+  qu'aux listes), onglet « Abonnements » (`filter=following`), **photo** (`photo` en multipart,
+  `App\Services\Social\CommentPhotos`, `GET /comment-photos/{nom}`) ou **GIF de GIPHY**
+  (`gif_id`, `GET /social/gifs`, `App\Services\Gifs\Giphy`, `GIPHY_API_KEY` : l'API garde les
+  adresses données par GIPHY, jamais celles d'une appli), **traduction en français** une fois
+  après l'écriture (DeepL, `App\Services\Translation\DeepL`, `DEEPL_API_KEY` ; `language`,
+  `translation`), **« Masquer le commentaire »** (`PUT|DELETE /social/title-comments/{id}/hide`,
+  `title_comment_hides`), `share_url`. Photos supprimées avec le commentaire, l'avis ou le compte.
+  Tests : `TitleCommentsTest.php`.
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
   `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi

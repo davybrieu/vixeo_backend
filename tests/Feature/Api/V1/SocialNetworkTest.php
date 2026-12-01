@@ -162,15 +162,20 @@ describe('reviews: spoilers and comments', function () {
             ->assertJsonPath('data.author.username', 'lea')
             ->assertJsonPath('data.contains_spoilers', true)
             ->assertJsonPath('data.comments_count', 1);
+        // The same comments as those of a title (pages of 20): the review's author may delete them.
         as_($max)->getJson("/api/v1/social/reviews/{$id}/comments")->assertOk()
             ->assertJsonPath('data.0.body', 'Pas d’accord')->assertJsonPath('data.0.contains_spoilers', true)
-            ->assertJsonPath('has_more', false);
+            ->assertJsonPath('data.0.review_id', $id)->assertJsonPath('data.0.can_delete', true)
+            ->assertJsonPath('meta.total', 1);
+        as_($lea)->getJson("/api/v1/social/reviews/{$id}/comments")->assertOk()->assertJsonPath('data.0.can_delete', true);
         expect(SocialNotification::query()->where('profile_id', $lea->id)->value('type'))->toBe('review_comment');
+        // Not with the comments of the title itself.
+        as_($max)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonCount(0, 'data');
 
         // Deleted by the author of the review; a third profile can't.
         $zoe = socialMember('zoe');
-        as_($zoe)->deleteJson("/api/v1/social/comments/{$comment['id']}")->assertForbidden();
-        as_($lea)->deleteJson("/api/v1/social/comments/{$comment['id']}")->assertNoContent();
+        as_($zoe)->deleteJson("/api/v1/social/title-comments/{$comment['id']}")->assertForbidden();
+        as_($lea)->deleteJson("/api/v1/social/title-comments/{$comment['id']}")->assertNoContent();
         as_($max)->getJson("/api/v1/social/reviews/{$id}/comments")->assertOk()->assertJsonCount(0, 'data');
     });
 });

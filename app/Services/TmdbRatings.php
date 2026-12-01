@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Enums\RatedType;
 use App\Models\Profile;
+use App\Models\TitleComment;
 use App\Models\TmdbRating;
 use App\Services\Social\Activities;
+use App\Services\Social\CommentPhotos;
 use App\Services\Tmdb\RatingTarget;
 use App\Services\Tmdb\TmdbClient;
 use App\Services\Tmdb\TmdbFormat as F;
@@ -151,10 +153,15 @@ class TmdbRatings
         $this->sync->push($profile, [$change]);
     }
 
-    /** Removes a review, and its comment. */
+    /** Removes a review, and its comment; the comments on it go with it (foreign key), their photos too. */
     public function remove(Profile $profile, RatingTarget $target): void
     {
-        $this->query($profile)->where('target', $target->path)->delete();
+        $ids = $this->query($profile)->where('target', $target->path)->pluck('id')->all();
+        if ($ids === []) {
+            return;
+        }
+        app(CommentPhotos::class)->forget(TitleComment::query()->whereIn('tmdb_rating_id', $ids)->whereNotNull('attachment')->pluck('attachment')->all());
+        TmdbRating::query()->whereKey($ids)->delete();
     }
 
     /** @return Builder<TmdbRating> */

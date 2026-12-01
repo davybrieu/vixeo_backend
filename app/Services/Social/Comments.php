@@ -6,13 +6,13 @@ use App\Models\Profile;
 use App\Models\ProfileList;
 use App\Models\SocialComment;
 use App\Models\SocialNotification;
-use App\Models\TmdbRating;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Comments on a review or a list (docs/social.md): where the conversation happens, since there are
- * no posts of text alone. The author of the review or list is notified, and may delete any of them.
- * Comments of blocked, suspended or hidden profiles are left out.
+ * Comments on a list (docs/social.md): where the conversation happens, since there are no posts of
+ * text alone. The author of the list is notified, and may delete any of them. Comments of blocked,
+ * suspended or hidden profiles are left out. (Those of a review are the same as those of a title
+ * since 01/12/2026: TitleComments.)
  */
 class Comments
 {
@@ -25,7 +25,7 @@ class Comments
      *
      * @return array{data: list<array<string, mixed>>, has_more: bool}
      */
-    public function page(TmdbRating|ProfileList $subject, ?Profile $viewer, ?int $before): array
+    public function page(ProfileList $subject, ?Profile $viewer, ?int $before): array
     {
         $rows = $this->audience->constrain($this->query($subject), $viewer)
             ->with('profile')
@@ -40,38 +40,29 @@ class Comments
         ];
     }
 
-    public function count(TmdbRating|ProfileList $subject): int
+    public function count(ProfileList $subject): int
     {
         return $this->query($subject)->count();
     }
 
-    public function add(Profile $author, TmdbRating|ProfileList $subject, string $body, bool $spoilers): SocialComment
+    public function add(Profile $author, ProfileList $subject, string $body, bool $spoilers): SocialComment
     {
-        $review = $subject instanceof TmdbRating;
         $comment = SocialComment::query()->create([
             'profile_id' => $author->id,
-            'tmdb_rating_id' => $review ? $subject->id : null,
-            'profile_list_id' => $review ? null : $subject->id,
+            'profile_list_id' => $subject->id,
             'body' => $body,
             'contains_spoilers' => $spoilers,
         ]);
         $comment->setRelation('profile', $author);
-        $this->notifications->notify(
-            $subject->profile,
-            $author,
-            $review ? SocialNotification::REVIEW_COMMENT : SocialNotification::LIST_COMMENT,
-            rating: $review ? $subject : null,
-            list: $review ? null : $subject,
-            comment: $comment,
-        );
+        $this->notifications->notify($subject->profile, $author, SocialNotification::LIST_COMMENT, list: $subject, comment: $comment);
 
         return $comment;
     }
 
-    /** Its author, or the author of the review or list (403 otherwise). */
+    /** Its author, or the author of the list (403 otherwise). */
     public function delete(Profile $profile, SocialComment $comment): void
     {
-        $subject = $comment->review ?? $comment->list;
+        $subject = $comment->list;
         $allowed = (int) $comment->profile_id === (int) $profile->id
             || ($subject !== null && (int) $subject->profile_id === (int) $profile->id);
         abort_unless($allowed, 403, __('You cannot delete this comment.'));
@@ -79,10 +70,8 @@ class Comments
     }
 
     /** @return Builder<SocialComment> */
-    private function query(TmdbRating|ProfileList $subject): Builder
+    private function query(ProfileList $subject): Builder
     {
-        return SocialComment::query()
-            ->where($subject instanceof TmdbRating ? 'tmdb_rating_id' : 'profile_list_id', $subject->id)
-            ->whereNull('hidden_at');
+        return SocialComment::query()->where('profile_list_id', $subject->id)->whereNull('hidden_at');
     }
 }

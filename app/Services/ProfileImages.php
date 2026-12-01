@@ -3,11 +3,11 @@
 namespace App\Services;
 
 use App\Models\Profile;
+use App\Services\Concerns\EncodesImages;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 abstract class ProfileImages
 {
+    use EncodesImages;
+
     public const DISK = 'local';
 
     /** Largest side accepted, in pixels (larger: the decoded image would weigh too much). */
@@ -47,7 +49,7 @@ abstract class ProfileImages
     public function store(Profile $profile, UploadedFile $file): void
     {
         [$width, $height] = $this->size();
-        [$bytes, $extension] = $this->encode($this->crop($this->read((string) $file->getRealPath()), $width, $height));
+        [$bytes, $extension] = $this->encode($this->crop($this->read((string) $file->getRealPath(), $this->field()), $width, $height));
         $name = Str::random(40).'.'.$extension;
         Storage::disk(self::DISK)->put($this->directory().'/'.$name, $bytes);
 
@@ -99,18 +101,6 @@ abstract class ProfileImages
         ]);
     }
 
-    /** The image at [path], upright. */
-    private function read(string $path): GdImage
-    {
-        $info = @getimagesize($path);
-        $image = $info === false ? false : @imagecreatefromstring((string) file_get_contents($path));
-        if (! $image instanceof GdImage) {
-            throw ValidationException::withMessages([$this->field() => __('This image cannot be read.')]);
-        }
-
-        return $info[2] === IMAGETYPE_JPEG ? $this->upright($image, $path) : $image;
-    }
-
     /** The central part of [image] with the shape [width]:[height], [width] × [height] pixels at most. */
     private function crop(GdImage $image, int $width, int $height): GdImage
     {
@@ -139,47 +129,5 @@ abstract class ProfileImages
         );
 
         return $out;
-    }
-
-    /** A photo taken sideways (EXIF orientation of a JPEG) turned upright. */
-    private function upright(GdImage $image, string $path): GdImage
-    {
-        $exif = function_exists('exif_read_data') ? @exif_read_data($path) : false;
-        $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
-        // Angles counterclockwise (GD), then a mirror for the mirrored orientations.
-        [$angle, $mirror] = match ($orientation) {
-            2 => [0, true],
-            3 => [180, false],
-            4 => [180, true],
-            5 => [270, true],
-            6 => [270, false],
-            7 => [90, true],
-            8 => [90, false],
-            default => [0, false],
-        };
-        if ($angle !== 0) {
-            $rotated = imagerotate($image, $angle, 0);
-            if ($rotated instanceof GdImage) {
-                $image = $rotated;
-            }
-        }
-        if ($mirror) {
-            imageflip($image, IMG_FLIP_HORIZONTAL);
-        }
-
-        return $image;
-    }
-
-    /** @return array{string, string} The bytes and the extension. */
-    private function encode(GdImage $image): array
-    {
-        ob_start();
-        $webp = function_exists('imagewebp') && imagewebp($image, null, 86);
-        if (! $webp) {
-            ob_clean();
-            imagejpeg($image, null, 88);
-        }
-
-        return [(string) ob_get_clean(), $webp ? 'webp' : 'jpg'];
     }
 }

@@ -76,15 +76,16 @@ class NotificationController extends Controller
                     'id' => (int) $n->list->id,
                     'title' => (string) $n->list->title,
                 ],
-                /** The comment written (`review_comment`, `list_comment`). */
+                /** The comment written on a list (`list_comment`; a review's: `title_comment`). */
                 'comment' => $n->comment === null ? null : [
                     'id' => (int) $n->comment->id,
                     'body' => SocialNotifications::excerpt($n->comment->body, 140),
                     'contains_spoilers' => (bool) $n->comment->contains_spoilers,
                 ],
                 /**
-                 * The comment on a title: the reply written (`title_comment_reply`) or my comment
-                 * liked (`title_comment_like`); the app opens its thread (`id`).
+                 * The comment on a title or a review: written on my review (`review_comment`), the
+                 * reply written (`title_comment_reply`) or my comment liked (`title_comment_like`);
+                 * the app opens its thread (`id`).
                  */
                 'title_comment' => $n->titleComment === null ? null : [
                     'id' => (int) $n->titleComment->id,
@@ -92,6 +93,10 @@ class NotificationController extends Controller
                     'tmdb_id' => (int) $n->titleComment->tmdb_id,
                     'title' => $n->titleComment->title,
                     'body' => SocialNotifications::excerpt($n->titleComment->body, 140),
+                    /** `photo` or `gif` when it has one (its text may then be empty). */
+                    'attachment' => is_string($n->titleComment->attachment['kind'] ?? null) ? (string) $n->titleComment->attachment['kind'] : null,
+                    /** The review it is on (`review_comment`); null: a comment on the title. */
+                    'review_id' => $n->titleComment->tmdb_rating_id === null ? null : (int) $n->titleComment->tmdb_rating_id,
                     'contains_spoilers' => (bool) $n->titleComment->contains_spoilers,
                 ],
                 /** A decision of the moderation (`moderation`). */

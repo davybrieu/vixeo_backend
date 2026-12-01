@@ -227,10 +227,13 @@ Routes : `GET /social/lists?item=movie:550&page=` (mes listes, 20 par page, `con
 
 `contains_spoilers` sur un avis (`PUT …/ratings…`, gardé s'il n'est pas envoyé) et sur un
 commentaire : les applis masquent le texte derrière « Afficher ». `GET /social/reviews/{id}`
-(l'avis comme publication : auteur, J'aime, `comments_count`), `GET|POST
-/social/reviews/{id}/comments` (les 20 derniers, du plus ancien au plus récent ; `before` pour les
-précédents), `DELETE /social/comments/{id}` (son auteur, ou l'auteur de l'avis ou de la liste).
-Table `social_comments` (`App\Services\Social\Comments`, 1 000 caractères), l'auteur est notifié.
+(l'avis comme publication : auteur, J'aime, `comments_count`, réponses comprises). **Les
+commentaires d'un avis sont ceux d'un titre** (01/12/2026, voir ci-dessous) : `GET|POST
+/social/reviews/{id}/comments` (mêmes paramètres et mêmes cartes que
+`/social/titles/{type}/{id}/comments`) ; l'auteur de l'avis est notifié (`review_comment`, avec
+`title_comment`) et peut supprimer tout commentaire de son avis (`can_delete`). Les commentaires
+d'une **liste** restent dans `social_comments` (`App\Services\Social\Comments`, `GET|POST
+/social/lists/{id}/comments`, `DELETE /social/comments/{id}`).
 
 ### Commentaires d'un film ou d'une série, comme sur Twitter (30/11/2026)
 
@@ -262,6 +265,43 @@ autant de niveaux qu'on veut) et des J'aime. Table `title_comments` (`media_type
   répondu à votre commentaire sur Dune : « … » », chemin `/comments/{id}`.
 - `comments_count` de `GET /social/titles/{type}/{id}` : tous les commentaires du titre, réponses
   comprises (« Commentaires » de la fiche). Export du compte : `title_comments`.
+
+### Commentaires façon Bingers : avis, photos, GIF, traduction (01/12/2026)
+
+Demande du développeur, d'après Bingers : « exactement le même système » pour les commentaires d'un
+titre et ceux d'un avis.
+
+- **Un seul système** : un commentaire d'avis est une ligne de `title_comments` avec
+  `tmdb_rating_id` (le titre de l'avis gardé dans `media_type` / `tmdb_id`) ; il a des réponses, des
+  J'aime, un fil (`GET /social/title-comments/{id}` donne aussi `review` : `id` et `author`). Les
+  commentaires d'avis écrits avant ont été déplacés de `social_comments` par la migration
+  `extend_title_comments` (notifications et signalements avec eux). Supprimer un avis supprime ses
+  commentaires (clé étrangère) et leurs photos (`TmdbRatings::remove`).
+- **Onglets « Tous » / « Abonnements »** : `filter=following` (les comptes suivis, et les miens).
+- **Photo ou GIF** (un seul par commentaire ; le texte peut alors être vide) : `photo` en multipart
+  (JPEG, PNG ou WebP, 8 Mo au plus ; `App\Services\Social\CommentPhotos` : sa forme gardée,
+  1 600 pixels au plus sur le grand côté, réencodée sans métadonnées, nom aléatoire, servie
+  publiquement par `GET /comment-photos/{nom}`, supprimée avec le commentaire, l'avis ou le compte),
+  ou `gif_id` : un GIF de **GIPHY** cherché par l'API (`GET /social/gifs?q=&page=`, tendances sans
+  `q`, 24 par page, `available` faux sans clé `GIPHY_API_KEY` ; `App\Services\Gifs\Giphy`, réponses
+  gardées une heure, classement `GIPHY_RATING`, `pg-13` par défaut) : l'API redemande le GIF à
+  GIPHY par son id et garde ses adresses, jamais une adresse envoyée par l'appli. Colonne
+  `attachment` (JSON) ; carte : `attachment` = `{kind: photo|gif, url, width, height}`. Les applis
+  affichent « Powered by GIPHY » là où on cherche (exigé par GIPHY). Une clé « beta » de GIPHY est
+  limitée à 100 requêtes par heure : demander une clé de production avant la mise en ligne.
+- **Traduction** (DeepL, clé `DEEPL_API_KEY` ; une clé gratuite finit par `:fx` et va sur
+  api-free.deepl.com, 500 000 caractères par mois) : chaque commentaire avec du texte est envoyé
+  **une fois** à DeepL après la réponse (`TitleComments::translate`) ; `language` = la langue
+  détectée, `translation` = le texte en français, null pour un commentaire en français. Carte :
+  `language` et `translation` seulement quand le commentaire a été traduit (« Traduit depuis
+  l'anglais · Afficher l'original » dans les applis). Sans clé ou si DeepL ne répond pas : pas de
+  traduction.
+- **« Masquer le commentaire »** : `PUT|DELETE /social/title-comments/{id}/hide` (table
+  `title_comment_hides`) : le profil ne le voit plus, ni ses réponses, dans les commentaires qu'il
+  lit ; les autres le voient toujours.
+- `share_url` de chaque commentaire : `VIXEO_APP_URL/comments/{id}` (« Partager le lien »).
+- Notifications : `title_comment.attachment` (`photo` / `gif`) et `title_comment.review_id` ; le push
+  d'un commentaire sans texte dit « Photo » ou « GIF ».
 
 ### Visionnages et bilan de l'année
 

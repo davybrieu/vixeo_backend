@@ -120,5 +120,9 @@
     "Too many wrong codes. Ask for a new one.": "Trop de codes erronés. Demandez-en un nouveau.",
     "This code is not right.": "Ce code n’est pas le bon.",
     "A code was sent to :phone.": "Un code a été envoyé au :phone.",
-    "Your phone number is verified.": "Votre numéro de téléphone est vérifié."
+    "Your phone number is verified.": "Votre numéro de téléphone est vérifié.",
+    "GIFs are not available yet.": "Les GIF ne sont pas encore disponibles.",
+    "This GIF cannot be found.": "Ce GIF est introuvable.",
+    "Write a comment, or add a photo or a GIF.": "Écrivez un commentaire, ou ajoutez une photo ou un GIF.",
+    "Add a photo or a GIF, not both.": "Ajoutez une photo ou un GIF, pas les deux."
 }

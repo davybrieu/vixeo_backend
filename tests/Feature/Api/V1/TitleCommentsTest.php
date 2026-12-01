@@ -7,7 +7,10 @@ use App\Models\SocialNotification;
 use App\Models\TitleComment;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Api\V1\Catalog\TmdbFixtures as Tmdb;
 
@@ -32,10 +35,48 @@ beforeEach(function () {
         if (preg_match('#/3/tv/(\d+)\?#', $request->url(), $m) === 1) {
             return Http::response(['id' => (int) $m[1]] + Tmdb::showDetails());
         }
+        // GIPHY (docs/social.md): a search, the trending GIFs, a GIF by its id.
+        if (str_starts_with($request->url(), 'https://api.giphy.com/v1/gifs/search')) {
+            return Http::response(['data' => [giphyGif('swing1'), giphyGif('swing2')], 'pagination' => ['total_count' => 60]]);
+        }
+        if (str_starts_with($request->url(), 'https://api.giphy.com/v1/gifs/trending')) {
+            return Http::response(['data' => [giphyGif('trend1')], 'pagination' => ['total_count' => 1]]);
+        }
+        if (preg_match('#^https://api\.giphy\.com/v1/gifs/([A-Za-z0-9]+)\?#', $request->url(), $m) === 1) {
+            return $m[1] === 'unknown' ? Http::response(['data' => [], 'meta' => ['status' => 404]], 404) : Http::response(['data' => giphyGif($m[1])]);
+        }
+        // DeepL: English becomes French, French stays.
+        if (str_contains($request->url(), 'deepl.com/v2/translate')) {
+            $text = $request->data()['text'][0];
+
+            return Http::response(['translations' => [str_starts_with($text, 'I ')
+                ? ['detected_source_language' => 'EN', 'text' => 'Je ne comprends pas.']
+                : ['detected_source_language' => 'FR', 'text' => $text]]]);
+        }
 
         return Http::response(['results' => []]);
     });
 });
+
+/** A GIF as GIPHY gives it. */
+function giphyGif(string $id): array
+{
+    return [
+        'id' => $id,
+        'title' => 'Swing GIF',
+        'images' => [
+            'original' => [
+                'url' => "https://media1.giphy.com/media/{$id}/giphy.gif",
+                'width' => '480',
+                'height' => '270',
+                'webp' => "https://media1.giphy.com/media/{$id}/giphy.webp",
+                'webp_size' => '800000',
+            ],
+            'fixed_width' => ['url' => "https://media1.giphy.com/media/{$id}/200w.gif", 'webp' => "https://media1.giphy.com/media/{$id}/200w.webp"],
+            'downsized_medium' => ['url' => "https://media1.giphy.com/media/{$id}/giphy-downsized-medium.gif"],
+        ],
+    ];
+}
 
 function commenter(string $username, array $attributes = []): Profile
 {
@@ -235,4 +276,181 @@ it('needs a username to comment, and checks the text', function () {
         ->assertJsonValidationErrors('body');
     asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => str_repeat('a', 501)])->assertUnprocessable();
     asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Ok', 'parent_id' => 999])->assertNotFound();
+});
+
+describe('as in Bingers', function () {
+    beforeEach(function () {
+        Storage::fake('local');
+        config(['services.giphy.key' => 'giphy-key', 'services.deepl.key' => 'deepl-key:fx']);
+    });
+
+    it('adds a photo to a comment: its shape kept, smaller, served publicly, deleted with it', function () {
+        $lea = commenter('lea');
+        $photo = UploadedFile::fake()->image('plage.jpg', 2400, 1200);
+
+        $card = asCommenter($lea)->post('/api/v1/social/titles/movie/550/comments', ['photo' => $photo, 'contains_spoilers' => '0'], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data');
+        expect($card['body'])->toBe('')
+            ->and($card['attachment'])->toMatchArray(['kind' => 'photo', 'width' => 1600, 'height' => 800])
+            ->and($card['share_url'])->toBe(config('vixeo.app_url').'/comments/'.$card['id']);
+        $files = Storage::disk('local')->files('comment-photos');
+        expect($files)->toHaveCount(1);
+
+        // Public, like a profile photo.
+        $this->app['auth']->forgetGuards();
+        $this->get(parse_url($card['attachment']['url'], PHP_URL_PATH))->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+
+        asCommenter($lea)->deleteJson("/api/v1/social/title-comments/{$card['id']}")->assertNoContent();
+        expect(Storage::disk('local')->files('comment-photos'))->toBe([]);
+    });
+
+    it('searches GIFs through the API and keeps the one chosen, never an address sent by the app', function () {
+        $lea = commenter('lea');
+
+        asCommenter($lea)->getJson('/api/v1/social/gifs?q=balançoire')->assertOk()
+            ->assertJsonPath('available', true)
+            ->assertJsonPath('meta', ['page' => 1, 'has_more' => true])
+            ->assertJsonPath('data.0', [
+                'id' => 'swing1',
+                'title' => 'Swing GIF',
+                'url' => 'https://media1.giphy.com/media/swing1/giphy.webp',
+                'preview_url' => 'https://media1.giphy.com/media/swing1/200w.webp',
+                'width' => 480,
+                'height' => 270,
+            ]);
+        asCommenter($lea)->getJson('/api/v1/social/gifs')->assertOk()->assertJsonPath('data.0.id', 'trend1');
+
+        $card = asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Moi devant la fin', 'gif_id' => 'swing2'])
+            ->assertCreated()->json('data');
+        expect($card['attachment'])->toBe(['kind' => 'gif', 'url' => 'https://media1.giphy.com/media/swing2/giphy.webp', 'width' => 480, 'height' => 270]);
+        expect(TitleComment::query()->find($card['id'])->attachment['giphy_id'])->toBe('swing2');
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.giphy.com/v1/gifs/swing2?')
+            && $request->data()['api_key'] === 'giphy-key' && $request->data()['rating'] === 'pg-13');
+
+        asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['gif_id' => 'unknown'])
+            ->assertUnprocessable()->assertJsonPath('errors.gif_id.0', 'Ce GIF est introuvable.');
+        asCommenter($lea)->post('/api/v1/social/titles/movie/550/comments', ['gif_id' => 'swing1', 'photo' => UploadedFile::fake()->image('a.png', 64, 64)], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonPath('errors.photo.0', 'Ajoutez une photo ou un GIF, pas les deux.');
+        asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => ''])
+            ->assertUnprocessable()->assertJsonPath('errors.body.0', 'Écrivez un commentaire, ou ajoutez une photo ou un GIF.');
+
+        // Without a key: no GIFs.
+        config(['services.giphy.key' => '']);
+        asCommenter($lea)->getJson('/api/v1/social/gifs?q=chat')->assertOk()->assertJsonPath('available', false)->assertJsonPath('data', []);
+        asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['gif_id' => 'swing1'])
+            ->assertUnprocessable()->assertJsonPath('errors.gif_id.0', 'Les GIF ne sont pas encore disponibles.');
+    });
+
+    it('translates a comment written in another language into French, once', function () {
+        $lea = commenter('lea');
+        $max = commenter('max');
+        $english = commentOn($lea, 'I do not understand.');
+        $french = commentOn($max, 'Je ne comprends pas non plus.');
+
+        $cards = collect(asCommenter($max)->getJson('/api/v1/social/titles/movie/550/comments?sort=recent')->assertOk()->json('data'))->keyBy('id');
+        expect($cards[$english])->toMatchArray(['body' => 'I do not understand.', 'language' => 'en', 'translation' => 'Je ne comprends pas.'])
+            ->and($cards[$french])->toMatchArray(['language' => null, 'translation' => null])
+            ->and(TitleComment::query()->find($french)->language)->toBe('fr');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api-free.deepl.com/v2/translate'
+            && $request->header('Authorization')[0] === 'DeepL-Auth-Key deepl-key:fx' && $request->data()['target_lang'] === 'FR');
+
+        // A GIF alone isn't sent to DeepL.
+        Http::fake();
+        asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['gif_id' => 'swing1']);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'deepl.com'));
+    });
+
+    it('shows « Abonnements »: the comments of the profiles followed, and mine', function () {
+        $lea = commenter('lea');
+        $max = commenter('max');
+        $eve = commenter('eve');
+        asCommenter($lea)->postJson('/api/v1/social/profiles/max/follow')->assertSuccessful();
+        $mine = commentOn($lea, 'Le mien.');
+        $followed = commentOn($max, 'Celui de Max.');
+        commentOn($eve, 'Celui d’Ève.');
+
+        $ids = asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/comments?filter=following&sort=recent')->assertOk()->json('data.*.id');
+        expect($ids)->toBe([$followed, $mine])
+            ->and(asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/comments')->json('meta.total'))->toBe(3);
+    });
+
+    it('hides a comment for the one who asks only (« Masquer le commentaire »)', function () {
+        $lea = commenter('lea');
+        $max = commenter('max');
+        $comment = commentOn($max, 'Bof.');
+
+        asCommenter($lea)->putJson("/api/v1/social/title-comments/{$comment}/hide")->assertNoContent();
+        asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonCount(0, 'data');
+        asCommenter($max)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonCount(1, 'data');
+
+        asCommenter($lea)->deleteJson("/api/v1/social/title-comments/{$comment}/hide")->assertNoContent();
+        asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonCount(1, 'data');
+    });
+
+    it('comments a review like a title: replies, J\'aime, photos, the review in the thread', function () {
+        $lea = commenter('lea');
+        $max = commenter('max');
+        $review = asCommenter($lea)->putJson("/api/v1/profiles/{$lea->id}/tmdb/ratings/movie/550", ['value' => 8, 'comment' => 'Culte.'])
+            ->assertOk()->json('data.review_id');
+
+        $card = asCommenter($max)->post("/api/v1/social/reviews/{$review}/comments", ['body' => 'Tout à fait', 'photo' => UploadedFile::fake()->image('p.png', 300, 300)], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data');
+        expect($card)->toMatchArray(['review_id' => $review, 'can_delete' => true, 'is_mine' => true]);
+        $reply = (int) asCommenter($lea)->postJson("/api/v1/social/reviews/{$review}/comments", ['body' => 'Merci', 'parent_id' => $card['id']])
+            ->assertCreated()->json('data.id');
+        // A reply belongs to the same review.
+        asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Hop', 'parent_id' => $card['id']])->assertNotFound();
+
+        $notifications = SocialNotification::query()->orderBy('id')->get(['profile_id', 'type', 'title_comment_id'])->toArray();
+        expect($notifications)->toBe([
+            ['profile_id' => $lea->id, 'type' => 'review_comment', 'title_comment_id' => $card['id']],
+            ['profile_id' => $max->id, 'type' => 'title_comment_reply', 'title_comment_id' => $reply],
+        ]);
+        asCommenter($lea)->getJson('/api/v1/notifications')->assertOk()
+            ->assertJsonPath('data.0.title_comment.review_id', $review)->assertJsonPath('data.0.title_comment.attachment', 'photo');
+
+        $thread = asCommenter($max)->getJson("/api/v1/social/title-comments/{$reply}")->assertOk();
+        expect($thread->json('review.id'))->toBe($review)
+            ->and($thread->json('review.author.username'))->toBe('lea')
+            ->and($thread->json('ancestors.0.id'))->toBe($card['id']);
+        asCommenter($max)->getJson("/api/v1/social/reviews/{$review}")->assertOk()->assertJsonPath('data.comments_count', 2);
+
+        // The review removed: its comments and their photos with it.
+        asCommenter($lea)->deleteJson("/api/v1/profiles/{$lea->id}/tmdb/ratings/movie/550")->assertSuccessful();
+        expect(TitleComment::query()->count())->toBe(0)
+            ->and(Storage::disk('local')->files('comment-photos'))->toBe([]);
+    });
+
+    it('deletes the photos of an account\'s comments with the account', function () {
+        $lea = commenter('lea');
+        asCommenter($lea)->post('/api/v1/social/titles/movie/550/comments', ['photo' => UploadedFile::fake()->image('p.png', 300, 300)], ['Accept' => 'application/json'])
+            ->assertCreated();
+        expect(Storage::disk('local')->files('comment-photos'))->toHaveCount(1);
+
+        asCommenter($lea)->postJson('/api/v1/me/delete')->assertNoContent();
+        expect(Storage::disk('local')->files('comment-photos'))->toBe([]);
+    });
+});
+
+it('moves the comments of reviews written before into the comments of the review', function () {
+    $lea = commenter('lea');
+    $max = commenter('max');
+    $review = asCommenter($lea)->putJson("/api/v1/profiles/{$lea->id}/tmdb/ratings/movie/550", ['value' => 8])->assertOk()->json('data.review_id');
+    $old = DB::table('social_comments')->insertGetId([
+        'profile_id' => $max->id, 'tmdb_rating_id' => $review, 'body' => 'Ancien commentaire', 'contains_spoilers' => true,
+        'created_at' => now()->subDay(), 'updated_at' => now()->subDay(),
+    ]);
+    $notification = DB::table('social_notifications')->insertGetId([
+        'profile_id' => $lea->id, 'actor_profile_id' => $max->id, 'type' => 'review_comment', 'tmdb_rating_id' => $review,
+        'social_comment_id' => $old, 'created_at' => now(),
+    ]);
+
+    (require database_path('migrations/2026_12_01_160000_extend_title_comments.php'))->up();
+
+    $moved = TitleComment::query()->sole();
+    expect($moved->only(['profile_id', 'media_type', 'tmdb_id', 'tmdb_rating_id', 'body', 'contains_spoilers', 'title']))->toBe([
+        'profile_id' => $max->id, 'media_type' => 'movie', 'tmdb_id' => 550, 'tmdb_rating_id' => $review,
+        'body' => 'Ancien commentaire', 'contains_spoilers' => true, 'title' => 'Fight Club',
+    ])->and(DB::table('social_comments')->count())->toBe(0)
+        ->and(DB::table('social_notifications')->where('id', $notification)->value('title_comment_id'))->toBe($moved->id);
 });

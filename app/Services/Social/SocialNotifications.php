@@ -124,10 +124,10 @@ class SocialNotifications
             SocialNotification::FOLLOW => ['Nouvel abonné', "{$who} vous suit.", "/member/{$actor->username}"],
             SocialNotification::FOLLOW_REQUEST => ['Demande d’abonnement', "{$who} demande à vous suivre.", '/notifications'],
             SocialNotification::FOLLOW_ACCEPTED => ['Demande acceptée', "{$who} a accepté votre demande d’abonnement.", "/member/{$actor->username}"],
-            SocialNotification::REVIEW_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre avis sur %s : « %s »', $who, $notification->rating?->title ?? 'un titre', self::excerpt($notification->comment?->body)), '/notifications'],
+            SocialNotification::REVIEW_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre avis sur %s : « %s »', $who, $notification->rating?->title ?? 'un titre', self::commentText($notification->titleComment) ?? self::excerpt($notification->comment?->body)), $notification->title_comment_id === null ? '/notifications' : '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::LIST_LIKE => ['J’aime', sprintf('%s aime votre liste « %s ».', $who, $notification->list?->title ?? ''), '/notifications'],
             SocialNotification::LIST_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre liste « %s » : « %s »', $who, $notification->list?->title ?? '', self::excerpt($notification->comment?->body)), '/notifications'],
-            SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::excerpt($notification->titleComment?->body)), '/comments/'.(int) $notification->title_comment_id],
+            SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::commentText($notification->titleComment) ?? ''), '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::TITLE_COMMENT_LIKE => ['J’aime', sprintf('%s aime votre commentaire sur %s.', $who, $notification->titleComment?->title ?? 'un titre'), '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::MODERATION => ['Modération', (string) ($notification->data['text'] ?? ''), '/notifications'],
             default => ['J’aime', sprintf('%s aime votre avis sur %s.', $who, $notification->rating?->title ?? 'un titre'), '/notifications'],
@@ -143,6 +143,21 @@ class SocialNotifications
     }
 
     /** The start of a comment, for a notification. */
+    /** The start of a comment, or « Photo » / « GIF » without a text; null without a comment. */
+    public static function commentText(?TitleComment $comment, int $length = 80): ?string
+    {
+        if ($comment === null) {
+            return null;
+        }
+        $text = self::excerpt($comment->body, $length);
+
+        return $text !== '' ? $text : match ($comment->attachment['kind'] ?? null) {
+            'photo' => 'Photo',
+            'gif' => 'GIF',
+            default => '',
+        };
+    }
+
     public static function excerpt(?string $text, int $length = 80): string
     {
         return Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $text) ?? ''), $length, '…');

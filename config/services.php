@@ -107,6 +107,26 @@ return [
     ],
 
     /*
+    | GIFs of the comments (GIPHY, docs/social.md): searched by the API for the apps (`GET /gifs`).
+    | Empty key: no GIFs. A beta key allows 100 requests an hour; ask GIPHY for a production key.
+    */
+    'giphy' => [
+        'key' => env('GIPHY_API_KEY', ''),
+        'base_url' => env('GIPHY_BASE_URL', 'https://api.giphy.com/v1'),
+        // Highest rating of the GIFs shown (g, pg, pg-13, r).
+        'rating' => env('GIPHY_RATING', 'pg-13'),
+    ],
+
+    /*
+    | Translation of the comments into French (DeepL, docs/social.md), once, when one is written.
+    | Empty key: no translation. A key of the free plan ends with `:fx` (api-free.deepl.com).
+    */
+    'deepl' => [
+        'key' => env('DEEPL_API_KEY', ''),
+        'base_url' => env('DEEPL_BASE_URL'),
+    ],
+
+    /*
     | Additional ratings shown only in the title's ratings modal (MDBList).
     */
     'mdblist' => [

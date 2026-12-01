@@ -48,10 +48,10 @@ class TmdbRating extends Model
         return $this->hasMany(ReviewLike::class);
     }
 
-    /** Comments of other profiles (docs/social.md). @return HasMany<SocialComment, $this> */
+    /** Comments on the review, replies included (docs/social.md). @return HasMany<TitleComment, $this> */
     public function comments(): HasMany
     {
-        return $this->hasMany(SocialComment::class);
+        return $this->hasMany(TitleComment::class, 'tmdb_rating_id');
     }
 
     /** `movie:550` or `tv:1399` (the show of an episode). */

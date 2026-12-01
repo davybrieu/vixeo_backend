@@ -214,6 +214,7 @@ return [
         'items.*' => 'titre',
         'contains_spoilers' => 'spoilers',
         'parent_id' => 'commentaire auquel vous répondez',
+        'gif_id' => 'GIF',
         'share' => 'partage',
         'share.type' => 'type de partage',
         'share.id' => 'élément partagé',

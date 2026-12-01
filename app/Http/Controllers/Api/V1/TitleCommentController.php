@@ -4,54 +4,64 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\MediaType;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
+use App\Http\Controllers\Api\V1\Concerns\WritesTitleComments;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Social\TitleCommentRequest;
 use App\Models\TitleComment;
-use App\Services\Social\SocialCards;
+use App\Services\Social\CommentPhotos;
+use App\Services\Social\CommentTarget;
 use App\Services\Social\TitleComments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Comments on a movie or a TV show, as on Twitter (docs/social.md): comments on the title, replies
- * to any comment, J'aime.
+ * Comments on a movie or a TV show, as on Twitter and Bingers (docs/social.md): comments on the
+ * title, replies to any comment, photos and GIFs, J'aime, « Masquer le commentaire ». The comments
+ * of a review are the same, under `/social/reviews/{review}/comments` (ReviewSocialController).
  *
  * @tags Social
  */
 class TitleCommentController extends Controller
 {
     use ResolvesSocialProfiles;
+    use WritesTitleComments;
 
     public function __construct(private TitleComments $comments) {}
 
     /**
      * Comments on a title.
      *
-     * The comments on the title itself (not the replies), 20 per page (`page`); `sort`: `popular`
-     * (the most liked, then the most answered; default) or `recent`. Each has its numbers of
-     * J'aime and of replies, and `liked` by the active profile.
+     * The comments on the title itself (not the replies, nor those of its reviews), 20 per page
+     * (`page`); `sort`: `popular` (the most liked, then the most answered; default) or `recent`;
+     * `filter=following`: only those of the profiles the active profile follows, and its own
+     * (« Abonnements »). Each has its numbers of J'aime and of replies, `liked` by the active
+     * profile, its photo or GIF and, written in another language, its French `translation`.
      */
     public function index(Request $request, MediaType $type, int $id): JsonResponse
     {
         $sort = $request->query('sort') === 'recent' ? 'recent' : 'popular';
 
-        return response()->json($this->comments->page($this->viewer($request), $type, $id, $sort, $request->integer('page', 1)));
+        return response()->json($this->comments->page(
+            $this->viewer($request), CommentTarget::title($type, $id), $sort, $request->integer('page', 1),
+            $request->query('filter') === 'following',
+        ));
     }
 
     /**
      * A comment and what it answers.
      *
      * `data`: the comment; `ancestors`: the comments it answers, the first one first (those the
-     * active profile can't see left out); `title`: the movie or show. 403: a private account the
-     * active profile doesn't follow; 404: deleted, hidden or blocked.
+     * active profile can't see left out); `title`: the movie or show; `review`: the review it is
+     * on (null: a comment on the title). 403: a private account the active profile doesn't follow;
+     * 404: deleted, hidden or blocked.
      */
     public function show(Request $request, int $comment): JsonResponse
     {
-        $row = TitleComment::query()->with('profile')->findOrFail($comment);
-        $viewer = $this->assertVisible($request, $row->profile, $row->hidden_at !== null);
+        $row = $this->visibleComment($request, $comment);
 
-        return response()->json($this->comments->thread($viewer, $row));
+        return response()->json($this->comments->thread($this->viewer($request), $row));
     }
 
     /**
@@ -61,34 +71,28 @@ class TitleCommentController extends Controller
      */
     public function replies(Request $request, int $comment): JsonResponse
     {
-        $row = TitleComment::query()->with('profile')->findOrFail($comment);
-        $viewer = $this->assertVisible($request, $row->profile, $row->hidden_at !== null);
+        $row = $this->visibleComment($request, $comment);
 
-        return response()->json($this->comments->replies($viewer, $row, $request->integer('page', 1)));
+        return response()->json($this->comments->replies($this->viewer($request), $row, $request->integer('page', 1)));
     }
 
     /**
      * Comment a title, or answer a comment.
      *
-     * With `parent_id`: a reply to that comment (on the same title), whose author is notified.
+     * JSON, or multipart with a `photo`; or a GIF (`gif_id`, from `GET /social/gifs`). With
+     * `parent_id`: a reply to that comment (on the same title), whose author is notified. A text
+     * in another language than French is translated after the response (DeepL).
      */
     public function store(TitleCommentRequest $request, MediaType $type, int $id): JsonResponse
     {
-        $profile = $this->author($request);
-        $parent = null;
-        if (($parentId = $request->parentId()) !== null) {
-            $parent = TitleComment::query()->with('profile')->findOrFail($parentId);
-            $this->assertVisible($request, $parent->profile, $parent->hidden_at !== null);
-        }
-        $comment = $this->comments->add($profile, $type, $id, $request->body(), $request->boolean('contains_spoilers'), $parent);
-
-        return response()->json(['data' => SocialCards::titleComment($comment, $profile, false)], 201);
+        return $this->writeComment($request, CommentTarget::title($type, $id));
     }
 
     /**
      * Delete a comment.
      *
-     * Its author only; its replies are deleted with it.
+     * Its author, or the author of the review it is on; its replies, photos and GIFs are deleted
+     * with it.
      */
     public function destroy(Request $request, int $comment): Response
     {
@@ -116,13 +120,65 @@ class TitleCommentController extends Controller
         return response()->json($this->toggle($request, $comment, false));
     }
 
+    /**
+     * Hide a comment.
+     *
+     * « Masquer le commentaire »: the active profile no longer sees it (nor its replies) in the
+     * comments it reads; the others still see it.
+     */
+    public function hide(Request $request, int $comment): Response
+    {
+        $profile = $this->author($request);
+        $this->comments->hide($profile, $this->visibleComment($request, $comment), true);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Show a hidden comment again.
+     */
+    public function unhide(Request $request, int $comment): Response
+    {
+        $profile = $this->author($request);
+        $this->comments->hide($profile, TitleComment::query()->findOrFail($comment), false);
+
+        return response()->noContent();
+    }
+
+    /**
+     * A photo of a comment.
+     *
+     * Public (images are loaded without a bearer token), at the address of its `attachment`;
+     * cached for a year.
+     *
+     * @unauthenticated
+     */
+    public function photo(string $name, CommentPhotos $photos): SymfonyResponse
+    {
+        return $photos->response($name);
+    }
+
     /** @return array{liked: bool, likes_count: int} */
     private function toggle(Request $request, int $comment, bool $liked): array
     {
         $profile = $this->author($request);
-        $row = TitleComment::query()->with('profile')->findOrFail($comment);
-        $this->assertVisible($request, $row->profile, $row->hidden_at !== null);
 
-        return $this->comments->like($profile, $row, $liked);
+        return $this->comments->like($profile, $this->visibleComment($request, $comment), $liked);
+    }
+
+    /**
+     * The comment [id], when the active profile may see it: its author, and the review it is on
+     * (403: a private account it doesn't follow; 404: deleted, hidden or blocked).
+     */
+    private function visibleComment(Request $request, int $id): TitleComment
+    {
+        $row = TitleComment::query()->with(['profile', 'review.profile'])->findOrFail($id);
+        $this->assertVisible($request, $row->profile, $row->hidden_at !== null);
+        if ($row->tmdb_rating_id !== null) {
+            abort_if($row->review === null, 404);
+            $this->assertVisible($request, $row->review->profile, $row->review->hidden_at !== null);
+        }
+
+        return $row;
     }
 }

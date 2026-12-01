@@ -12,6 +12,7 @@ use App\Services\EmailLogins;
 use App\Services\Messaging\Conversations;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
+use App\Services\Social\CommentPhotos;
 use App\Services\SocialLogin\SocialLogins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,10 +37,12 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
-        // The files of the profiles' messages, their photos and covers (the rows go with the profiles).
+        // The files of the profiles' messages, their photos and covers, the photos of their comments and
+        // of the comments on their reviews (the rows go with the profiles).
         app(Conversations::class)->forgetProfiles($user->profiles()->pluck('id')->map(fn ($id) => (int) $id)->all());
         app(ProfilePhotos::class)->forget($user->profiles()->pluck('photo_path')->all());
         app(ProfileCovers::class)->forget($user->profiles()->pluck('cover_path')->all());
+        app(CommentPhotos::class)->forgetProfiles($user->profiles()->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();
