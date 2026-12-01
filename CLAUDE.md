@@ -294,7 +294,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   Biographie d'un profil : **160 caractères au plus** (`Profile::BIO_MAX_LENGTH`, demande du
   développeur, 21/11/2026), modifiée par `PUT /profiles/{id}`.
 - **Fonctions sociales** (doc : `docs/social.md`, demande du développeur, 21/11/2026, comme
-  Twitter) : **réseaux sociaux** du profil (`social_links` : Instagram, X, TikTok, YouTube,
+  Twitter) : **réseaux sociaux** du profil (`social_links` : Instagram, Facebook, X, TikTok, YouTube,
   Letterboxd, Threads, Bluesky, site web ; `App\Support\SocialLinks`), **compte privé**
   (`is_private` : listes, avis, abonnés et abonnements pour les abonnés acceptés seulement, `can_view`,
   403 « Ce compte est privé. ») avec **demandes d'abonnement** (`profile_follows.accepted_at` nul ;

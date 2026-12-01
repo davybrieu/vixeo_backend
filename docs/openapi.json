@@ -6993,6 +6993,13 @@
                                                 ],
                                                 "maxLength": 200
                                             },
+                                            "facebook": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            },
                                             "x": {
                                                 "type": [
                                                     "string",
@@ -15203,7 +15210,7 @@
                                                 },
                                                 "social_links": {
                                                     "type": "array",
-                                                    "description": "Accounts on social networks (Instagram, X, TikTok, YouTube, Letterboxd, Threads, Bluesky, website).",
+                                                    "description": "Accounts on social networks (Instagram, Facebook, X, TikTok, YouTube, Letterboxd, Threads, Bluesky, website).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -19428,6 +19435,13 @@
                         "type": "object",
                         "properties": {
                             "instagram": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "facebook": {
                                 "type": [
                                     "string",
                                     "null"

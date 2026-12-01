@@ -44,6 +44,7 @@ describe('social networks', function () {
 
         $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => [
             'instagram' => '@lea.films',
+            'facebook' => 'https://m.facebook.com/lea.films/',
             'x' => 'https://twitter.com/lea_x',
             'letterboxd' => 'letterboxd.com/leab/',
             'bluesky' => 'https://bsky.app/profile/lea.bsky.social',
@@ -55,6 +56,7 @@ describe('social networks', function () {
         $links = $this->getJson('/api/v1/social/profiles/lea')->assertOk()->json('data.social_links');
         expect(array_column($links, 'url'))->toBe([
             'https://www.instagram.com/lea.films',
+            'https://www.facebook.com/lea.films',
             'https://x.com/lea_x',
             'https://letterboxd.com/leab/',
             'https://bsky.app/profile/lea.bsky.social',
@@ -64,7 +66,7 @@ describe('social networks', function () {
         // Only the networks given change; null removes one.
         $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => ['x' => null, 'tiktok' => 'lea.tok']])->assertOk();
         expect(array_column($this->getJson('/api/v1/social/profiles/lea')->json('data.social_links'), 'network'))
-            ->toBe(['instagram', 'tiktok', 'letterboxd', 'bluesky', 'website']);
+            ->toBe(['instagram', 'facebook', 'tiktok', 'letterboxd', 'bluesky', 'website']);
 
         $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => ['x' => 'pas un compte !']])
             ->assertUnprocessable()

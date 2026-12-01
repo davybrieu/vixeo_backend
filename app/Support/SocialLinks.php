@@ -16,6 +16,8 @@ final class SocialLinks
      */
     public const NETWORKS = [
         'instagram' => ['label' => 'Instagram', 'url' => 'https://www.instagram.com/%s', 'hosts' => ['instagram.com'], 'pattern' => '/^[A-Za-z0-9._]{1,30}$/'],
+        // Facebook (developer's request, 01/12/2026): the name of the page (5 characters at least).
+        'facebook' => ['label' => 'Facebook', 'url' => 'https://www.facebook.com/%s', 'hosts' => ['facebook.com', 'fb.com'], 'pattern' => '/^[A-Za-z0-9.]{5,50}$/'],
         'x' => ['label' => 'X', 'url' => 'https://x.com/%s', 'hosts' => ['x.com', 'twitter.com'], 'pattern' => '/^[A-Za-z0-9_]{1,15}$/'],
         'tiktok' => ['label' => 'TikTok', 'url' => 'https://www.tiktok.com/@%s', 'hosts' => ['tiktok.com'], 'pattern' => '/^[A-Za-z0-9._]{2,24}$/'],
         'youtube' => ['label' => 'YouTube', 'url' => 'https://www.youtube.com/@%s', 'hosts' => ['youtube.com'], 'pattern' => '/^[A-Za-z0-9._-]{3,30}$/'],

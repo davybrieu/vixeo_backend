@@ -6,7 +6,7 @@ membres »). Les liens publics ouvrent le frontend Flutter à `VIXEO_APP_URL/mem
 
 ## Réseaux sociaux du profil
 
-`PUT /profiles/{id}` avec `social_links` : un compte par réseau, `instagram`, `x`, `tiktok`,
+`PUT /profiles/{id}` avec `social_links` : un compte par réseau, `instagram`, `facebook`, `x`, `tiktok`,
 `youtube`, `letterboxd`, `threads`, `bluesky`, et `website` (une adresse). On peut taper le pseudo,
 `@pseudo` ou l'adresse de la page : l'API garde le pseudo (`App\Support\SocialLinks::normalize`),
 vérifie sa forme (« Ce compte X n'est pas valide. ») et ajoute `https://` à un site sans lui.
