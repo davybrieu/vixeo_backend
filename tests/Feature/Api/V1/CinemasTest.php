@@ -513,3 +513,52 @@ it('serves the logo of a cinema, the icon of its website, asked once', function 
     expect(Cinema::query()->find('small')->logo_checked_at)->not->toBeNull()
         ->and(Cinema::query()->find('small')->logo_path)->toBeNull();
 });
+
+it('nearby: a place never copied gets every request left at once, a copied one waits for the ones earned', function () {
+    app(SyncState::class)->put('budget', [
+        'day' => '2026-11-30',
+        'used' => 0,
+        'weekly_remaining' => 12,
+        'weekly_reset' => now()->addDays(6)->toIso8601String(),
+        'credit' => 0,
+        'credit_at' => now()->toIso8601String(),
+    ]);
+    $area = CinemaArea::query()->create(['lat' => 48.86, 'lng' => 2.38, 'requested_at' => now()]);
+    Http::fake([
+        'api.api-cinema.com/v1/cinemas*' => Http::response(['data' => [apiCinema('c1', 48.8606, 2.3790)], 'meta' => ['limit' => 50, 'total' => 1]]),
+        'api.api-cinema.com/v1/showtimes*' => Http::sequence()
+            ->push(['data' => [apiShowtime('s1', 'c1', 'm1', '2026-11-30T20:30:00')], 'meta' => ['nextCursor' => 'c2']])
+            ->push(['data' => [apiShowtime('s2', 'c1', 'm1', '2026-12-01T20:30:00')], 'meta' => ['nextCursor' => 'c3']])
+            ->push(['data' => [apiShowtime('s3', 'c1', 'm1', '2026-12-02T20:30:00')], 'meta' => ['nextCursor' => null]])
+            ->whenEmpty(Http::response(['data' => [apiShowtime('s3', 'c1', 'm1', '2026-12-02T20:30:00')], 'meta' => ['nextCursor' => null]])),
+    ]);
+
+    $stats = app(ShowtimeSync::class)->run();
+    expect($stats['requests'])->toBe(4)
+        ->and($stats['completed'])->toBeTrue()
+        ->and($area->fresh()->completed_at)->not->toBeNull();
+
+    // Copied, due again 13 hours later: only what was earned since (12 × 13 h / 144 h ≈ 1).
+    $this->travel(13)->hours();
+    expect(app(ShowtimeSync::class)->run()['requests'])->toBe(1);
+});
+
+it('--status: the budget, the last error and each place, without any request', function () {
+    CinemaArea::query()->create(['lat' => 48.86, 'lng' => 2.38, 'requested_at' => now()]);
+    Cinema::query()->create(['id' => 'c1', 'name' => 'Près', 'lat' => 48.8606, 'lng' => 2.3790]);
+    seedShowtime('s1', 'c1', 'm1', '2026-11-30 20:30:00');
+    Http::fake([
+        'api.api-cinema.com/v1/cinemas*' => Http::response(['error' => ['code' => 'invalid_parameter', 'message' => 'near must be lat,lng']], 400),
+    ]);
+
+    $this->artisan('cinemas:sync', ['--requests' => 1])
+        ->expectsOutputToContain('API Cinéma a refusé ou n’a pas répondu')
+        ->assertSuccessful();
+
+    $this->artisan('cinemas:sync', ['--status' => true])
+        ->expectsOutputToContain('Requêtes : 1 aujourd’hui')
+        ->expectsOutputToContain('Dernière erreur : 30/11 14:00, cinemas → 400 : invalid_parameter : near must be lat,lng')
+        ->expectsOutputToContain('1 (11-30 20:30 → 11-30 20:30)')
+        ->assertSuccessful();
+    Http::assertSentCount(1);
+});

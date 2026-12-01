@@ -122,7 +122,12 @@ class ShowtimeSync
             CinemaArea::query()->update(['walk' => null, 'cursor' => null, 'completed_at' => null]);
         }
         $done = [];
-        $allowance = $maxRequests ?? $this->api->allowance();
+        // A place never copied (someone is waiting for it): what is left, at once.
+        $urgent = CinemaArea::query()
+            ->where('requested_at', '>=', now()->subDays(CinemaAreas::ACTIVE_DAYS))
+            ->whereNull('completed_at')
+            ->exists();
+        $allowance = $maxRequests ?? $this->api->allowance(urgent: $urgent);
         while ($stats['requests'] < $allowance) {
             $area = $this->nextArea($done);
             if ($area === null) {
@@ -269,16 +274,7 @@ class ShowtimeSync
      */
     private function forgetUnseenAround(CinemaArea $area): int
     {
-        $radius = self::radiusKm() - 0.5;
-        $dLat = $radius / 111.32;
-        $dLng = $radius / max(0.01, 111.32 * cos(deg2rad($area->lat)));
-        $ids = Cinema::query()
-            ->whereBetween('lat', [$area->lat - $dLat, $area->lat + $dLat])
-            ->whereBetween('lng', [$area->lng - $dLng, $area->lng + $dLng])
-            ->get(['id', 'lat', 'lng'])
-            ->filter(fn (Cinema $cinema) => NearbyCinemas::distance($area->lat, $area->lng, (float) $cinema->lat, (float) $cinema->lng) <= $radius)
-            ->pluck('id')
-            ->all();
+        $ids = $this->cinemasAround($area, self::radiusKm() - 0.5);
 
         $deleted = 0;
         [$first, $last] = self::walkBounds((string) $area->walk_from, (string) $area->walk_to);
@@ -291,6 +287,47 @@ class ShowtimeSync
         }
 
         return $deleted;
+    }
+
+    /**
+     * What `cinemas:sync --status` shows of a place: its cinemas (copied, within the radius) and
+     * their showtimes to come.
+     *
+     * @return array{cinemas: int, showtimes: int, first: string|null, last: string|null}
+     */
+    public function areaSummary(CinemaArea $area): array
+    {
+        $ids = $this->cinemasAround($area, self::radiusKm());
+        $showtimes = CinemaShowtime::query()
+            ->whereIn('cinema_id', $ids)
+            ->where('starts_at', '>=', CarbonImmutable::now(self::timezone())->format('Y-m-d H:i:s'));
+
+        return [
+            'cinemas' => count($ids),
+            'showtimes' => (clone $showtimes)->count(),
+            'first' => ($first = (clone $showtimes)->min('starts_at')) === null ? null : (string) $first,
+            'last' => ($last = (clone $showtimes)->max('starts_at')) === null ? null : (string) $last,
+        ];
+    }
+
+    /**
+     * The ids of the cinemas within [radius] km of a place.
+     *
+     * @return list<string>
+     */
+    private function cinemasAround(CinemaArea $area, float $radius): array
+    {
+        $dLat = $radius / 111.32;
+        $dLng = $radius / max(0.01, 111.32 * cos(deg2rad($area->lat)));
+
+        return Cinema::query()
+            ->whereBetween('lat', [$area->lat - $dLat, $area->lat + $dLat])
+            ->whereBetween('lng', [$area->lng - $dLng, $area->lng + $dLng])
+            ->get(['id', 'lat', 'lng'])
+            ->filter(fn (Cinema $cinema) => NearbyCinemas::distance($area->lat, $area->lng, (float) $cinema->lat, (float) $cinema->lng) <= $radius)
+            ->pluck('id')
+            ->values()
+            ->all();
     }
 
     /**

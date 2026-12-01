@@ -420,7 +420,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   seul compteur (`walks`). **Budget** (`ApiCinema`, seul point d'appel) : les requêtes **se gagnent
   au fil du temps** (ce qui reste de la semaine, `X-Weekly-Quota-Remaining`, réparti jusqu'à
   `X-Weekly-Quota-Reset`, **des secondes** jusqu'au lundi 00:00 UTC ; avant, ce qui reste de
-  `API_CINEMA_DAILY_REQUESTS` aujourd'hui), ce qui n'est pas utilisé est gardé, pause après un 429.
+  `API_CINEMA_DAILY_REQUESTS` aujourd'hui), ce qui n'est pas utilisé est gardé, pause après un 429 ;
+  **un lieu jamais copié prend tout ce qui reste d'un coup**. Diagnostic : `cinemas:sync --status`
+  (budget, dernière requête et dernière erreur d'API Cinéma, chaque lieu ; aucune requête).
   Tables `cinemas`, `cinema_movies`, `cinema_showtimes` (heure du cinéma), `cinema_areas`,
   `api_cinema_states`. Routes : `GET /cinemas/nearby?lat=&lng=&date=` (le plus proche d'abord, 20
   par page, distance par défaut = le rayon copié, films et séances avec la version VF / VO / VOST… ;

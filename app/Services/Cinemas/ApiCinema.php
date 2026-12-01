@@ -37,9 +37,10 @@ class ApiCinema
     /**
      * How many requests this run may make: the ones earned since the last run (at the pace that
      * spends what is left by the end of the week, or of the day before API Cinéma said its quota),
-     * plus what earlier runs didn't use, within what is left today and this week.
+     * plus what earlier runs didn't use, within what is left today and this week. [urgent] (a
+     * place never copied, someone waiting for it): everything left today and this week.
      */
-    public function allowance(?CarbonImmutable $now = null): int
+    public function allowance(?CarbonImmutable $now = null, bool $urgent = false): int
     {
         $now ??= $this->now();
         $budget = $this->budget($now);
@@ -70,13 +71,48 @@ class ApiCinema
         $budget['credit_at'] = $now->toIso8601String();
         $this->state->put('budget', $budget);
 
-        return (int) floor($credit);
+        // Someone waits for a place never copied: every request left, at once. The credit earned
+        // stays as it is (spent first, never below 0): the rest of the week is paced again after.
+        return $urgent ? $left : (int) floor($credit);
     }
 
     /** Requests made today (in the configured timezone). */
     public function usedToday(): int
     {
         return (int) ($this->budget($this->now())['used'] ?? 0);
+    }
+
+    /**
+     * What `cinemas:sync --status` shows: the budget, the last request and the last error.
+     *
+     * @return array{used_today: int, daily_requests: int, weekly_remaining: int|null, weekly_reset: string|null, credit: float|null, blocked_until: string|null, last_request: array<string, mixed>|null, last_error: array<string, mixed>|null}
+     */
+    public function status(): array
+    {
+        $budget = $this->budget($this->now());
+        $last = $this->state->get('last_request');
+        $error = $this->state->get('last_error');
+
+        return [
+            'used_today' => (int) ($budget['used'] ?? 0),
+            'daily_requests' => (int) config('services.api_cinema.daily_requests'),
+            'weekly_remaining' => isset($budget['weekly_remaining']) ? (int) $budget['weekly_remaining'] : null,
+            'weekly_reset' => isset($budget['weekly_reset']) ? (string) $budget['weekly_reset'] : null,
+            'credit' => isset($budget['credit']) ? (float) $budget['credit'] : null,
+            'blocked_until' => isset($budget['blocked_until']) ? (string) $budget['blocked_until'] : null,
+            'last_request' => $last === [] ? null : $last,
+            'last_error' => $error === [] ? null : $error,
+        ];
+    }
+
+    /** Keeps the last request's answer, and the last failure, for `cinemas:sync --status`. */
+    private function note(string $path, int $status, ?string $error = null): void
+    {
+        $at = $this->now()->toIso8601String();
+        $this->state->put('last_request', ['at' => $at, 'path' => $path, 'status' => $status]);
+        if ($error !== null) {
+            $this->state->put('last_error', ['at' => $at, 'path' => $path, 'status' => $status, 'message' => $error]);
+        }
     }
 
     /**
@@ -111,23 +147,27 @@ class ApiCinema
                 ->get(ltrim($path, '/'), array_filter($query, fn ($value) => $value !== null && $value !== ''));
         } catch (ConnectionException $e) {
             Log::warning('API Cinéma unreachable', ['path' => $path, 'error' => $e->getMessage()]);
+            $this->note($path, 0, $e->getMessage());
 
             return null;
         }
 
         $this->remember($response, $budget);
+        $status = $response->status();
+        $this->note($path, $status, $response->successful() ? null : self::message($response));
 
-        if ($response->status() === 429) {
+        if ($status === 429) {
             return null;
         }
-        if ($response->status() === 403 && self::code($response) === 'plan_required') {
+        if ($status === 403 && self::code($response) === 'plan_required') {
             throw new PlanRequired(self::message($response));
         }
-        if (in_array($response->status(), [400, 404, 422], true)) {
+        if (in_array($status, [400, 404, 422], true)) {
+            Log::warning('API Cinéma refused a request', ['path' => $path, 'status' => $status, 'error' => self::message($response)]);
             throw new InvalidRequest(self::message($response));
         }
         if (! $response->successful()) {
-            Log::warning('API Cinéma error', ['path' => $path, 'status' => $response->status()]);
+            Log::warning('API Cinéma error', ['path' => $path, 'status' => $status]);
 
             return null;
         }
@@ -218,7 +258,13 @@ class ApiCinema
     {
         $error = $response->json('error');
 
-        return is_array($error) && is_string($error['message'] ?? null) ? $error['message'] : 'HTTP '.$response->status();
+        if (is_array($error) && is_string($error['message'] ?? null)) {
+            $code = is_string($error['code'] ?? null) ? $error['code'].' : ' : '';
+
+            return $code.$error['message'];
+        }
+
+        return is_string($response->json('message')) ? $response->json('message') : 'HTTP '.$response->status();
     }
 
     private function now(): CarbonImmutable

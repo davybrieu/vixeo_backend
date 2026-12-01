@@ -31,7 +31,14 @@ une seule passe à la fois (verrou `cinemas-sync`). À la main :
 php artisan cinemas:sync                 # les requêtes gagnées
 php artisan cinemas:sync --requests=3    # au plus 3 requêtes
 php artisan cinemas:sync --full          # recommencer les parcours des séances
+php artisan cinemas:sync --status        # où en est la copie, sans aucune requête
 ```
+
+`--status` affiche la clé et la portée, les requêtes du jour, le quota de la semaine et sa remise à
+zéro, le crédit gagné, la pause après un `429`, **la dernière requête et la dernière erreur d'API
+Cinéma** (code et message), puis chaque lieu regardé : ses cinémas copiés, ses séances à venir et
+sa copie (en cours, jamais faite, faite le…). À lancer d'abord quand l'appli reste sur « Recherche
+des séances ».
 
 Chaque passe (`App\Services\Cinemas\ShowtimeSync`) **nettoie** d'abord : séances d'avant
 aujourd'hui (minuit, heure de Paris) supprimées, puis les films qu'aucune séance ne montre plus
@@ -84,7 +91,10 @@ Tout appel passe par `App\Services\Cinemas\ApiCinema`, qui compte les requêtes 
 semaine (`X-Weekly-Quota-Remaining`, jusqu'à `X-Weekly-Quota-Reset`, **un nombre de secondes**
 jusqu'au lundi 00:00 UTC), ou, avant la première réponse d'API Cinéma, ce qui reste de
 `API_CINEMA_DAILY_REQUESTS` aujourd'hui, est réparti également jusque-là ; ce qu'une passe n'utilise
-pas est gardé pour une suivante (un lieu nouveau est copié d'un coup), jamais plus que ce qui reste.
+pas est gardé pour une suivante, jamais plus que ce qui reste. **Un lieu jamais copié** (quelqu'un
+attend ses séances) a droit à **tout ce qui reste** de la semaine, d'un coup : sinon, avec
+quelques requêtes pour plusieurs jours, sa première copie avançait d'une ou deux pages par jour. Le
+crédit gagné ne change pas (jamais sous 0) : le reste de la semaine est de nouveau réparti.
 Une première passe a droit à 5 requêtes. Après un `429` (quota par minute ou de la semaine), plus
 rien avant son `Retry-After`.
 
