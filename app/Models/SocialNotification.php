@@ -35,6 +35,9 @@ class SocialNotification extends Model
     /** A J'aime on the profile's comment on a title (`title_comment_id`: the comment). */
     public const TITLE_COMMENT_LIKE = 'title_comment_like';
 
+    /** The profile mentioned (« @lea ») in a comment on a title or a review (`title_comment_id`). */
+    public const TITLE_COMMENT_MENTION = 'title_comment_mention';
+
     /** A decision of the moderation about the profile's content (`data`: what and why). */
     public const MODERATION = 'moderation';
 

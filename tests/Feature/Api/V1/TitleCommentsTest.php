@@ -6,6 +6,8 @@ use App\Models\Report;
 use App\Models\SocialNotification;
 use App\Models\TitleComment;
 use App\Models\User;
+use App\Services\Social\SocialNotifications;
+use App\Services\Social\TitleComments;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -180,6 +182,36 @@ it('notifies the author of a comment answered or liked, once per J\'aime', funct
     asCommenter($max)->deleteJson("/api/v1/social/title-comments/{$first}/like")->assertOk()
         ->assertExactJson(['liked' => false, 'likes_count' => 0]);
     expect(SocialNotification::query()->where('type', SocialNotification::TITLE_COMMENT_LIKE)->count())->toBe(0);
+});
+
+it('notifies the members mentioned in a comment, once each, if they may see it', function () {
+    $lea = commenter('lea');
+    $max = commenter('max');
+    $zoe = commenter('Zoe');
+    $blocker = commenter('bloque');
+    MessageBlock::query()->create(['blocker_profile_id' => $blocker->id, 'blocked_profile_id' => $max->id]);
+
+    expect(TitleComments::mentions('Vu avec @lea et @Zoe, @lea encore, pas lea@mail.fr ni @ab'))
+        ->toBe(['lea', 'zoe']);
+
+    $first = commentOn($lea, 'Chef-d’œuvre.');
+    // @lea already gets « réponse »; @zoe (any case) a mention; @max is the author; the profile
+    // that blocked him gets nothing; @inconnu doesn't exist.
+    $reply = commentOn($max, 'Vu avec @lea, @zoe, @max, @bloque et @inconnu !', $first);
+
+    expect(SocialNotification::query()->where('profile_id', $lea->id)->pluck('type')->all())
+        ->toBe([SocialNotification::TITLE_COMMENT_REPLY]);
+    $mention = SocialNotification::query()->where('profile_id', $zoe->id)->sole();
+    expect($mention->type)->toBe(SocialNotification::TITLE_COMMENT_MENTION)
+        ->and($mention->title_comment_id)->toBe($reply)
+        ->and(SocialNotification::query()->whereIn('profile_id', [$max->id, $blocker->id])->count())->toBe(0);
+
+    $message = SocialNotifications::message($mention->load(['actor', 'titleComment']));
+    expect($message->title)->toBe('Mention')
+        ->and($message->body)->toContain('(@max) vous a mentionné dans un commentaire sur Fight Club')
+        ->and($message->path)->toBe("/comments/{$reply}");
+    asCommenter($zoe)->getJson('/api/v1/notifications')->assertOk()
+        ->assertJsonPath('data.0.type', 'title_comment_mention')->assertJsonPath('data.0.title_comment.id', $reply);
 });
 
 it('sorts the comments by popularity or date, 20 per page', function () {

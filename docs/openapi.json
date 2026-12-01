@@ -9351,7 +9351,7 @@
         "/v1/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
-                "description": "The most recent first, 20 per page. `type`: `follow`, `follow_request` (to accept or decline,\n`GET /social/requests`), `follow_accepted`, `review_like` (with `review`), `review_comment`\n(with `review` and `comment`), `list_like` (with `list`), `list_comment` (with `list` and\n`comment`), `title_comment_reply` / `title_comment_like` (with `title_comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge\nof the navigation.",
+                "description": "The most recent first, 20 per page. `type`: `follow`, `follow_request` (to accept or decline,\n`GET /social/requests`), `follow_accepted`, `review_like` (with `review`), `review_comment`\n(with `review` and `comment`), `list_like` (with `list`), `list_comment` (with `list` and\n`comment`), `title_comment_reply` / `title_comment_like` / `title_comment_mention` (with `title_comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge\nof the navigation.",
                 "summary": "Notifications of the account's single profile",
                 "tags": [
                     "Notification"
@@ -9514,7 +9514,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "The comment on a title or a review: written on my review (`review_comment`), the\nreply written (`title_comment_reply`) or my comment liked (`title_comment_like`);\nthe app opens its thread (`id`).",
+                                                        "description": "The comment on a title or a review: written on my review (`review_comment`), the\nreply written (`title_comment_reply`), my comment liked (`title_comment_like`) or\nthe comment that mentions me (`title_comment_mention`);\nthe app opens its thread (`id`).",
                                                         "properties": {
                                                             "id": {
                                                                 "type": "integer"

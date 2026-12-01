@@ -362,8 +362,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   adresses données par GIPHY, jamais celles d'une appli), **traduction en français** une fois
   après l'écriture (DeepL, `App\Services\Translation\DeepL`, `DEEPL_API_KEY` ; `language`,
   `translation`), **« Masquer le commentaire »** (`PUT|DELETE /social/title-comments/{id}/hide`,
-  `title_comment_hides`), `share_url`. Photos supprimées avec le commentaire, l'avis ou le compte.
-  Tests : `TitleCommentsTest.php`.
+  `title_comment_hides`), `share_url`, **mentions** « @pseudo » notifiées (`title_comment_mention`,
+  `TitleComments::mentions`, 10 au plus, demande du développeur, 02/12/2026). Photos supprimées avec
+  le commentaire, l'avis ou le compte. Tests : `TitleCommentsTest.php`.
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
   `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi

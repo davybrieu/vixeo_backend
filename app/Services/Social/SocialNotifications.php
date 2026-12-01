@@ -40,8 +40,8 @@ class SocialNotifications
         if ($recipient->id === $actor->id) {
             return;
         }
-        // A like again replaces the first one; a reply (a new comment) never does.
-        if ($comment === null && $type !== SocialNotification::TITLE_COMMENT_REPLY) {
+        // A like again replaces the first one; a reply or a mention (a new comment) never does.
+        if ($comment === null && ! in_array($type, [SocialNotification::TITLE_COMMENT_REPLY, SocialNotification::TITLE_COMMENT_MENTION], true)) {
             $this->forget($recipient, $actor, [$type], $rating, $list, $titleComment);
         }
         $notification = SocialNotification::create([
@@ -128,6 +128,7 @@ class SocialNotifications
             SocialNotification::LIST_LIKE => ['J’aime', sprintf('%s aime votre liste « %s ».', $who, $notification->list?->title ?? ''), '/notifications'],
             SocialNotification::LIST_COMMENT => ['Nouveau commentaire', sprintf('%s a commenté votre liste « %s » : « %s »', $who, $notification->list?->title ?? '', self::excerpt($notification->comment?->body)), '/notifications'],
             SocialNotification::TITLE_COMMENT_REPLY => ['Nouvelle réponse', sprintf('%s a répondu à votre commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::commentText($notification->titleComment) ?? ''), '/comments/'.(int) $notification->title_comment_id],
+            SocialNotification::TITLE_COMMENT_MENTION => ['Mention', sprintf('%s vous a mentionné dans un commentaire sur %s : « %s »', $who, $notification->titleComment?->title ?? 'un titre', self::commentText($notification->titleComment) ?? ''), '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::TITLE_COMMENT_LIKE => ['J’aime', sprintf('%s aime votre commentaire sur %s.', $who, $notification->titleComment?->title ?? 'un titre'), '/comments/'.(int) $notification->title_comment_id],
             SocialNotification::MODERATION => ['Modération', (string) ($notification->data['text'] ?? ''), '/notifications'],
             default => ['J’aime', sprintf('%s aime votre avis sur %s.', $who, $notification->rating?->title ?? 'un titre'), '/notifications'],

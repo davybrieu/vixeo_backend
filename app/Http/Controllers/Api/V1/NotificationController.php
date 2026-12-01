@@ -36,7 +36,7 @@ class NotificationController extends Controller
      * The most recent first, 20 per page. `type`: `follow`, `follow_request` (to accept or decline,
      * `GET /social/requests`), `follow_accepted`, `review_like` (with `review`), `review_comment`
      * (with `review` and `comment`), `list_like` (with `list`), `list_comment` (with `list` and
-     * `comment`), `title_comment_reply` / `title_comment_like` (with `title_comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge
+     * `comment`), `title_comment_reply` / `title_comment_like` / `title_comment_mention` (with `title_comment`), `moderation` (a decision of the moderation, `text`). `unread_count`: the badge
      * of the navigation.
      */
     public function index(Request $request, Audience $audience): JsonResponse
@@ -84,7 +84,8 @@ class NotificationController extends Controller
                 ],
                 /**
                  * The comment on a title or a review: written on my review (`review_comment`), the
-                 * reply written (`title_comment_reply`) or my comment liked (`title_comment_like`);
+                 * reply written (`title_comment_reply`), my comment liked (`title_comment_like`) or
+                 * the comment that mentions me (`title_comment_mention`);
                  * the app opens its thread (`id`).
                  */
                 'title_comment' => $n->titleComment === null ? null : [

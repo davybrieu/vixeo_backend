@@ -259,6 +259,12 @@ autant de niveaux qu'on veut) et des J'aime. Table `title_comments` (`media_type
 - Mêmes règles que le reste du réseau (`Audience`) : compte privé (pour ses abonnés), blocage dans
   les deux sens, profil suspendu, commentaire masqué par la modération ; signalement :
   `POST /social/reports` avec `type: title_comment`.
+- **Mentions** (demande du développeur, 02/12/2026) : « @lea » dans un commentaire (10 au plus,
+  `TitleComments::mentions`, pas une adresse e-mail) notifie le membre (`title_comment_mention` ;
+  push : « Max (@max) vous a mentionné dans un commentaire sur Dune : « … » », `/comments/{id}`),
+  sauf l'auteur, qui a déjà une réponse ou un commentaire sur son avis, et un membre qui ne peut pas
+  voir l'auteur (blocage, compte privé non suivi, suspension). Les applis proposent les comptes en
+  tapant « @ » et montrent les mentions en couleur (un appui ouvre la page du membre).
 - Notifications `title_comment_reply` (une réponse à mon commentaire) et `title_comment_like`,
   avec `title_comment` (`id` du fil à ouvrir, titre, début du texte) ; colonne
   `social_notifications.title_comment_id`, supprimée avec le commentaire. Push : « Léa (@lea) a

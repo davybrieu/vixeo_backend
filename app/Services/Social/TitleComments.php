@@ -29,6 +29,9 @@ class TitleComments
     /** Comments above a reply shown with it, at most. */
     public const ANCESTORS = 20;
 
+    /** Members mentioned (« @lea ») and notified in one comment, at most. */
+    public const MENTIONS = 10;
+
     public function __construct(
         private Audience $audience,
         private SocialNotifications $notifications,
@@ -165,20 +168,59 @@ class TitleComments
             return $comment;
         });
         $comment->setRelation('profile', $author);
+        $notified = [(int) $author->id];
         if ($parent !== null) {
             $this->notifications->notify($parent->profile, $author, SocialNotification::TITLE_COMMENT_REPLY, titleComment: $comment);
+            $notified[] = (int) $parent->profile_id;
         } elseif ($target->review !== null) {
             $target->review->loadMissing('profile');
             $this->notifications->notify(
                 $target->review->profile, $author, SocialNotification::REVIEW_COMMENT, rating: $target->review, titleComment: $comment,
             );
+            $notified[] = (int) $target->review->profile_id;
         }
+        $this->notifyMentions($author, $comment, $body, $notified);
         if ($body !== '' && $this->deepl->available()) {
             $id = (int) $comment->id;
             dispatch(fn () => app(self::class)->translate($id))->afterResponse();
         }
 
         return $comment;
+    }
+
+    /**
+     * The usernames mentioned in [body] (« @lea », developer's request, 02/12/2026), lowercase, each
+     * once, [MENTIONS] at most; not an address (« lea@example.com »).
+     *
+     * @return list<string>
+     */
+    public static function mentions(string $body): array
+    {
+        preg_match_all('/(?<![A-Za-z0-9_@.])@([A-Za-z0-9_]{3,30})(?![A-Za-z0-9_])/u', $body, $matches);
+
+        return array_slice(array_values(array_unique(array_map(mb_strtolower(...), $matches[1]))), 0, self::MENTIONS);
+    }
+
+    /**
+     * Notifies the members mentioned in [comment] (`title_comment_mention`), except [notified]
+     * (the author, and who already has a reply or a comment on its review) and those who may not
+     * see the author (blocked, a private account they don't follow, suspended).
+     *
+     * @param  list<int>  $notified
+     */
+    private function notifyMentions(Profile $author, TitleComment $comment, string $body, array $notified): void
+    {
+        $names = self::mentions($body);
+        if ($names === []) {
+            return;
+        }
+        $mentioned = Profile::query()->whereIn(DB::raw('LOWER(username)'), $names)
+            ->whereNotIn('id', $notified)->whereNull('suspended_at')->get();
+        foreach ($mentioned as $profile) {
+            if ($this->audience->canSee($profile, $author)) {
+                $this->notifications->notify($profile, $author, SocialNotification::TITLE_COMMENT_MENTION, titleComment: $comment);
+            }
+        }
     }
 
     /**
