@@ -48,7 +48,7 @@ class MesSeancesSync
                     'lat' => is_numeric($theater['latitude'] ?? null) ? $theater['latitude'] : null,
                     'lng' => is_numeric($theater['longitude'] ?? null) ? $theater['longitude'] : null,
                     'website' => $this->cinemaWebsite($theater, $name),
-                    'image_url' => $this->url($image['url'] ?? null),
+                    'image_url' => $this->imageUrl($image['url'] ?? null),
                     'ticketing_url' => null,
                     'active' => true,
                     'programme_checked_at' => $now,
@@ -213,6 +213,32 @@ class MesSeancesSync
         }
 
         return null;
+    }
+
+    /**
+     * MesSéances returns PublicImage.url as a root-relative API path
+     * (e.g. /api/v1/theaters/ugc/123/image/4), not an absolute URL.
+     * Resolve it against the configured MesSéances origin before storing it.
+     */
+    private function imageUrl(mixed $value): ?string
+    {
+        $value = $this->string($value, 1000);
+        if ($value === null) {
+            return null;
+        }
+
+        if (str_starts_with($value, '/')) {
+            $base = parse_url((string) config('services.messeances.base_url'));
+            if (! is_array($base) || ! isset($base['scheme'], $base['host'])) {
+                return null;
+            }
+
+            $origin = $base['scheme'].'://'.$base['host']
+                .(isset($base['port']) ? ':'.$base['port'] : '');
+            $value = $origin.$value;
+        }
+
+        return $this->url($value);
     }
 
     private function string(mixed $value, int $max): ?string
