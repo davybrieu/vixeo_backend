@@ -47,7 +47,7 @@ class MesSeancesSync
                     'timezone' => 'Europe/Paris',
                     'lat' => is_numeric($theater['latitude'] ?? null) ? $theater['latitude'] : null,
                     'lng' => is_numeric($theater['longitude'] ?? null) ? $theater['longitude'] : null,
-                    'website' => null,
+                    'website' => $this->cinemaWebsite($theater, $name),
                     'image_url' => $this->url($image['url'] ?? null),
                     'ticketing_url' => null,
                     'active' => true,
@@ -177,6 +177,42 @@ class MesSeancesSync
             Log::info('MesSéances synchronization completed', $stats + ['expired' => $expired]);
             return $stats;
         });
+    }
+
+    /**
+     * MesSéances may not expose a website for every theater. Keep a chain-level official domain
+     * so CinemaLogos can provide its cached favicon when the theater has no image.
+     */
+    private function cinemaWebsite(array $theater, string $name): ?string
+    {
+        $website = $this->url($theater['website'] ?? null);
+        if ($website !== null) {
+            return $website;
+        }
+
+        $name = mb_strtolower($name);
+        $brands = [
+            'ugc' => 'https://www.ugc.fr',
+            'pathé' => 'https://www.pathe.fr',
+            'pathe' => 'https://www.pathe.fr',
+            'cgr' => 'https://www.cgrcinemas.fr',
+            'kinépolis' => 'https://kinepolis.fr',
+            'kinepolis' => 'https://kinepolis.fr',
+            'méga cgr' => 'https://www.cgrcinemas.fr',
+            'méga' => 'https://www.megarama.fr',
+            'megarama' => 'https://www.megarama.fr',
+            'mk2' => 'https://www.mk2.com',
+            'cinéville' => 'https://www.cineville.fr',
+            'cineville' => 'https://www.cineville.fr',
+        ];
+
+        foreach ($brands as $brand => $url) {
+            if (str_contains($name, $brand)) {
+                return $url;
+            }
+        }
+
+        return null;
     }
 
     private function string(mixed $value, int $max): ?string
