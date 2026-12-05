@@ -25,6 +25,7 @@ class MesSeancesSync
             $theaters = $this->client->theaters();
             $now = now();
             $ids = [];
+            $theaterRows = [];
 
             foreach ($theaters as $theater) {
                 $id = $this->string($theater['id'] ?? null, 64);
@@ -33,7 +34,8 @@ class MesSeancesSync
                     continue;
                 }
                 $ids[] = $id;
-                DB::table('cinemas')->upsert([[
+                $image = is_array($theater['image'] ?? null) ? $theater['image'] : [];
+                $theaterRows[$id] = [
                     'id' => $id,
                     'slug' => $this->string($theater['slug'] ?? null, 191),
                     'name' => $name,
@@ -44,13 +46,18 @@ class MesSeancesSync
                     'timezone' => 'Europe/Paris',
                     'lat' => is_numeric($theater['latitude'] ?? null) ? $theater['latitude'] : null,
                     'lng' => is_numeric($theater['longitude'] ?? null) ? $theater['longitude'] : null,
+                    'website' => null,
+                    'image_url' => $this->url($image['url'] ?? null),
                     'ticketing_url' => null,
                     'active' => true,
                     'programme_checked_at' => $now,
                     'created_at' => $now,
                     'updated_at' => $now,
-                ]], ['id'], ['slug','name','address','city','postal_code','country','timezone','lat','lng','active','programme_checked_at','updated_at']);
+                ];
                 $stats['theaters']++;
+            }
+            foreach (array_chunk(array_values($theaterRows), 300) as $rows) {
+                DB::table('cinemas')->upsert($rows, ['id'], array_values(array_diff(array_keys($rows[0]), ['id','created_at'])));
             }
 
             foreach (array_chunk(array_values(array_unique($ids)), 100) as $batch) {
@@ -67,7 +74,6 @@ class MesSeancesSync
                         }
 
                         $movieRows = [];
-                        $cinemaRows = [];
                         $showtimeRows = [];
                         foreach (($timeline['theaters'] ?? []) as $theater) {
                             if (! is_array($theater)) continue;
@@ -107,7 +113,7 @@ class MesSeancesSync
                                 $version = in_array($language, ['VF','VO','VOF','VOSTFR','VF_SME','VFSTF'], true) ? $language : 'UNKNOWN';
                                 $format = strtoupper((string) ($showtime['format'] ?? 'UNKNOWN'));
                                 if (strlen($format) > 12) $format = 'UNKNOWN';
-                                $stableId = $this->string(($showtime['provider'] ?? 'messeances').':'.$showtimeId, 64);
+                                $stableId = hash('sha256', (string) ($showtime['provider'] ?? 'messeances').':'.$showtimeId);
                                 if ($stableId === null) continue;
 
                                 $showtimeRows[$stableId] = [
