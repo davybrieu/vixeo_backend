@@ -84,6 +84,7 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
         'id' => 'ugc-1',
         'name' => 'UGC Test',
         'image_url' => 'https://images.example.test/ugc.jpg',
+        'website' => 'https://www.ugc.fr',
     ]);
 
     $this->assertDatabaseHas('cinema_movies', [
