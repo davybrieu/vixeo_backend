@@ -1,12 +1,14 @@
 <?php
 
 use App\Services\Cinemas\MesSeancesSync;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
 it('imports MesSeances theaters, films and Paris-local showtimes', function () {
+    Carbon::setTestNow('2026-12-05 10:00:00 Europe/Paris');
     $sequence = Http::sequence()
         ->push([
             [
