@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Cinemas, their films and their showtimes, copied from API Cinéma by `cinemas:sync`
- * (docs/cinemas.md), and the state of that copy (`api_cinema_states`). The ids are API Cinéma's.
+ * Cinemas, their films and their showtimes, imported from MesSéances by `cinemas:sync-messeances`.
+ * `api_cinema_states` is retained here only for upgrade compatibility; a later migration drops it.
  * No foreign key: a showtime can arrive before its cinema. Each table is created only when it is
  * missing, so the migration can run again after a failure.
  */
