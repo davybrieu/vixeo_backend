@@ -32,7 +32,7 @@ class NearbyCinemaResource extends JsonResource
             'lng' => $cinema->lng === null ? null : (float) $cinema->lng,
             'website' => $cinema->website === null ? null : (string) $cinema->website,
             'ticketing_url' => $cinema->ticketing_url === null ? null : (string) $cinema->ticketing_url,
-            /** The icon of its website (`GET /cinema-logos/{id}`), null when it has none. */
+            /** MesSéances cinema image, or the website icon fallback (`GET /cinema-logos/{id}`). */
             'logo_url' => $cinema->image_url !== null ? (string) $cinema->image_url : (CinemaLogos::maybe($cinema) ? route('v1.cinemas.logo', ['cinema' => $cinema->id]) : null),
             'art_et_essai' => $cinema->art_et_essai === null ? null : (bool) $cinema->art_et_essai,
             'screens' => $cinema->screens === null ? null : (int) $cinema->screens,
