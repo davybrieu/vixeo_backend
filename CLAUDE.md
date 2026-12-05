@@ -430,37 +430,18 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   Changement d'adresse e-mail par lien de confirmation (`POST /me/email`, `GET /auth/email/consume`,
   `POST /auth/email/token`, PKCE), suppression du compte par session authentifiée, export des
   données par e-mail. Mails envoyés par Resend (`MAIL_MAILER=resend`).
-- **Sorties de la semaine** (doc : `docs/sorties.md`, 25/11/2026) : `GET /catalog/releases?from=&to=&type=`
-  (7 jours au plus ; films, nouvelles séries, épisodes, dans le monde entier ;
-  `App\Services\Tmdb\WeeklyReleases`, cache de 12 h, gardé 7 jours si TMDb tombe), recalculées
-  chaque nuit (`vixeo:releases-sync`, 04:20). Ancienne page « Sorties » de l’appli (remplacée
-  le 30/11/2026 par les séances de cinéma) : gardée pour les applis déjà installées.
-- **Séances de cinéma** (demande du développeur, 30/11/2026 : la page « Sorties » de l'appli
-  devient les cinémas proches et leurs séances ; doc : `docs/cinemas.md`) : copie d'**API Cinéma**
-  (`API_CINEMA_KEY`, jamais dans les applis) par `php artisan cinemas:sync` **toutes les 30 min**
-  (`App\Services\Cinemas\ShowtimeSync`, une passe à la fois : verrou `cinemas-sync`) et juste
-  après la réponse pour un lieu jamais copié (`App\Jobs\SyncCinemas`) : nettoyage des séances
-  passées, puis selon `API_CINEMA_SCOPE`. **`nearby` (par défaut ; l'offre gratuite = 100 requêtes
-  par semaine, 50 séances par page, ne peut pas copier la France)** : les lieux regardés par
-  `/cinemas/nearby` (`CinemaAreas`, table `cinema_areas`, grille d'environ 2 km, sans lien avec le
-  compte, 14 jours), chacun : ses cinémas (`near`, `radius_km` 10, chaque semaine) puis un
-  **parcours** de ses séances **à partir de maintenant** (`from=…THH:MM`) jusqu'à la fin des
-  `API_CINEMA_DAYS` jours (ajout, mise à jour, puis suppression de ce qu'il n'a pas vu à ses
-  cinémas), recopié après `API_CINEMA_REFRESH_HOURS` (12). **`country`** (offre Pro au moins) :
-  catalogue des cinémas chaque semaine, parcours complet du pays, puis les **changements**
-  (`updated_since`, `removedAt` ; offre Pro, sinon parcours complets). Parcours numérotés par un
-  seul compteur (`walks`). **Budget** (`ApiCinema`, seul point d'appel) : les requêtes **se gagnent
-  au fil du temps** (ce qui reste de la semaine, `X-Weekly-Quota-Remaining`, réparti jusqu'à
-  `X-Weekly-Quota-Reset`, **des secondes** jusqu'au lundi 00:00 UTC ; avant, ce qui reste de
-  `API_CINEMA_DAILY_REQUESTS` aujourd'hui), ce qui n'est pas utilisé est gardé, pause après un 429 ;
-  **un lieu jamais copié prend tout ce qui reste d'un coup**. Diagnostic : `cinemas:sync --status`
-  (budget, dernière requête et dernière erreur d'API Cinéma, chaque lieu ; aucune requête).
-  Tables `cinemas`, `cinema_movies`, `cinema_showtimes` (heure du cinéma), `cinema_areas`,
-  `api_cinema_states`. Routes : `GET /cinemas/nearby?lat=&lng=&date=` (le plus proche d'abord, 20
-  par page, distance par défaut = le rayon copié, films et séances avec la version VF / VO / VOST… ;
-  `meta.syncing` : lieu copié pour la première fois), `GET /cinemas/places?q=` (adresses,
-  Géoplateforme de l'IGN), `GET /cinema-logos/{cinema}` (icône du site, `CinemaLogos`).
-  `/catalog/releases` reste pour les applis installées. Tests : `CinemasTest.php`.
+- **Sorties / séances de cinéma** (refonte du 05/12/2026, doc : `docs/cinemas.md`) :
+  les cinémas proches et leurs séances proviennent de l'API JSON publique MesSéances
+  (`MESSEANCES_BASE_URL`, aucune clé), importée par `php artisan cinemas:sync-messeances`
+  toutes les six heures. Le client respecte la limite d'environ une requête par seconde et les
+  lots de 100 cinémas de `/api/v1/timeline`, gère les 429 et conserve le read model local
+  `cinemas`, `cinema_movies`, `cinema_showtimes`. Les horaires UTC de la source sont convertis
+  en heure locale `Europe/Paris`; une absence dans une réponse ne supprime jamais une séance.
+  TMDb reste utilisé pour les fiches et les identifiants confirmés des films, pas pour un calendrier
+  hebdomadaire. L'ancien endpoint `/catalog/releases`, `WeeklyReleases`, sa commande et ses tests
+  ont été supprimés ; les tables techniques `api_cinema_states` et `cinema_areas` sont supprimées
+  par migration. Le frontend ne contacte jamais MesSéances directement.
+
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
   `logo_url`, et `link` à créditer). **« Streaming ailleurs »** (demande du développeur, 01/12/2026,
