@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A film shown in cinemas, as API Cinéma names it (docs/cinemas.md); [tmdb_id] links it to the
+ * A film shown in cinemas, as MesSéances names it (docs/cinemas.md); [tmdb_id] links it to the
  * catalog when API Cinéma knows it.
  *
  * @property string $id
