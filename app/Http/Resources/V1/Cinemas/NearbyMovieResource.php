@@ -26,7 +26,7 @@ class NearbyMovieResource extends JsonResource
             'duration_min' => $movie->duration_min === null ? null : (int) $movie->duration_min,
             'director' => $movie->director === null ? null : (string) $movie->director,
             'poster_url' => $movie->poster_url === null ? null : (string) $movie->poster_url,
-            /** The film in the catalog (`/catalog/movie/{id}`), when API Cinéma knows it. */
+            /** The film in the catalog (`/catalog/movie/{id}`), when MesSéances confirms its TMDb identity. */
             'tmdb_id' => $movie->tmdb_id === null ? null : (int) $movie->tmdb_id,
             /** @var list<string> */
             'genres' => array_values(array_map('strval', $movie->genres ?? [])),
