@@ -10,24 +10,24 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The cinemas near a place that show something on a day (docs/cinemas.md), the nearest first, 20
- * per page, each with its films and their showtimes: read from the copy of `cinemas:sync`, never
- * from API Cinéma (whose quota is kept for the sync). A fixed number of queries per page.
+ * per page, each with its films and their showtimes: read from the local MesSéances snapshot. A fixed number
+ * of queries per page.
  */
 class NearbyCinemas
 {
     public const PER_PAGE = 20;
 
-    /** Without a sync around places (scope `country`): the distance by default. */
+    /** Default radius around the selected location. */
     public const DEFAULT_RADIUS_KM = 20;
 
     public const MAX_RADIUS_KM = 100;
 
     private const EARTH_KM = 6371.0;
 
-    /** The distance by default: the radius copied around each place (scope `nearby`), else 20 km. */
+    /** The radius used by the local read model. */
     public static function defaultRadius(): int
     {
-        return ShowtimeSync::scope() === 'nearby' ? ShowtimeSync::radiusKm() : self::DEFAULT_RADIUS_KM;
+        return self::DEFAULT_RADIUS_KM;
     }
 
     /**
@@ -116,7 +116,7 @@ class NearbyCinemas
      */
     public static function window(string $date): array
     {
-        $now = CarbonImmutable::now(ShowtimeSync::timezone());
+        $now = CarbonImmutable::now('Europe/Paris');
         $from = $date === $now->toDateString() ? $now->format('Y-m-d H:i:00') : $date.' 00:00:00';
 
         return [$from, $date.' 23:59:59'];

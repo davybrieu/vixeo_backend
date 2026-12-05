@@ -34,7 +34,6 @@ use App\Http\Controllers\Api\V1\TitleArtworkController;
 use App\Http\Controllers\Api\V1\TitleCommentController;
 use App\Http\Controllers\Api\V1\TitleSocialController;
 use App\Http\Controllers\Api\V1\TmdbRatingController;
-use App\Http\Controllers\Api\V1\WeeklyReleasesController;
 use App\Http\Middleware\ResolveProfile;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
@@ -123,8 +122,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
     });
 
-    // Cinemas near a place and their showtimes (docs/cinemas.md): API Cinéma's, copied by
-    // `cinemas:sync`; the places come from the Géoplateforme's geocoding.
+    // Cinemas near a place and their showtimes (docs/cinemas.md): imported from MesSéances;
+    // the places come from the Géoplateforme's geocoding.
     Route::prefix('cinemas')->name('cinemas.')->middleware(['auth:sanctum', 'throttle:catalog'])->group(function () {
         Route::get('nearby', [CinemaController::class, 'nearby'])->name('nearby');
         Route::get('places', [CinemaController::class, 'places'])->name('places');
@@ -139,7 +138,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // the images it chose for each title.
     Route::prefix('catalog')->name('catalog.')->middleware(['auth:sanctum', 'throttle:catalog', ResolveProfile::class])->group(function () {
         Route::get('home', [CatalogController::class, 'home'])->name('home');
-        Route::get('releases', [WeeklyReleasesController::class, 'index'])->name('releases');
         Route::get('genres', [CatalogController::class, 'genres'])->name('genres');
         Route::get('titles', [CatalogController::class, 'titles'])->name('titles');
         Route::get('ratings', [CatalogController::class, 'ratings'])->middleware('throttle:catalog')->name('ratings');

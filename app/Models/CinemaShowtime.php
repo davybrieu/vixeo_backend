@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A showtime of API Cinéma (docs/cinemas.md): [starts_at] is the cinema's wall-clock time.
+ * A showtime imported from MesSéances (docs/cinemas.md): [starts_at] is stored in Europe/Paris wall-clock time.
  *
  * @property string $id
  * @property string $cinema_id

@@ -17,7 +17,7 @@ class CinemaShowtimeResource extends JsonResource
             'starts_at' => $this->starts_at->format('Y-m-d\TH:i:s'),
             /** « 20:30 ». */
             'time' => $this->starts_at->format('H:i'),
-            /** VF, VO, VOST, VFST (French, French subtitles), DUB (dubbed) or UNKNOWN. */
+            /** VF, VOF, VO, VOSTFR, VF_SME, VFSTF or UNKNOWN. */
             'version' => (string) $this->version,
             /** ISO 639-1 language of the sound, when known. */
             'audio_language' => $this->audio_language === null ? null : (string) $this->audio_language,
