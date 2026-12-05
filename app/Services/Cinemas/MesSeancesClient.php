@@ -35,6 +35,7 @@ class MesSeancesClient
             }
 
             if (! $response->successful()) {
+                usleep(1_050_000);
                 throw new RuntimeException(sprintf(
                     'MesSéances API returned HTTP %d for %s: %s',
                     $response->status(),
