@@ -114,7 +114,6 @@ class MesSeancesSync
                                 $format = strtoupper((string) ($showtime['format'] ?? 'UNKNOWN'));
                                 if (strlen($format) > 12) $format = 'UNKNOWN';
                                 $stableId = hash('sha256', (string) ($showtime['provider'] ?? 'messeances').':'.$showtimeId);
-                                if ($stableId === null) continue;
 
                                 $showtimeRows[$stableId] = [
                                     'id' => $stableId,
