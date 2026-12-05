@@ -61,13 +61,4 @@ class CinemaController extends Controller
         return CinemaPlaceResource::collection($places);
     }
 
-    /**
-     * The logo of a cinema (the icon of its website), public like any image. 404 when it has none.
-     *
-     * @unauthenticated
-     */
-    public function logo(Cinema $cinema, CinemaLogos $logos): Response
-    {
-        return $logos->response($cinema);
-    }
 }
