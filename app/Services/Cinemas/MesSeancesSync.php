@@ -92,7 +92,7 @@ class MesSeancesSync
                                     'id' => $movieId,
                                     'title' => $this->string($movie['title'] ?? null, 255) ?? 'Film',
                                     'original_title' => $this->string($movie['original_title'] ?? null, 255),
-                                    'year' => isset($metadata['release_date']) && preg_match('/^\d{4}/', (string) $metadata['release_date']) ? (int) substr($metadata['release_date'], 0, 4) : null,
+                                    'year' => isset($metadata['french_release_date']) && preg_match('/^\d{4}/', (string) $metadata['french_release_date']) ? (int) substr($metadata['french_release_date'], 0, 4) : (isset($metadata['release_date']) && preg_match('/^\d{4}/', (string) $metadata['release_date']) ? (int) substr($metadata['release_date'], 0, 4) : null),
                                     'duration_min' => isset($movie['runtime_minutes']) && is_numeric($movie['runtime_minutes']) ? (int) $movie['runtime_minutes'] : null,
                                     'director' => null,
                                     'poster_url' => $this->url($showtime['poster_url'] ?? $metadata['poster_url'] ?? null),
