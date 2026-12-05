@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The logo of a cinema (docs/cinemas.md): API Cinéma gives none, so it is the icon of its website
  * (the chain's for a Pathé, a UGC, a CGR…), asked once to a favicon service
- * (`services.api_cinema.logo_service`, never the website itself) and kept on the private disk.
+ * (`services.cinema_logos.service`, never the website itself) and kept on the private disk.
  * Looked for again after 30 days when there was none.
  */
 class CinemaLogos
@@ -65,7 +65,7 @@ class CinemaLogos
         }
 
         try {
-            $response = Http::timeout(6)->get((string) config('services.api_cinema.logo_service'), ['domain' => $host, 'sz' => 128]);
+            $response = Http::timeout(6)->get((string) config('services.cinema_logos.service'), ['domain' => $host, 'sz' => 128]);
         } catch (ConnectionException) {
             $cinema->save();
 
