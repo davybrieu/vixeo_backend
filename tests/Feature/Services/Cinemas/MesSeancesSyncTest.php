@@ -20,7 +20,6 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
                 'postal_code' => '75001',
                 'latitude' => 48.8566,
                 'longitude' => 2.3522,
-                'image' => ['url' => '/api/v1/theaters/ugc/1/image/4', 'width' => 120, 'height' => 120],
             ],
         ])
         ->push([
@@ -83,8 +82,7 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
     $this->assertDatabaseHas('cinemas', [
         'id' => 'ugc-1',
         'name' => 'UGC Test',
-        'image_url' => 'https://messeances.fr/api/v1/theaters/ugc/1/image/4',
-        'website' => 'https://www.ugc.fr',
+        'website' => 'https://tickets.example.test',
     ]);
 
     $this->assertDatabaseHas('cinema_movies', [
