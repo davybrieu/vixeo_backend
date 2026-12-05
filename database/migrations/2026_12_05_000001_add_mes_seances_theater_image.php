@@ -8,19 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('cinemas', function (Blueprint $table) {
-            if (! Schema::hasColumn('cinemas', 'image_url')) {
+        if (! Schema::hasColumn('cinemas', 'image_url')) {
+            Schema::table('cinemas', function (Blueprint $table) {
                 $table->string('image_url', 1000)->nullable()->after('website');
-            }
-        });
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('cinemas', function (Blueprint $table) {
-            if (Schema::hasColumn('cinemas', 'image_url')) {
+        if (Schema::hasColumn('cinemas', 'image_url')) {
+            Schema::table('cinemas', function (Blueprint $table) {
                 $table->dropColumn('image_url');
-            }
-        });
+            });
+        }
     }
 };
