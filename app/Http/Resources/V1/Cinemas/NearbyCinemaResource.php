@@ -47,8 +47,14 @@ class NearbyCinemaResource extends JsonResource
             return null;
         }
 
+        $labels = explode('.', strtolower($host));
+        $suffix = implode('.', array_slice($labels, -2));
+        $compoundSuffixes = ['co.uk', 'org.uk', 'gov.uk', 'ac.uk', 'com.au', 'net.au', 'org.au', 'co.nz', 'org.nz', 'com.br', 'com.cn', 'com.sg', 'com.tr', 'co.jp', 'co.in'];
+        $domainLabels = in_array($suffix, $compoundSuffixes, true) ? 3 : 2;
+        $domain = implode('.', array_slice($labels, -$domainLabels));
+
         return 'https://www.google.com/s2/favicons?'.http_build_query([
-            'domain' => $host,
+            'domain' => $domain,
             'sz' => 128,
         ]);
     }
