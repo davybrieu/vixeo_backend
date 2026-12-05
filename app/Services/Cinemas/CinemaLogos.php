@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The logo of a cinema (docs/cinemas.md): API Cinéma gives none, so it is the icon of its website
- * (the chain's for a Pathé, a UGC, a CGR…), asked once to a favicon service
+ * The logo fallback of a cinema (docs/cinemas.md): MesSéances images are preferred; when absent,
+ * use the icon of its website, asked once to a favicon service
  * (`services.cinema_logos.service`, never the website itself) and kept on the private disk.
  * Looked for again after 30 days when there was none.
  */
