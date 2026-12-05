@@ -3,11 +3,16 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        // Remove the old API Cinéma snapshot so stale sessions cannot appear beside MesSéances.
+        DB::table('cinema_showtimes')->delete();
+        DB::table('cinema_movies')->delete();
+        DB::table('cinemas')->delete();
         Schema::dropIfExists('cinema_areas');
         Schema::dropIfExists('api_cinema_states');
     }
