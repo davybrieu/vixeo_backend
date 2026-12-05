@@ -25,7 +25,7 @@ class CinemaController extends Controller
 {
     /**
      * The cinemas near a place that show something on a day, the nearest first (20 per page),
-     * each with its films and their showtimes (versions VF, VO, VOST…, formats). Today: from now
+     * each with its films and their showtimes (versions VF, VOF, VO, VOSTFR, VF SME…, formats). Today: from now
      * on. The location is used only to filter the synchronized national cinema catalogue.
      */
     public function nearby(NearbyCinemasRequest $request, NearbyCinemas $nearby): AnonymousResourceCollection
