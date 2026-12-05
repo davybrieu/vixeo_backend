@@ -116,7 +116,7 @@ class NearbyCinemas
      */
     public static function window(string $date): array
     {
-        $now = CarbonImmutable::now(ShowtimeSync::timezone());
+        $now = CarbonImmutable::now('Europe/Paris');
         $from = $date === $now->toDateString() ? $now->format('Y-m-d H:i:00') : $date.' 00:00:00';
 
         return [$from, $date.' 23:59:59'];
