@@ -5,6 +5,7 @@ namespace App\Services\Cinemas;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 /**
  * Read-only client for the public MesSéances API.
@@ -26,7 +27,12 @@ class MesSeancesClient
     {
         $attempt = 0;
         while (true) {
-            $response = $this->request()->get('/'.ltrim($path, '/'), $query);
+            try {
+                $response = $this->request()->get('/'.ltrim($path, '/'), $query);
+            } catch (Throwable $e) {
+                usleep(1_050_000);
+                throw $e;
+            }
             if ($response->status() === 429 && $attempt < 4) {
                 $retryAfter = (int) ($response->header('Retry-After') ?: 1);
                 sleep(max(1, min(60, $retryAfter)));
