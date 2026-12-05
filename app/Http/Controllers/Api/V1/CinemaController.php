@@ -9,11 +9,9 @@ use App\Http\Resources\V1\Cinemas\CinemaPlaceResource;
 use App\Http\Resources\V1\Cinemas\NearbyCinemaResource;
 use App\Models\Cinema;
 use App\Models\CinemaShowtime;
-use App\Services\Cinemas\CinemaLogos;
 use App\Services\Cinemas\Geocoding;
 use App\Services\Cinemas\NearbyCinemas;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Cinemas near a place and their showtimes: MesSéances data copied by `cinemas:sync-messeances`.
@@ -61,13 +59,4 @@ class CinemaController extends Controller
         return CinemaPlaceResource::collection($places);
     }
 
-    /**
-     * The logo of a cinema (the icon of its website), public like any image. 404 when it has none.
-     *
-     * @unauthenticated
-     */
-    public function logo(Cinema $cinema, CinemaLogos $logos): Response
-    {
-        return $logos->response($cinema);
-    }
 }

@@ -128,12 +128,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('nearby', [CinemaController::class, 'nearby'])->name('nearby');
         Route::get('places', [CinemaController::class, 'places'])->name('places');
     });
-    // Their logos (the icon of their website): public, loaded without a bearer token like any image.
-    Route::get('cinema-logos/{cinema}', [CinemaController::class, 'logo'])
-        ->where('cinema', '[A-Za-z0-9_.:-]{1,64}')
-        ->middleware('throttle:profile-photos')
-        ->name('cinemas.logo');
-
     // Catalog metadata, title search and playback helpers require an account; its profile gives
     // the images it chose for each title.
     Route::prefix('catalog')->name('catalog.')->middleware(['auth:sanctum', 'throttle:catalog', ResolveProfile::class])->group(function () {

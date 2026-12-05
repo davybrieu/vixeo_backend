@@ -21,14 +21,11 @@ use Illuminate\Support\Carbon;
  * @property float|null $lat
  * @property float|null $lng
  * @property string|null $website
- * @property string|null $image_url
  * @property int|null $screens
  * @property bool|null $art_et_essai
  * @property string|null $ticketing_url
  * @property bool $active
  * @property Carbon|null $programme_checked_at
- * @property string|null $logo_path
- * @property Carbon|null $logo_checked_at
  */
 class Cinema extends Model
 {
@@ -47,7 +44,6 @@ class Cinema extends Model
             'art_et_essai' => 'boolean',
             'active' => 'boolean',
             'programme_checked_at' => 'datetime',
-            'logo_checked_at' => 'datetime',
         ];
     }
 }

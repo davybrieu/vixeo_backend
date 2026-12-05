@@ -35,7 +35,6 @@ class MesSeancesSync
                     continue;
                 }
                 $ids[] = $id;
-                $image = is_array($theater['image'] ?? null) ? $theater['image'] : [];
                 $theaterRows[$id] = [
                     'id' => $id,
                     'slug' => $this->string($theater['slug'] ?? null, 191),
@@ -47,8 +46,7 @@ class MesSeancesSync
                     'timezone' => 'Europe/Paris',
                     'lat' => is_numeric($theater['latitude'] ?? null) ? $theater['latitude'] : null,
                     'lng' => is_numeric($theater['longitude'] ?? null) ? $theater['longitude'] : null,
-                    'website' => $this->cinemaWebsite($theater, $name),
-                    'image_url' => $this->imageUrl($image['url'] ?? null),
+                    'website' => $this->cinemaWebsite($theater),
                     'ticketing_url' => null,
                     'active' => true,
                     'programme_checked_at' => $now,
@@ -61,6 +59,7 @@ class MesSeancesSync
                 DB::table('cinemas')->upsert($rows, ['id'], array_values(array_diff(array_keys($rows[0]), ['id','created_at'])));
             }
 
+            $bookingDomains = [];
             foreach (array_chunk(array_values(array_unique($ids)), 100) as $batch) {
                 for ($offset = 0; $offset < $days; $offset++) {
                     $date = CarbonImmutable::now('Europe/Paris')->startOfDay()->addDays($offset)->toDateString();
@@ -125,6 +124,11 @@ class MesSeancesSync
                                 if (! preg_match('/^[A-Z0-9_]{1,32}$/', $format)) $format = 'UNKNOWN';
                                 $stableId = hash('sha256', (string) ($showtime['provider'] ?? 'messeances').':'.$showtimeId);
 
+                                $bookingUrl = $this->url($showtime['booking_url'] ?? null);
+                                if (! isset($bookingDomains[$cinemaId]) && $bookingUrl !== null) {
+                                    $bookingDomains[$cinemaId] = $this->domainUrl($bookingUrl);
+                                }
+
                                 $showtimeRows[$stableId] = [
                                     'id' => $stableId,
                                     'cinema_id' => $cinemaId,
@@ -136,7 +140,7 @@ class MesSeancesSync
                                     'format' => $format,
                                     'is_3d' => $format === '3D',
                                     'room' => $this->string($showtime['room'] ?? null, 100),
-                                    'booking_url' => $this->url($showtime['booking_url'] ?? null),
+                                    'booking_url' => $bookingUrl,
                                     'source_updated_at' => $this->string($movie['updated_at'] ?? null, 40),
                                     'walk' => 0,
                                     'created_at' => $now,
@@ -169,6 +173,17 @@ class MesSeancesSync
                 }
             }
 
+            // When MesSéances has no official website, use the domain of a real showtime booking URL.
+            // Never replace an official website with a third-party ticketing provider.
+            foreach ($bookingDomains as $cinemaId => $website) {
+                if ($website !== null) {
+                    DB::table('cinemas')->where('id', $cinemaId)->whereNull('website')->update([
+                        'website' => $website,
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
             // Only expire past showtimes. Never infer cancellations from an incomplete snapshot.
             $expired = CinemaShowtime::query()
                 ->where('starts_at', '<', CarbonImmutable::now('Europe/Paris')->format('Y-m-d H:i:s'))
@@ -180,65 +195,29 @@ class MesSeancesSync
     }
 
     /**
-     * MesSéances may not expose a website for every theater. Keep a chain-level official domain
-     * so CinemaLogos can provide its cached favicon when the theater has no image.
+     * Keep only the real official website supplied by MesSéances. Never guess a chain domain.
      */
-    private function cinemaWebsite(array $theater, string $name): ?string
+    private function cinemaWebsite(array $theater): ?string
     {
-        $website = $this->url($theater['website'] ?? null);
-        if ($website !== null) {
-            return $website;
-        }
-
-        $name = mb_strtolower($name);
-        $brands = [
-            'ugc' => 'https://www.ugc.fr',
-            'pathé' => 'https://www.pathe.fr',
-            'pathe' => 'https://www.pathe.fr',
-            'cgr' => 'https://www.cgrcinemas.fr',
-            'kinépolis' => 'https://kinepolis.fr',
-            'kinepolis' => 'https://kinepolis.fr',
-            'méga cgr' => 'https://www.cgrcinemas.fr',
-            'méga' => 'https://www.megarama.fr',
-            'megarama' => 'https://www.megarama.fr',
-            'mk2' => 'https://www.mk2.com',
-            'cinéville' => 'https://www.cineville.fr',
-            'cineville' => 'https://www.cineville.fr',
-        ];
-
-        foreach ($brands as $brand => $url) {
-            if (str_contains($name, $brand)) {
-                return $url;
-            }
-        }
-
-        return null;
+        return $this->domainUrl($theater['website'] ?? null);
     }
 
-    /**
-     * MesSéances returns PublicImage.url as a root-relative API path
-     * (e.g. /api/v1/theaters/ugc/123/image/4), not an absolute URL.
-     * Resolve it against the configured MesSéances origin before storing it.
-     */
-    private function imageUrl(mixed $value): ?string
+    /** Normalize a URL to its HTTPS origin so the host can be used by Google's favicon service. */
+    private function domainUrl(mixed $value): ?string
     {
         $value = $this->string($value, 1000);
         if ($value === null) {
             return null;
         }
 
-        if (str_starts_with($value, '/')) {
-            $base = parse_url((string) config('services.messeances.base_url'));
-            if (! is_array($base) || ! isset($base['scheme'], $base['host'])) {
-                return null;
-            }
-
-            $origin = $base['scheme'].'://'.$base['host']
-                .(isset($base['port']) ? ':'.$base['port'] : '');
-            $value = $origin.$value;
+        $candidate = preg_match('#^https?://#i', $value) ? $value : 'https://'.$value;
+        $parts = parse_url($candidate);
+        $host = is_array($parts) ? strtolower(rtrim((string) ($parts['host'] ?? ''), '.')) : '';
+        if ($host === '' || (filter_var($host, FILTER_VALIDATE_IP) === false && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false)) {
+            return null;
         }
 
-        return $this->url($value);
+        return 'https://'.$host;
     }
 
     private function string(mixed $value, int $max): ?string
