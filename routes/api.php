@@ -122,8 +122,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('report-reasons', [ReportController::class, 'reasons'])->name('reports.reasons');
     });
 
-    // Cinemas near a place and their showtimes (docs/cinemas.md): API Cinéma's, copied by
-    // `cinemas:sync`; the places come from the Géoplateforme's geocoding.
+    // Cinemas near a place and their showtimes (docs/cinemas.md): imported from MesSéances;
+    // the places come from the Géoplateforme's geocoding.
     Route::prefix('cinemas')->name('cinemas.')->middleware(['auth:sanctum', 'throttle:catalog'])->group(function () {
         Route::get('nearby', [CinemaController::class, 'nearby'])->name('nearby');
         Route::get('places', [CinemaController::class, 'places'])->name('places');
