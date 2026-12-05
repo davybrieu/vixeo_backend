@@ -5,7 +5,6 @@ namespace App\Http\Resources\V1\Cinemas;
 use App\Models\Cinema;
 use App\Models\CinemaMovie;
 use App\Models\CinemaShowtime;
-use App\Services\Cinemas\CinemaLogos;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
