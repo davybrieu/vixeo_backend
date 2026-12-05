@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A cinema of API Cinéma (docs/cinemas.md), copied by `cinemas:sync`.
+ * A cinema indexed by MesSéances and copied by `cinemas:sync-messeances`.
  *
  * @property string $id
  * @property string|null $slug
