@@ -21,16 +21,29 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('cinemas', function ($table) {
-            if (! Schema::hasColumn('cinemas', 'image_url')) {
-                $table->string('image_url', 1000)->nullable();
-            }
-            if (! Schema::hasColumn('cinemas', 'logo_path')) {
-                $table->string('logo_path')->nullable();
-            }
-            if (! Schema::hasColumn('cinemas', 'logo_checked_at')) {
-                $table->timestamp('logo_checked_at')->nullable();
-            }
-        });
+        $columns = [];
+        if (! Schema::hasColumn('cinemas', 'image_url')) {
+            $columns[] = 'image_url';
+        }
+        if (! Schema::hasColumn('cinemas', 'logo_path')) {
+            $columns[] = 'logo_path';
+        }
+        if (! Schema::hasColumn('cinemas', 'logo_checked_at')) {
+            $columns[] = 'logo_checked_at';
+        }
+
+        if ($columns !== []) {
+            Schema::table('cinemas', function ($table) use ($columns) {
+                foreach ($columns as $column) {
+                    if ($column === 'image_url') {
+                        $table->string('image_url', 1000)->nullable();
+                    } elseif ($column === 'logo_path') {
+                        $table->string('logo_path')->nullable();
+                    } else {
+                        $table->timestamp('logo_checked_at')->nullable();
+                    }
+                }
+            });
+        }
     }
 };
