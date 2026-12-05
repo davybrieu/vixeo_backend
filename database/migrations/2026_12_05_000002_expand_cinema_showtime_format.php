@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::table('cinema_showtimes', function (Blueprint $table) {
             $table->string('format', 32)->default('UNKNOWN')->change();
+            $table->string('version', 32)->default('UNKNOWN')->change();
         });
     }
 
@@ -17,6 +18,7 @@ return new class extends Migration
     {
         Schema::table('cinema_showtimes', function (Blueprint $table) {
             $table->string('format', 12)->default('UNKNOWN')->change();
+            $table->string('version', 8)->default('UNKNOWN')->change();
         });
     }
 };
