@@ -40,7 +40,7 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
                     'language' => 'VOSTFR',
                     'format' => 'IMAX',
                     'room' => 'Salle 1',
-                    'booking_url' => 'https://tickets.example.test/123',
+                    'booking_url' => 'https://achat.cinema-semaphore.fr/123',
                     'poster_url' => 'https://images.example.test/poster.jpg',
                     'backdrop_url' => null,
                     'duration_minutes' => 120,
@@ -82,7 +82,7 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
     $this->assertDatabaseHas('cinemas', [
         'id' => 'ugc-1',
         'name' => 'UGC Test',
-        'website' => 'https://tickets.example.test',
+        'website' => 'https://cinema-semaphore.fr',
     ]);
 
     $this->assertDatabaseHas('cinema_movies', [
@@ -99,6 +99,6 @@ it('imports MesSeances theaters, films and Paris-local showtimes', function () {
         'starts_at' => '2026-12-05 20:30:00',
         'version' => 'VOSTFR',
         'format' => 'IMAX',
-        'booking_url' => 'https://tickets.example.test/123',
+        'booking_url' => 'https://achat.cinema-semaphore.fr/123',
     ]);
 });
