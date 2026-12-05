@@ -43,7 +43,7 @@ class CinemaController extends Controller
                 'date' => $request->day(),
                 'radius_km' => $request->radius(),
                 'synced_at' => $syncedAt,
-                'available' => filled(config('services.messeances.base_url')),
+                'available' => Cinema::query()->exists(),
                 'syncing' => false,
             ],
         ]);
