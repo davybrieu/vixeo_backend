@@ -12,7 +12,6 @@ L'API MesSéances est en lecture seule et ne demande pas de clé.
 | Variable | Rôle | Par défaut |
 | --- | --- | --- |
 | `MESSEANCES_BASE_URL` | URL de base de l'API JSON | `https://messeances.fr/api/v1` |
-| `CINEMA_LOGO_SERVICE` | Service favicon utilisé si un cinéma possède un site web | Google S2 favicon |
 
 ## Synchronisation
 
@@ -23,7 +22,7 @@ php artisan cinemas:sync-messeances
 php artisan cinemas:sync-messeances --days=3
 ```
 
-Le scheduler lance une synchronisation des sept prochains jours toutes les six heures. Le
+Le scheduler lance une synchronisation des sept prochains jours toutes les 30 minutes. Le
 traitement est protégé contre les exécutions concurrentes et peut être relancé sans créer de
 doublons.
 
@@ -45,8 +44,8 @@ Cela évite de supprimer des séances en cas de réponse partielle ou d'indispon
 
 ## Données stockées
 
-- `cinemas` : identifiant MesSéances, slug, nom, adresse, ville, code postal, coordonnées et
-  informations de localisation.
+- `cinemas` : identifiant MesSéances, slug, nom, adresse, ville, code postal, coordonnées,
+  informations de localisation et domaine du site officiel (ou domaine de réservation en secours).
 - `cinema_movies` : slug MesSéances, titre, titre original, durée, affiche, genres et identifiant
   TMDb lorsqu'il est confirmé dans le catalogue.
 - `cinema_showtimes` : identifiant externe stable, cinéma, film, heure locale de Paris, langue,
@@ -63,7 +62,7 @@ Avec un compte (`auth:sanctum`) :
   distance, avec films et séances du jour.
 - `GET /api/v1/cinemas/places?q=` : recherche de villes et d'adresses via la Géoplateforme IGN.
 
-Les logos restent servis par `GET /api/v1/cinema-logos/{cinema}`.
+`logo_url` contient directement l'URL Google S2 Favicon construite avec le domaine du site du cinéma. Le domaine provient du champ website de MesSéances ; s'il manque, il est extrait de la première URL de réservation d'une séance. Aucun logo n'est téléchargé ni stocké par Vixeo. Si aucun domaine n'est disponible, `logo_url` vaut `null`.
 
 ## Ancien système
 
@@ -78,3 +77,7 @@ L'API MesSéances est publique et en lecture seule. Avant toute exploitation com
 doit disposer de l'autorisation de réutilisation applicable. Les valeurs d'énumération inconnues
 (langue ou format) doivent être conservées comme valeurs valides ou ramenées à `UNKNOWN` sans
 faire échouer la synchronisation.
+
+## Logos des cinémas
+
+Le backend conserve uniquement le domaine fourni par MesSéances. En son absence, il utilise le domaine d'une URL `booking_url` d'une séance du cinéma. Il ne déduit jamais de domaine à partir du nom de l'enseigne. L'API renvoie `https://www.google.com/s2/favicons?domain={host}&sz=128` dans `logo_url`. Les fichiers favicon ne sont jamais téléchargés ou enregistrés par Vixeo.
