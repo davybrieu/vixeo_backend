@@ -20,7 +20,7 @@ Schedule::command('vixeo:push-episodes')->everyFifteenMinutes()->withoutOverlapp
 Schedule::command('imdb:import')->hourlyAt(17)->withoutOverlapping(180)->runInBackground();
 
 // Cinema schedules from MesSéances; the import is batched and rate-limited by its client.
-Schedule::command('cinemas:sync-messeances --days=7')->everySixHours()->withoutOverlapping(120)->runInBackground();
+Schedule::command('cinemas:sync-messeances --days=7')->everyThirtyMinutes()->withoutOverlapping(120)->runInBackground();
 
 // The home prepared in the cache (CatalogWarmer): opening the app never waits for TMDb. More often
 // than its lists expire (services.tmdb.ttl.lists, an hour).
