@@ -81,6 +81,9 @@ return [
     'messeances' => [
         'base_url' => env('MESSEANCES_BASE_URL', 'https://messeances.fr/api/v1'),
     ],
+    'cinema_logos' => [
+        'service' => env('CINEMA_LOGO_SERVICE', 'https://www.google.com/s2/favicons'),
+    ],
 
     /*
     | Addresses and towns for the cinemas near a place: the Géoplateforme's geocoding (IGN, the
