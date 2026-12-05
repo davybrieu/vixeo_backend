@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property float|null $lat
  * @property float|null $lng
  * @property string|null $website
+ * @property string|null $image_url
  * @property int|null $screens
  * @property bool|null $art_et_essai
  * @property string|null $ticketing_url
