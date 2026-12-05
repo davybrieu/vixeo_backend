@@ -65,13 +65,19 @@ class MesSeancesSync
                     $date = CarbonImmutable::now('Europe/Paris')->startOfDay()->addDays($offset)->toDateString();
                     try {
                         $timeline = $this->client->timeline($date, $batch);
-                        $movieCatalog = $this->client->movies($batch, $date, $date, 1);
                         $movieMeta = [];
-                        foreach (($movieCatalog['items'] ?? []) as $item) {
-                            if (is_array($item) && isset($item['slug'])) {
-                                $movieMeta[(string) $item['slug']] = $item;
+                        $page = 1;
+                        do {
+                            $movieCatalog = $this->client->movies($batch, $date, $date, $page);
+                            foreach (($movieCatalog['items'] ?? []) as $item) {
+                                if (is_array($item) && isset($item['slug'])) {
+                                    $movieMeta[(string) $item['slug']] = $item;
+                                }
                             }
-                        }
+                            $pageSize = max(1, (int) ($movieCatalog['page_size'] ?? 100));
+                            $totalPages = max(1, (int) ceil(((int) ($movieCatalog['total'] ?? count($movieMeta))) / $pageSize));
+                            $page++;
+                        } while ($page <= $totalPages);
 
                         $movieRows = [];
                         $showtimeRows = [];
@@ -112,7 +118,6 @@ class MesSeancesSync
                                 $language = strtoupper((string) ($showtime['language'] ?? 'UNKNOWN'));
                                 $version = in_array($language, ['VF','VO','VOF','VOSTFR','VF_SME','VFSTF'], true) ? $language : 'UNKNOWN';
                                 $format = strtoupper((string) ($showtime['format'] ?? 'UNKNOWN'));
-                                if (strlen($format) > 12) $format = 'UNKNOWN';
                                 $stableId = hash('sha256', (string) ($showtime['provider'] ?? 'messeances').':'.$showtimeId);
 
                                 $showtimeRows[$stableId] = [
