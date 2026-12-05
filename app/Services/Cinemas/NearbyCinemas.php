@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The cinemas near a place that show something on a day (docs/cinemas.md), the nearest first, 20
- * per page, each with its films and their showtimes: read from the copy of `cinemas:sync`, never
- * from API Cinéma (whose quota is kept for the sync). A fixed number of queries per page.
+ * per page, each with its films and their showtimes: read from the local MesSéances snapshot. A fixed number
+ * of queries per page.
  */
 class NearbyCinemas
 {
