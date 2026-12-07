@@ -108,7 +108,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
         // de l'année », reviews and their comments, the social part of a title page.
         Route::get('profiles/{username}/activity', [FeedController::class, 'activity'])->name('profiles.activity');
         Route::get('profiles/{username}/lists', [SocialProfileController::class, 'lists'])->name('profiles.lists');
-        Route::get('profiles/{username}/stats', [DiaryController::class, 'stats'])->name('profiles.stats');
         Route::get('profiles/{username}/statistics', [DiaryController::class, 'statistics'])->name('profiles.statistics');
         Route::get('friends/watched', [FriendsWatchedController::class, 'index'])->name('friends.watched');
         Route::get('reviews/{review}', [ReviewSocialController::class, 'show'])->whereNumber('review')->name('reviews.show');

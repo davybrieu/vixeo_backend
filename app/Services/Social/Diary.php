@@ -2,7 +2,6 @@
 
 namespace App\Services\Social;
 
-use App\Enums\RatedType;
 use App\Models\DiaryEntry;
 use App\Models\Profile;
 use App\Models\ProfileItem;
@@ -105,80 +104,6 @@ class Diary
         ])->values()->all();
     }
 
-    /**
-     * The « Bilan de l'année » of [profile]: what it watched in [year] (UTC), its genres, months
-     * and best ratings.
-     *
-     * @return array<string, mixed>
-     */
-    public function stats(Profile $profile, int $year): array
-    {
-        $from = CarbonImmutable::create($year, 1, 1, 0, 0, 0, 'UTC');
-        $entries = DiaryEntry::query()->where('profile_id', $profile->id)
-            ->where('watched_at', '>=', $from)->where('watched_at', '<', $from->addYear())->get();
-        $this->complete($entries);
-
-        $genres = [];
-        foreach ($entries as $entry) {
-            foreach ($entry->genres ?? [] as $genre) {
-                $genres[$genre] = ($genres[$genre] ?? 0) + 1;
-            }
-        }
-        arsort($genres);
-        $months = array_fill(0, 12, 0);
-        foreach ($entries as $entry) {
-            $months[(int) $entry->watched_at->format('n') - 1]++;
-        }
-        $shows = $entries->where('media_type', 'tv')->groupBy('tmdb_id')->sortByDesc(fn (Collection $g) => $g->count());
-        $topShow = $shows->first();
-
-        $reviews = TmdbRating::query()->where('profile_id', $profile->id)
-            ->where('rated_at', '>=', $from)->where('rated_at', '<', $from->addYear())->get();
-        $best = $reviews->where('type', '!=', RatedType::Episode)
-            ->sortBy([['value', 'desc'], ['rated_at', 'desc']])->take(5)->values();
-
-        return [
-            'year' => $year,
-            /** Movies, TV shows and episodes logged. */
-            'entries_count' => (int) $entries->count(),
-            'movies_count' => (int) $entries->where('media_type', 'movie')->count(),
-            'episodes_count' => (int) $entries->whereNotNull('episode_number')->count(),
-            'shows_count' => (int) $shows->count(),
-            'rewatches_count' => (int) $entries->where('rewatch', true)->count(),
-            /** Minutes watched (movies and episodes whose length TMDb knows). */
-            'minutes' => (int) $entries->sum(fn (DiaryEntry $e) => $e->media_type === 'tv' && $e->episode_number === null ? 0 : (int) $e->runtime),
-            /**
-             * Entries per month, January first.
-             *
-             * @var list<int>
-             */
-            'months' => $months,
-            /** The 5 genres seen most. */
-            'genres' => collect(array_slice($genres, 0, 5, true))->map(fn (int $count, string $name) => ['name' => $name, 'count' => $count])->values()->all(),
-            'ratings_count' => (int) $reviews->count(),
-            'average_rating' => $reviews->isEmpty() ? null : round((float) $reviews->avg('value'), 1),
-            /**
-             * The best rated movies and TV shows of the year.
-             *
-             * @var list<array{type: string, id: int, title: string, poster_url: string|null, value: float}>
-             */
-            'best_rated' => $best->map(fn (TmdbRating $r) => [
-                'type' => $r->type->value === 'movie' ? 'movie' : 'tv',
-                'id' => (int) $r->tmdb_id,
-                'title' => (string) $r->title,
-                'poster_url' => F::image($r->poster_path, 'w342'),
-                'value' => (float) $r->value,
-            ])->all(),
-            /** The TV show with the most entries. */
-            'top_show' => $topShow === null ? null : [
-                'id' => (int) $topShow->first()->tmdb_id,
-                'title' => (string) $topShow->first()->title,
-                'poster_url' => $topShow->first()->poster_url === null ? null : (string) $topShow->first()->poster_url,
-                'entries_count' => (int) $topShow->count(),
-            ],
-        ];
-    }
-
     /** @param  array<string, mixed>  $fields */
     private function write(Profile $profile, array $fields, CarbonImmutable $at, ?bool $rewatch): DiaryEntry
     {
@@ -201,26 +126,6 @@ class Diary
         $this->activities->watched($entry);
 
         return $entry;
-    }
-
-    /**
-     * Length and genres of the entries written while TMDb was down.
-     *
-     * @param  Collection<int, DiaryEntry>  $entries
-     */
-    private function complete(Collection $entries): void
-    {
-        $missing = $entries->filter(fn (DiaryEntry $e) => $e->genres === null)->take(200);
-        if ($missing->isEmpty()) {
-            return;
-        }
-        $snapshots = $this->snapshots->of($missing->map(fn (DiaryEntry $e) => "{$e->media_type}:{$e->tmdb_id}")->unique()->values()->all());
-        foreach ($missing as $entry) {
-            $snapshot = $snapshots["{$entry->media_type}:{$entry->tmdb_id}"] ?? null;
-            if ($snapshot !== null) {
-                $entry->forceFill(['runtime' => $snapshot['runtime'], 'genres' => $snapshot['genres']])->save();
-            }
-        }
     }
 
     private static function key(string $type, int $id, ?int $season, ?int $episode): string

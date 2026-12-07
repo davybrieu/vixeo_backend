@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Viewings (the history of what a profile watched, behind its « Activité ») and the « Bilan de
- * l'année » (docs/social.md). The app no longer shows a « Journal » (developer's request,
+ * Viewings (the history of what a profile watched, behind its « Activité ») and the « Statistiques »
+ * of a profile (docs/social.md; no « Bilan de l'année » any more, developer's request, 07/12/2026). The app no longer shows a « Journal » (developer's request,
  * 23/11/2026).
  *
  * @tags Social
@@ -24,20 +24,6 @@ class DiaryController extends Controller
     use ResolvesSocialProfiles;
 
     public function __construct(private Diary $diary) {}
-
-    /**
-     * A member's « Bilan de l'année ».
-     *
-     * `year` (this year by default): titles, episodes, minutes, months, genres, best ratings.
-     */
-    public function stats(Request $request, string $username): JsonResponse
-    {
-        $member = $this->visibleMember($request, $username);
-        $year = $request->integer('year') ?: (int) now()->year;
-        abort_if($year < 1990 || $year > (int) now()->year, 422, __('Choose a year.'));
-
-        return response()->json(['data' => $this->diary->stats($member, $year)]);
-    }
 
     /**
      * A member's « Statistiques » and « personnalité » of viewer.

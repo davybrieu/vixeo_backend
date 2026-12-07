@@ -195,14 +195,11 @@ describe('viewings', function () {
         socialReview($lea, 550, 8.5);
 
         expect(DiaryEntry::query()->count())->toBe(2);
-        as_($lea)->getJson('/api/v1/social/profiles/lea/stats?year=2026')->assertOk()
-            ->assertJsonPath('data.entries_count', 2)
-            ->assertJsonPath('data.movies_count', 2)
-            ->assertJsonPath('data.rewatches_count', 1)
-            ->assertJsonPath('data.minutes', 278)
-            ->assertJsonPath('data.months.2', 1)
-            ->assertJsonPath('data.genres.0', ['name' => 'Drame', 'count' => 2])
-            ->assertJsonPath('data.best_rated.0.value', 8.5);
+        // No « Bilan de l'année » any more (developer's request, 07/12/2026): the « Statistiques ».
+        as_($lea)->getJson('/api/v1/social/profiles/lea/stats?year=2026')->assertNotFound();
+        as_($lea)->getJson('/api/v1/social/profiles/lea/statistics?year=2026')->assertOk()
+            ->assertJsonPath('data.figures.movies', 1)
+            ->assertJsonPath('data.figures.rewatches', 1);
 
         // No « Journal » any more: neither read nor deleted by the app.
         as_($lea)->getJson('/api/v1/social/profiles/lea/diary')->assertNotFound();

@@ -316,10 +316,8 @@ devient « vu » par la synchronisation (le lecteur à la fin, le bouton « Vu �
 `ProfileSync::push`, après la transaction), daté du `watched_at` du changement ; un épisode vu
 jusqu'au bout ou un nouveau visionnage s'ajoute par `POST /profiles/{id}/diary` (`item`, saison et
 épisode facultatifs, `watched_at`), marqué `rewatch` quand le titre était déjà vu. Chaque entrée va
-au fil et à l'« Activité » du profil. `GET /social/profiles/{pseudo}/stats?year=` (« Bilan de
-l'année » : titres, films, épisodes, séries, revisionnages, minutes, mois, 5 genres, meilleures
-notes, série la plus vue ; durée et genres tirés de TMDb à l'écriture, complétés à la lecture si
-TMDb était en panne).
+au fil et à l'« Activité » du profil, et aux « Statistiques » (durée et genres tirés de TMDb à
+l'écriture). Plus de « Bilan de l'année » (`…/stats`, supprimé le 07/12/2026).
 
 ### Page d'un titre (`GET /social/titles/{type}/{id}`)
 
@@ -384,6 +382,20 @@ les entrées sans heure d'un import sont écartées), `decades`, `ratings` (rép
 séries », « Critique », « Exigeant », « Enthousiaste », « Explorateur », « Fan de drame »,
 « Nostalgique », « Fidèle », « Assidu », « Collectionneur »…) et jusqu'à 4 autres (`traits`) ;
 null sous 5 entrées. Visible comme le reste du profil (compte privé : abonnés seulement).
+
+**`styles`** (demande du développeur, 07/12/2026, comme Bingers ; ce que montrent les applis à la
+place de `personality`, `App\Services\Social\ViewerStyles`) : les styles du spectateur, chacun avec
+**où il se place parmi les spectateurs de Vixeo** (`top_percent` : 1 à 100, « Top 3 % des
+utilisateurs de Vixeo »), le mieux placé d'abord, 8 au plus, rien sous 5 entrées : « Cinéphile »
+(plus de films que de séries ; comparé : films vus), « Sériephile » (épisodes), « Binge-watcheur »
+(épisodes en un jour), « Marathonien » (minutes), « Oiseau de nuit », « Lève-tôt », « Spectateur
+du week-end » (part des visionnages), « Critique » (avis), « Explorateur » (genres), « Fan de
+drame » (part du genre préféré), « Nostalgique » (titres d'avant 2000), « Fidèle » (revus). La
+comparaison porte sur tous les profils d'au moins 5 entrées de la même période, lus en une passe
+du journal et gardés 3 h en cache.
+
+Plus de **« Bilan de l'année »** (`GET /social/profiles/{pseudo}/stats` supprimé, demande du
+développeur, 07/12/2026) : les applis le remplacent par l'onglet « Statistiques ».
 
 ## Vu par tes amis (accueil)
 

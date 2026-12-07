@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 class ProfileStatistics
 {
+    public function __construct(private ViewerStyles $styles) {}
+
     /** Where the hours and days of the week are counted. */
     public const TIMEZONE = 'Europe/Paris';
 
@@ -115,6 +117,14 @@ class ProfileStatistics
                 'value' => (float) $r->value,
             ])->values()->all(),
             'personality' => $this->personality($figures, $genres, $hours, $weekdays, $decades),
+            /**
+             * The styles of the viewer, like Bingers (« Cinéphile », « Oiseau de nuit »…), each with
+             * where the profile stands among the viewers of Vixeo (`top_percent`: « Top 3 % »), the
+             * best placed first; empty below 5 entries.
+             *
+             * @var list<array{key: string, name: string, emoji: string, description: string, top_percent: int}>
+             */
+            'styles' => $this->styles->for($entries, (int) $reviews->count(), $year),
         ];
     }
 

@@ -327,7 +327,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (titre,
   description, 100 titres **dans l'ordre choisi** ; plus de `kind` top / liste depuis le 23/11/2026 :
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et
-  listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu, bilan
+  listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan de l'année depuis le 07/12/2026
   `stats`), `TitleSocial` (`GET /social/titles/{type}/{id}` : abonnés qui l'ont vu et leur moyenne,
   avis populaires, listes), `Taste` (compatibilité, `GET /social/suggestions`), fil « Pour toi » (`Feed::forYou`,
   `GET /social/feed/for-you?page=`, onglet par défaut des applis) à côté de « Abonnements », `Reports`
@@ -342,7 +342,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   ni description ; pas une ligne de `profile_lists`. Onglets de la page d'un profil : Activité,
   Listes, Avis, Aimés, Vus (`GET /social/profiles/{pseudo}/watched`) ; **plus de « Journal »**
   (supprimé le 23/11/2026 : ni `GET …/diary` ni `DELETE /profiles/{id}/diary/{entrée}` ;
-  `diary_entries` reste la source des visionnages, du fil et du bilan).
+  `diary_entries` reste la source des visionnages, du fil et des statistiques).
   Tests : `tests/Feature/Api/V1/SocialNetworkTest.php`.
 - **Commentaires d'un film ou d'une série, comme sur Twitter** (demande du développeur, 30/11/2026 ;
   doc : `docs/social.md`) : `title_comments` (réponses à tout commentaire par `parent_id`, J'aime
@@ -456,7 +456,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   par `ProfileSync` / `TmdbRatings` **sans rien envoyer au fil** (`Activities::quietly`) ;
   `GET /me/imports/{id}` donne où il en est. Tests : `ImportsAndStatisticsTest.php`.
 - **Statistiques et personnalité** (07/12/2026 ; `docs/social.md`) :
-  `GET /social/profiles/{pseudo}/statistics?year=` (`ProfileStatistics`). **Vu par tes amis** :
+  `GET /social/profiles/{pseudo}/statistics?year=` (`ProfileStatistics`), avec les **styles** du
+  spectateur et leur « Top 3 % des utilisateurs de Vixeo » (`ViewerStyles`, `styles[].top_percent`,
+  comme Bingers). **Plus de « Bilan de l'année »** (`…/stats` supprimé, 07/12/2026). **Vu par tes amis** :
   `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis).
 
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`

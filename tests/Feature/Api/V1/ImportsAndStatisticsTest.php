@@ -192,6 +192,37 @@ it('gives the statistics of a profile and the viewer they draw', function () {
         ->assertJsonPath('data.personality', null);
 });
 
+it('gives the styles of a viewer, with where it stands among the viewers of Vixeo', function () {
+    $entry = fn ($profile, string $type, int $id, ?int $episode, string $at) => DiaryEntry::query()->create([
+        'profile_id' => $profile->id, 'media_type' => $type, 'tmdb_id' => $id, 'season_number' => $episode === null ? null : 1,
+        'episode_number' => $episode, 'title' => "Titre {$id}", 'year' => 2020, 'watched_at' => CarbonImmutable::parse($at),
+        'runtime' => 100, 'genres' => ['Drame'], 'created_at' => now(),
+    ]);
+    // Léa: 8 movies (more movies than TV shows: « Cinéphile »); Max: 5; Zoé: 6 episodes of a show.
+    $lea = importer_member('lea');
+    $max = importer_member('max');
+    $zoe = importer_member('zoe');
+    for ($i = 1; $i <= 8; $i++) {
+        $entry($lea, 'movie', 100 + $i, null, "2026-11-0{$i}T19:00:00Z");
+    }
+    for ($i = 1; $i <= 5; $i++) {
+        $entry($max, 'movie', 200 + $i, null, "2026-11-0{$i}T19:00:00Z");
+    }
+    for ($i = 1; $i <= 6; $i++) {
+        $entry($zoe, 'tv', 1399, $i, '2026-11-02T19:00:00Z');
+    }
+    Sanctum::actingAs($lea->user);
+
+    $styles = collect($this->getJson('/api/v1/social/profiles/lea/statistics')->assertOk()->json('data.styles'))->keyBy('key');
+    expect($styles['cinephile'])->toMatchArray(['name' => 'Cinéphile', 'emoji' => '🎬', 'top_percent' => 34])
+        ->and($styles->has('series_addict'))->toBeFalse();
+
+    $zoeStyles = collect($this->getJson('/api/v1/social/profiles/zoe/statistics')->assertOk()->json('data.styles'))->keyBy('key');
+    expect($zoeStyles['series_addict']['top_percent'])->toBe(34)
+        ->and($zoeStyles['binge_watcher']['name'])->toBe('Binge-watcheur')
+        ->and($zoeStyles->has('cinephile'))->toBeFalse();
+});
+
 it('gives the movies and TV shows friends watched, the most watched first', function () {
     $me = importer_member('lea');
     $max = importer_member('max');

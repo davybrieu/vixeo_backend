@@ -11251,230 +11251,6 @@
                 }
             }
         },
-        "/v1/social/profiles/{username}/stats": {
-            "get": {
-                "operationId": "v1.social.profiles.stats",
-                "description": "`year` (this year by default): titles, episodes, minutes, months, genres, best ratings.",
-                "summary": "A member's \u00ab Bilan de l'ann\u00e9e \u00bb",
-                "tags": [
-                    "Social",
-                    "Diary"
-                ],
-                "parameters": [
-                    {
-                        "name": "username",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "year": {
-                                                    "type": "integer"
-                                                },
-                                                "entries_count": {
-                                                    "type": "integer",
-                                                    "description": "Movies, TV shows and episodes logged."
-                                                },
-                                                "movies_count": {
-                                                    "type": "integer"
-                                                },
-                                                "episodes_count": {
-                                                    "type": "integer"
-                                                },
-                                                "shows_count": {
-                                                    "type": "integer"
-                                                },
-                                                "rewatches_count": {
-                                                    "type": "integer"
-                                                },
-                                                "minutes": {
-                                                    "type": "integer",
-                                                    "description": "Minutes watched (movies and episodes whose length TMDb knows)."
-                                                },
-                                                "months": {
-                                                    "type": "array",
-                                                    "description": "Entries per month, January first.",
-                                                    "items": {
-                                                        "type": "integer"
-                                                    }
-                                                },
-                                                "genres": {
-                                                    "type": "array",
-                                                    "description": "The 5 genres seen most.",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "name": {
-                                                                "type": "string"
-                                                            },
-                                                            "count": {
-                                                                "type": "integer"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "name",
-                                                            "count"
-                                                        ]
-                                                    }
-                                                },
-                                                "ratings_count": {
-                                                    "type": "integer"
-                                                },
-                                                "average_rating": {
-                                                    "type": [
-                                                        "number",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "best_rated": {
-                                                    "type": "array",
-                                                    "description": "The best rated movies and TV shows of the year.",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "type": {
-                                                                "type": "string"
-                                                            },
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "title": {
-                                                                "type": "string"
-                                                            },
-                                                            "poster_url": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "value": {
-                                                                "type": "number"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "type",
-                                                            "id",
-                                                            "title",
-                                                            "poster_url",
-                                                            "value"
-                                                        ]
-                                                    }
-                                                },
-                                                "top_show": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
-                                                    ],
-                                                    "description": "The TV show with the most entries.",
-                                                    "properties": {
-                                                        "id": {
-                                                            "type": "integer"
-                                                        },
-                                                        "title": {
-                                                            "type": "string"
-                                                        },
-                                                        "poster_url": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "entries_count": {
-                                                            "type": "integer"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "id",
-                                                        "title",
-                                                        "poster_url",
-                                                        "entries_count"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "year",
-                                                "entries_count",
-                                                "movies_count",
-                                                "episodes_count",
-                                                "shows_count",
-                                                "rewatches_count",
-                                                "minutes",
-                                                "months",
-                                                "genres",
-                                                "ratings_count",
-                                                "average_rating",
-                                                "best_rated",
-                                                "top_show"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "An error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Choisissez une ann\u00e9e."
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/v1/social/profiles/{username}/statistics": {
             "get": {
                 "operationId": "v1.social.profiles.statistics",
@@ -11767,6 +11543,37 @@
                                                         "description",
                                                         "traits"
                                                     ]
+                                                },
+                                                "styles": {
+                                                    "type": "array",
+                                                    "description": "The styles of the viewer, like Bingers (\u00ab Cin\u00e9phile \u00bb, \u00ab Oiseau de nuit \u00bb\u2026), each with\nwhere the profile stands among the viewers of Vixeo (`top_percent`: \u00ab Top 3 % \u00bb), the\nbest placed first; empty below 5 entries.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "emoji": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": "string"
+                                                            },
+                                                            "top_percent": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "name",
+                                                            "emoji",
+                                                            "description",
+                                                            "top_percent"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
@@ -11780,7 +11587,8 @@
                                                 "ratings",
                                                 "top_shows",
                                                 "best_rated",
-                                                "personality"
+                                                "personality",
+                                                "styles"
                                             ]
                                         }
                                     },
