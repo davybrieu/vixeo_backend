@@ -18,7 +18,7 @@ class SendMessageRequest extends FormRequest
             /** A title, a review, a list or a comment sent with the message (« Recommander à un ami »). */
             'share' => ['sometimes', 'array:type,id'],
             /** `title`, `review`, `list` or `comment`. */
-            'share.type' => ['required_with:share', 'string', Rule::in(['title', 'review', 'list', 'comment'])],
+            'share.type' => ['required_with:share', 'string', Rule::in(['title', 'review', 'list', 'comment', 'profile'])],
             /** `movie:550` for a title, the `review_id` of a review, the id of a list or of a comment. */
             'share.id' => ['required_with:share', 'string', 'max:40'],
         ];

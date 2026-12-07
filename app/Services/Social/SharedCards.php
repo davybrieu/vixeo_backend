@@ -9,7 +9,7 @@ use App\Models\TmdbRating;
 use App\Services\Tmdb\TmdbFormat as F;
 
 /**
- * A title, a review, a list or a comment sent in a message (« Recommander à un ami »,
+ * A title, a review, a list, a comment or a member's page sent in a message (« Recommander à un ami »,
  * « Envoyer à un ami » of a comment, docs/messagerie.md):
  * what the conversation shows of it, kept with the message when it is sent. The sender must see it
  * (404 otherwise); the recipient opens it from the card.
@@ -25,6 +25,7 @@ class SharedCards
             'title' => $this->title($id),
             'review' => $this->review($sender, $id),
             'comment' => $this->comment($sender, $id),
+            'profile' => $this->profile($sender, $id),
             default => $this->list($sender, $id),
         };
     }
@@ -81,6 +82,20 @@ class SharedCards
             'excerpt' => $comment->contains_spoilers ? null : SocialNotifications::commentText($comment, 140),
             'author' => SocialCards::identity($comment->profile),
         ];
+    }
+
+    /**
+     * A member's page (« Partager le profil » → « Envoyer à un ami », 07/12/2026): [id] is its
+     * username. Even a private account's page can be sent (its header is public).
+     *
+     * @return array<string, mixed>
+     */
+    private function profile(Profile $sender, string $id): array
+    {
+        $profile = Profile::query()->where('username', $id)->whereNull('suspended_at')->first();
+        abort_if($profile === null || $this->audience->isBlocked($sender, $profile), 404);
+
+        return ['type' => 'profile', 'author' => SocialCards::identity($profile)];
     }
 
     /** @return array<string, mixed> */

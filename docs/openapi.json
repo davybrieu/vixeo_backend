@@ -21040,7 +21040,8 @@
                                     "title",
                                     "review",
                                     "list",
-                                    "comment"
+                                    "comment",
+                                    "profile"
                                 ]
                             },
                             "id": {
