@@ -241,6 +241,7 @@ return [
         'lat' => 'latitude',
         'lng' => 'longitude',
         'radius_km' => 'rayon',
+        'cinemas' => 'cinémas',
         'date' => 'date',
         'page' => 'page',
         'genre' => 'genre',

@@ -23,24 +23,29 @@ php artisan cinemas:sync-messeances --days=3
 ```
 
 Le scheduler lance une synchronisation des sept prochains jours toutes les 30 minutes. Le
-traitement est protégé contre les exécutions concurrentes et peut être relancé sans créer de
+traitement est protégé contre les exécutions concurrentes (verrou du cache : une passe en cours
+fait répondre « Une autre synchronisation est en cours. ») et peut être relancé sans créer de
 doublons.
 
-Le client respecte la limite documentée de MesSéances (environ une requête par seconde), traite
-les réponses HTTP 429 avec `Retry-After`, et regroupe les cinémas par lots de 100 maximum pour
-`/api/v1/timeline`. Les dates de requête sont des dates locales de Paris ; les timestamps des
-séances sont convertis en heure `Europe/Paris` avant stockage dans le read model Vixeo.
+Le client (`MesSeancesClient`) respecte la limite documentée de MesSéances (environ une requête
+par seconde : les appels sont espacés d'une seconde), traite les réponses HTTP 429 avec
+`Retry-After` (4 fois au plus) et s'annonce avec l'agent `Vixeo`. Les dates de requête sont des
+dates locales de Paris ; les horaires UTC des séances sont convertis en heure `Europe/Paris`
+avant stockage.
 
-La synchronisation importe :
-1. l'annuaire `GET /theaters` ;
-2. les séances quotidiennes `GET /timeline?date=...&theaters=...` ;
-3. les métadonnées des films via `GET /movies`, afin de récupérer notamment les identifiants
-   TMDb confirmés, les genres, la date de sortie et les affiches.
+Une passe (`MesSeancesSync`) :
+1. lit l'annuaire `GET /theaters` (upsert ; le site n'est jamais effacé) ;
+2. par lot de 100 cinémas, lit **une seule fois** le catalogue des films de toute la période
+   (`GET /movies?date=…&date_to=…&theaters=…&facets=none`, pages de 100) : identifiants TMDb
+   confirmés, genres, dates de sortie, affiches ;
+3. puis une `GET /timeline?date=…&theaters=…` par jour, **seulement pour les jours où un cinéma du
+   lot a des séances** (`available_dates` de l'annuaire ; un cinéma qui ne les donne pas fait
+   toujours demander le jour).
 
-Les identifiants de cinéma, de film et de séance sont dérivés des identifiants/ slugs stables de
-MesSéances. Les données sont enregistrées par upsert. Une absence dans une réponse n'entraîne
-jamais la suppression d'une séance : seules les séances dont l'heure est passée sont nettoyées.
-Cela évite de supprimer des séances en cas de réponse partielle ou d'indisponibilité.
+Une timeline qui répond est l'état complet de ce jour pour le lot : les séances qu'elle ne donne
+plus (annulées) sont supprimées. Un jour en échec (erreur réseau, 5xx) garde ses séances jusqu'à
+la passe suivante ; un lot dont le catalogue des films échoue est passé. Les séances passées sont
+nettoyées à chaque passe.
 
 ## Données stockées
 
@@ -58,11 +63,18 @@ sert plus à générer le calendrier des sorties hebdomadaires.
 
 Avec un compte (`auth:sanctum`) :
 
-- `GET /api/v1/cinemas/nearby?lat=&lng=&date=&page=` : cinémas dans le rayon demandé, triés par
-  distance, avec films et séances du jour.
+- `GET /api/v1/cinemas/nearby?lat=&lng=&date=&page=&radius_km=&genre=&cinemas=` : cinémas dans
+  le rayon demandé (20 km par défaut, 100 au plus), triés par distance, 20 par page, avec films
+  et séances du jour (aujourd'hui : à partir de maintenant). Filtres facultatifs : `genre` (les
+  films de ce genre et les cinémas qui en passent un) et `cinemas` (identifiants séparés par des
+  virgules, 50 au plus). `meta` : `genres` (genres des films du rayon ce jour-là, quels que soient
+  les filtres, page 1 seulement, sinon `null`), `synced_at` (ISO 8601, dernière copie),
+  `available`, `syncing` (toujours faux, gardé pour les anciennes applis).
 - `GET /api/v1/cinemas/places?q=` : recherche de villes et d'adresses via la Géoplateforme IGN.
 
-`logo_url` contient directement l'URL Google S2 Favicon construite avec le domaine du site du cinéma. Le domaine provient du champ website de MesSéances ; s'il manque, il est extrait de la première URL de réservation d'une séance. Aucun logo n'est téléchargé ni stocké par Vixeo. Si aucun domaine n'est disponible, `logo_url` vaut `null`.
+`logo_url` contient directement l'URL Google S2 Favicon construite avec le domaine du site du
+cinéma (`App\Support\CinemaWebsite`). MesSéances ne donne pas de site : le domaine est celui de la
+première URL de réservation d'une séance (jamais un domaine de chaîne deviné). Aucun logo n'est téléchargé ni stocké par Vixeo. Si aucun domaine n'est disponible, `logo_url` vaut `null`.
 
 ## Ancien système
 

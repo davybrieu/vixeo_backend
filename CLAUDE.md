@@ -433,10 +433,16 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - **Sorties / séances de cinéma** (refonte du 05/12/2026, doc : `docs/cinemas.md`) :
   les cinémas proches et leurs séances proviennent de l'API JSON publique MesSéances
   (`MESSEANCES_BASE_URL`, aucune clé), importée par `php artisan cinemas:sync-messeances`
-  toutes les six heures. Le client respecte la limite d'environ une requête par seconde et les
-  lots de 100 cinémas de `/api/v1/timeline`, gère les 429 et conserve le read model local
-  `cinemas`, `cinema_movies`, `cinema_showtimes`. Les horaires UTC de la source sont convertis
-  en heure locale `Europe/Paris`; une absence dans une réponse ne supprime jamais une séance.
+  toutes les 30 minutes (`MesSeancesSync`, un verrou contre les passes simultanées). Le client
+  (`MesSeancesClient`, seul point d'appel) espace ses appels d'une seconde et gère les 429 ; par
+  lot de 100 cinémas, un seul catalogue des films pour toute la période (`/movies`, `facets=none`)
+  puis une `/timeline` par jour où un cinéma du lot a des séances (`available_dates`). Read model
+  local `cinemas`, `cinema_movies`, `cinema_showtimes` ; horaires UTC convertis en heure
+  `Europe/Paris`. Une timeline qui répond est l'état complet du jour pour le lot (séances
+  annulées supprimées) ; un jour en échec garde ses séances. `GET /cinemas/nearby` filtre aussi
+  par `genre` et `cinemas` (côté API : la pagination reste juste) et donne `meta.genres` ; logos :
+  `App\Support\CinemaWebsite` (favicon Google du domaine des liens de réservation). Tests :
+  `tests/Feature/Api/V1/CinemasTest.php`.
   TMDb reste utilisé pour les fiches et les identifiants confirmés des films, pas pour un calendrier
   hebdomadaire. L'ancien endpoint `/catalog/releases`, `WeeklyReleases`, sa commande et ses tests
   ont été supprimés ; les tables techniques `api_cinema_states` et `cinema_areas` sont supprimées
@@ -574,8 +580,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   et spoilers, bilan de l'année, fiche sociale d'un titre, goûts en commun et comptes à
   suivre, blocage partout et masquage, signalements et modération, partage dans les messages,
   note en fin de lecture, premier lancement (`docs/social.md`, `docs/moderation.md`).
-- Fait aussi (30/11/2026) : séances de cinéma d'API Cinéma (synchronisation toutes les 30 min,
-  cinémas proches d'un lieu, logos) pour la page « Sorties » (`docs/cinemas.md`).
+- Fait aussi (30/11/2026, source remplacée le 05/12/2026) : séances de cinéma de MesSéances
+  (synchronisation toutes les 30 min, cinémas proches d'un lieu, filtres genre et cinémas, logos)
+  pour la page « Sorties au cinéma » (`docs/cinemas.md`).
 - Prochaine étape possible : configuration distante.
 - Écarté : serveurs multimédias de l'utilisateur (Jellyfin / Plex / Emby), la lecture passe par
   les serveurs de Vixeo.

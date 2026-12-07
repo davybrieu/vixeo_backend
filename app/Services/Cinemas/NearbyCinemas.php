@@ -31,14 +31,20 @@ class NearbyCinemas
     }
 
     /**
+     * [genre]: only the films of this genre (and the cinemas that show one); [cinemaIds]: only these
+     * cinemas. `genres`: the genres of the films shown within the radius that day (page 1 only,
+     * whatever the filters), for the apps' filter.
+     *
+     * @param  list<string>  $cinemaIds
      * @return array{
      *     cinemas: list<array{cinema: Cinema, distance_km: float, movies: list<array{movie: CinemaMovie, showtimes: list<CinemaShowtime>}>}>,
      *     page: int,
      *     total_pages: int,
      *     total_results: int,
+     *     genres: list<string>|null,
      * }
      */
-    public function find(float $lat, float $lng, int $radiusKm, string $date, int $page): array
+    public function find(float $lat, float $lng, int $radiusKm, string $date, int $page, ?string $genre = null, array $cinemaIds = []): array
     {
         [$from, $to] = self::window($date);
 
@@ -59,10 +65,20 @@ class NearbyCinemas
         foreach ($candidates as $candidate) {
             $distance = self::distance($lat, $lng, (float) $candidate->lat, (float) $candidate->lng);
             if ($distance <= $radiusKm) {
-                $distances[$candidate->id] = $distance;
+                $distances[(string) $candidate->id] = $distance;
             }
         }
         asort($distances);
+        $genres = null;
+        if ($page === 1 || $genre !== null) {
+            [$genres, $showing] = $this->genres(array_keys($distances), $from, $to, $genre);
+            if ($genre !== null) {
+                $distances = array_intersect_key($distances, array_flip($showing));
+            }
+        }
+        if ($cinemaIds !== []) {
+            $distances = array_intersect_key($distances, array_flip($cinemaIds));
+        }
 
         $total = count($distances);
         $ids = array_slice(array_keys($distances), ($page - 1) * self::PER_PAGE, self::PER_PAGE);
@@ -85,7 +101,7 @@ class NearbyCinemas
             $byMovie = [];
             foreach ($showtimes->where('cinema_id', $id) as $showtime) {
                 $movie = $movies->get($showtime->movie_id);
-                if (! $movie instanceof CinemaMovie) {
+                if (! $movie instanceof CinemaMovie || ($genre !== null && ! in_array($genre, $movie->genres ?? [], true))) {
                     continue;
                 }
                 $byMovie[$movie->id] ??= ['movie' => $movie, 'showtimes' => []];
@@ -106,7 +122,49 @@ class NearbyCinemas
             'page' => $page,
             'total_pages' => max(1, (int) ceil($total / self::PER_PAGE)),
             'total_results' => $total,
+            'genres' => $genres,
         ];
+    }
+
+    /**
+     * The genres of the films [cinemaIds] show in the window (alphabetical order), and the cinemas
+     * that show a film of [genre].
+     *
+     * @param  list<string>  $cinemaIds
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function genres(array $cinemaIds, string $from, string $to, ?string $genre): array
+    {
+        if ($cinemaIds === []) {
+            return [[], []];
+        }
+        $pairs = DB::table('cinema_showtimes')
+            ->whereIn('cinema_id', $cinemaIds)
+            ->whereBetween('starts_at', [$from, $to])
+            ->distinct()
+            ->get(['cinema_id', 'movie_id']);
+        $genresOf = [];
+        foreach ($pairs->pluck('movie_id')->unique()->chunk(500) as $chunk) {
+            foreach (CinemaMovie::query()->whereIn('id', $chunk->values())->get(['id', 'genres']) as $movie) {
+                $genresOf[(string) $movie->id] = array_values(array_filter($movie->genres ?? [], 'is_string'));
+            }
+        }
+
+        $all = [];
+        $showing = [];
+        foreach ($pairs as $pair) {
+            $list = $genresOf[(string) $pair->movie_id] ?? [];
+            foreach ($list as $name) {
+                $all[$name] = true;
+            }
+            if ($genre !== null && in_array($genre, $list, true)) {
+                $showing[(string) $pair->cinema_id] = true;
+            }
+        }
+        $all = array_keys($all);
+        class_exists(\Collator::class) ? (new \Collator('fr_FR'))->sort($all) : sort($all);
+
+        return [array_values($all), array_keys($showing)];
     }
 
     /**

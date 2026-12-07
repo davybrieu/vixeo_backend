@@ -4163,7 +4163,7 @@
         "/v1/cinemas/nearby": {
             "get": {
                 "operationId": "v1.cinemas.nearby",
-                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOST\u2026, formats). Today: from now\non. The place is recorded (on a grid of about 2 km, without the account) so that its\nshowtimes are copied: a place never copied is copied right after the response",
+                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOSTFR, VF_SME, VFSTF\u2026, formats\nIMAX, 3D, 4DX\u2026). Today: from now on. Filters: a genre, some cinemas",
                 "tags": [
                     "Cin\u00e9mas",
                     "Cinema"
@@ -4194,7 +4194,7 @@
                     {
                         "name": "radius_km",
                         "in": "query",
-                        "description": "Distance at most, in km (default: the radius copied around each place, 10; 100 at most).",
+                        "description": "Distance at most, in km (default: 20; 100 at most).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -4208,6 +4208,31 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "genre",
+                        "in": "query",
+                        "description": "Only the films of this genre (one of `meta.genres`), and the cinemas that show one.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "cinemas",
+                        "in": "query",
+                        "description": "Only these cinemas: their ids, separated by commas (50 at most).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_.:-]{1,64}(,[A-Za-z0-9_.:-]{1,64}){0,49}$",
+                            "maxLength": 3300
                         }
                     },
                     {
@@ -4253,20 +4278,30 @@
                                                 "radius_km": {
                                                     "type": "integer"
                                                 },
+                                                "genres": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "The genres of the films shown within the radius that day, for a filter (page 1 only, else null).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
                                                 "synced_at": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "When the showtimes of this place were last brought up to date (null: never)."
+                                                    "description": "When the showtimes were last copied from MesS\u00e9ances (null: never)."
                                                 },
                                                 "available": {
                                                     "type": "boolean",
-                                                    "description": "Vixeo copies showtimes (an API Cin\u00e9ma key on the server, or some already copied)."
+                                                    "description": "Vixeo has cinemas (MesS\u00e9ances was copied at least once)."
                                                 },
                                                 "syncing": {
                                                     "type": "boolean",
-                                                    "description": "The showtimes of this place are being copied for the first time: come back in a few minutes."
+                                                    "description": "Kept for the apps of before: the whole country is copied, never a place first."
                                                 }
                                             },
                                             "required": [
@@ -4275,6 +4310,7 @@
                                                 "total_results",
                                                 "date",
                                                 "radius_km",
+                                                "genres",
                                                 "synced_at",
                                                 "available",
                                                 "syncing"
@@ -4408,76 +4444,6 @@
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
-            }
-        },
-        "/v1/cinema-logos/{cinema}": {
-            "get": {
-                "operationId": "v1.cinemas.logo",
-                "summary": "The logo of a cinema (the icon of its website), public like any image. 404 when it has none",
-                "tags": [
-                    "Cin\u00e9mas",
-                    "Cinema"
-                ],
-                "parameters": [
-                    {
-                        "name": "cinema",
-                        "in": "path",
-                        "required": true,
-                        "description": "The cinema ID",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "string"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "Cache-Control": {
-                                "schema": {
-                                    "type": "string",
-                                    "const": "public, max-age=604800"
-                                }
-                            },
-                            "X-Content-Type-Options": {
-                                "schema": {
-                                    "type": "string",
-                                    "const": "nosniff"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    }
-                },
-                "security": []
             }
         },
         "/v1/me/delete": {
@@ -17486,7 +17452,7 @@
                     },
                     "version": {
                         "type": "string",
-                        "description": "VF, VO, VOST, VFST (French, French subtitles), DUB (dubbed) or UNKNOWN."
+                        "description": "VF, VOF, VO, VOSTFR, VF_SME, VFSTF or UNKNOWN."
                     },
                     "audio_language": {
                         "type": [
@@ -18759,7 +18725,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The icon of its website (`GET /cinema-logos/{id}`), null when it has none."
+                        "description": "The icon of its website (Google's favicon service), null without a website."
                     },
                     "art_et_essai": {
                         "type": [
@@ -18843,7 +18809,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The film in the catalog (`/catalog/movie/{id}`), when API Cin\u00e9ma knows it."
+                        "description": "The film in the catalog (`/catalog/movie/{id}`), when MesS\u00e9ances confirms its TMDb identity."
                     },
                     "genres": {
                         "type": "array",

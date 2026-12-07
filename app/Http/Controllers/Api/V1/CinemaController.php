@@ -11,6 +11,7 @@ use App\Models\Cinema;
 use App\Models\CinemaShowtime;
 use App\Services\Cinemas\Geocoding;
 use App\Services\Cinemas\NearbyCinemas;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -23,14 +24,20 @@ class CinemaController extends Controller
 {
     /**
      * The cinemas near a place that show something on a day, the nearest first (20 per page),
-     * each with its films and their showtimes (versions VF, VOF, VO, VOSTFR, VF SME…, formats). Today: from now
-     * on. The location is used only to filter the synchronized national cinema catalogue.
+     * each with its films and their showtimes (versions VF, VO, VOSTFR, VF_SME, VFSTF…, formats
+     * IMAX, 3D, 4DX…). Today: from now on. Filters: a genre, some cinemas.
      */
     public function nearby(NearbyCinemasRequest $request, NearbyCinemas $nearby): AnonymousResourceCollection
     {
-        $lat = (float) $request->validated('lat');
-        $lng = (float) $request->validated('lng');
-        $result = $nearby->find($lat, $lng, $request->radius(), $request->day(), $request->page());
+        $result = $nearby->find(
+            (float) $request->validated('lat'),
+            (float) $request->validated('lng'),
+            $request->radius(),
+            $request->day(),
+            $request->page(),
+            $request->genre(),
+            $request->cinemaIds(),
+        );
         $syncedAt = CinemaShowtime::query()->max('updated_at');
 
         return NearbyCinemaResource::collection($result['cinemas'])->additional([
@@ -40,8 +47,17 @@ class CinemaController extends Controller
                 'total_results' => $result['total_results'],
                 'date' => $request->day(),
                 'radius_km' => $request->radius(),
-                'synced_at' => $syncedAt,
+                /**
+                 * The genres of the films shown within the radius that day, for a filter (page 1 only, else null).
+                 *
+                 * @var list<string>|null
+                 */
+                'genres' => $result['genres'],
+                /** When the showtimes were last copied from MesSéances (null: never). */
+                'synced_at' => $syncedAt === null ? null : CarbonImmutable::parse((string) $syncedAt, (string) config('app.timezone'))->toIso8601String(),
+                /** Vixeo has cinemas (MesSéances was copied at least once). */
                 'available' => Cinema::query()->exists(),
+                /** Kept for the apps of before: the whole country is copied, never a place first. */
                 'syncing' => false,
             ],
         ]);
@@ -58,5 +74,4 @@ class CinemaController extends Controller
 
         return CinemaPlaceResource::collection($places);
     }
-
 }
