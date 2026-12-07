@@ -327,8 +327,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (titre,
   description, 100 titres **dans l'ordre choisi** ; plus de `kind` top / liste depuis le 23/11/2026 :
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et
-  listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan de l'année depuis le 07/12/2026
-  `stats`), `TitleSocial` (`GET /social/titles/{type}/{id}` : abonnés qui l'ont vu et leur moyenne,
+  listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan
+  de l'année depuis le 07/12/2026), `TitleSocial` (`GET /social/titles/{type}/{id}` : abonnés qui l'ont vu et leur moyenne,
   avis populaires, listes), `Taste` (compatibilité, `GET /social/suggestions`), fil « Pour toi » (`Feed::forYou`,
   `GET /social/feed/for-you?page=`, onglet par défaut des applis) à côté de « Abonnements », `Reports`
   (signalements, `vixeo:reports`, `vixeo:moderate … hide|dismiss|restore --reason=`),
