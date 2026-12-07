@@ -217,10 +217,35 @@ it('gives the styles of a viewer, with where it stands among the viewers of Vixe
     expect($styles['cinephile'])->toMatchArray(['name' => 'Cinéphile', 'emoji' => '🎬', 'top_percent' => 34])
         ->and($styles->has('series_addict'))->toBeFalse();
 
+    // A style per genre: everything Léa watched is a drama.
+    expect($styles['genre_drama'])->toMatchArray(['name' => 'Âme sensible', 'emoji' => '🎭'])
+        ->and($styles->has('genre_horror'))->toBeFalse()
+        ->and($styles->has('genre_fan'))->toBeFalse();
+
     $zoeStyles = collect($this->getJson('/api/v1/social/profiles/zoe/statistics')->assertOk()->json('data.styles'))->keyBy('key');
     expect($zoeStyles['series_addict']['top_percent'])->toBe(34)
         ->and($zoeStyles['binge_watcher']['name'])->toBe('Binge-watcheur')
         ->and($zoeStyles->has('cinephile'))->toBeFalse();
+});
+
+it('gives a style for horror movies, ranked among the viewers of Vixeo', function () {
+    $bob = importer_member('bob');
+    $ana = importer_member('ana');
+    foreach ([[$bob, 8], [$ana, 5]] as [$profile, $count]) {
+        for ($i = 1; $i <= $count; $i++) {
+            DiaryEntry::query()->create([
+                'profile_id' => $profile->id, 'media_type' => 'movie', 'tmdb_id' => 300 + $i, 'title' => "Peur {$i}",
+                'year' => 2020, 'watched_at' => CarbonImmutable::parse("2026-10-0{$i}T21:00:00Z"), 'runtime' => 90,
+                'genres' => ['Horreur', 'Thriller'], 'created_at' => now(),
+            ]);
+        }
+    }
+    Sanctum::actingAs($bob->user);
+
+    $styles = collect($this->getJson('/api/v1/social/profiles/bob/statistics')->assertOk()->json('data.styles'))->keyBy('key');
+    expect($styles['genre_horror'])->toMatchArray(['name' => 'Amateur de frissons', 'emoji' => '👻', 'top_percent' => 50])
+        ->and($styles['genre_thriller']['name'])->toBe('Amateur de suspense')
+        ->and($styles->has('genre_comedy'))->toBeFalse();
 });
 
 it('gives the movies and TV shows friends watched, the most watched first', function () {

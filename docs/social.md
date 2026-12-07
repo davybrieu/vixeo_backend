@@ -390,7 +390,14 @@ utilisateurs de Vixeo »), le mieux placé d'abord, 8 au plus, rien sous 5 entr�
 (plus de films que de séries ; comparé : films vus), « Sériephile » (épisodes), « Binge-watcheur »
 (épisodes en un jour), « Marathonien » (minutes), « Oiseau de nuit », « Lève-tôt », « Spectateur
 du week-end » (part des visionnages), « Critique » (avis), « Explorateur » (genres), « Fan de
-drame » (part du genre préféré), « Nostalgique » (titres d'avant 2000), « Fidèle » (revus). La
+drame » (part du genre préféré, seulement pour un genre sans style à lui), « Nostalgique » (titres
+d'avant 2000), « Fidèle » (revus), et **un style par genre** (demande du développeur, 07/12/2026 :
+`genre_horror` « Amateur de frissons » 👻, `genre_comedy` « Bon public », `genre_action`,
+`genre_scifi`, `genre_fantasy`, `genre_animation`, `genre_drama`, `genre_thriller`, `genre_crime`,
+`genre_mystery`, `genre_romance`, `genre_documentary`, `genre_history`, `genre_adventure`,
+`genre_family`, `genre_music`, `genre_western`, `genre_reality` : `ViewerStyles::GENRES`) quand
+le genre fait au moins 20 % des visionnages et 5 entrées, comparé sur le nombre de ses entrées ;
+10 styles au plus. La
 comparaison porte sur tous les profils d'au moins 5 entrées de la même période, lus en une passe
 du journal et gardés 3 h en cache.
 

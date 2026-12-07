@@ -24,7 +24,39 @@ class ViewerStyles
     public const MINIMUM_ENTRIES = 5;
 
     /** Styles given at most. */
-    public const SHOWN = 8;
+    public const SHOWN = 10;
+
+    /** A genre style: this share of the entries (with genres) at least, and this many entries. */
+    private const GENRE_SHARE = 0.2;
+
+    private const GENRE_ENTRIES = 5;
+
+    /**
+     * The styles drawn from a genre (developer's request, 07/12/2026: « horreur, etc. »): the TMDb
+     * genre names (French, movies and TV) each counts, and how the style is called.
+     *
+     * @var array<string, array{genres: list<string>, name: string, emoji: string, description: string}>
+     */
+    public const GENRES = [
+        'horror' => ['genres' => ['Horreur'], 'name' => 'Amateur de frissons', 'emoji' => '👻', 'description' => 'Les films d’horreur ne vous font pas peur : vous en redemandez.'],
+        'comedy' => ['genres' => ['Comédie'], 'name' => 'Bon public', 'emoji' => '😂', 'description' => 'Vous aimez rire : les comédies tiennent une belle place.'],
+        'action' => ['genres' => ['Action', 'Action & Adventure'], 'name' => 'Accro à l’adrénaline', 'emoji' => '💥', 'description' => 'Explosions et poursuites : l’action, c’est votre truc.'],
+        'scifi' => ['genres' => ['Science-Fiction', 'Science-Fiction & Fantastique'], 'name' => 'Voyageur des étoiles', 'emoji' => '🚀', 'description' => 'La science-fiction vous emmène loin, et vous adorez ça.'],
+        'fantasy' => ['genres' => ['Fantastique'], 'name' => 'Rêveur', 'emoji' => '🧙', 'description' => 'Magie et mondes imaginaires : le fantastique vous attire.'],
+        'animation' => ['genres' => ['Animation'], 'name' => 'Fan d’animation', 'emoji' => '🎨', 'description' => 'Dessins animés, animés, 3D : l’animation n’a pas d’âge.'],
+        'drama' => ['genres' => ['Drame'], 'name' => 'Âme sensible', 'emoji' => '🎭', 'description' => 'Les drames vous touchent : vous aimez les histoires fortes.'],
+        'thriller' => ['genres' => ['Thriller'], 'name' => 'Amateur de suspense', 'emoji' => '🔪', 'description' => 'Vous aimez avoir le cœur qui bat jusqu’à la dernière minute.'],
+        'crime' => ['genres' => ['Crime'], 'name' => 'Détective', 'emoji' => '🕵️', 'description' => 'Polars et enquêtes criminelles : vous menez l’enquête.'],
+        'mystery' => ['genres' => ['Mystère'], 'name' => 'Enquêteur', 'emoji' => '🔍', 'description' => 'Les mystères à résoudre vous captivent.'],
+        'romance' => ['genres' => ['Romance'], 'name' => 'Romantique', 'emoji' => '💘', 'description' => 'Les histoires d’amour ont une place dans votre cœur.'],
+        'documentary' => ['genres' => ['Documentaire'], 'name' => 'Curieux', 'emoji' => '📚', 'description' => 'Les documentaires nourrissent votre soif d’apprendre.'],
+        'history' => ['genres' => ['Histoire', 'Guerre', 'War & Politics'], 'name' => 'Historien', 'emoji' => '🏛️', 'description' => 'Films d’époque et de guerre : l’histoire vous passionne.'],
+        'adventure' => ['genres' => ['Aventure'], 'name' => 'Aventurier', 'emoji' => '🗺️', 'description' => 'Grands espaces et quêtes épiques : vous partez à l’aventure.'],
+        'family' => ['genres' => ['Familial', 'Kids'], 'name' => 'Spectateur en famille', 'emoji' => '👨‍👩‍👧', 'description' => 'Vous choisissez souvent des films à voir en famille.'],
+        'music' => ['genres' => ['Musique'], 'name' => 'Mélomane', 'emoji' => '🎵', 'description' => 'Films musicaux et biographies de musiciens : la musique avant tout.'],
+        'western' => ['genres' => ['Western'], 'name' => 'Cow-boy', 'emoji' => '🤠', 'description' => 'Les grands espaces de l’Ouest vous appellent.'],
+        'reality' => ['genres' => ['Reality'], 'name' => 'Fan de téléréalité', 'emoji' => '📱', 'description' => 'La téléréalité fait partie de vos rendez-vous.'],
+    ];
 
     private const COLUMNS = ['id', 'profile_id', 'media_type', 'tmdb_id', 'episode_number', 'year', 'watched_at', 'rewatch', 'runtime', 'genres'];
 
@@ -68,7 +100,10 @@ class ViewerStyles
      * What the styles compare, for one profile.
      *
      * @param  Collection<int, DiaryEntry>  $entries
-     * @return array{movies: float, shows: float, episodes: float, minutes: float, night: float|null, morning: float|null, weekend: float|null, reviews: float, genres: float, genre_share: float|null, top_genre: string|null, old: float|null, rewatches: float, binge: float}
+     * @return array<string, float|string|null> movies, shows, episodes, minutes, night, morning,
+     *                                          weekend, reviews, genres, genre_share, top_genre, old,
+     *                                          rewatches, binge, then genre_{style} and
+     *                                          genre_{style}_share for each of [GENRES]
      */
     public static function metrics(Collection $entries, int $reviews): array
     {
@@ -97,6 +132,15 @@ class ViewerStyles
         $titles = $entries->unique(fn (DiaryEntry $e) => $e->media_type.$e->tmdb_id)
             ->filter(fn (DiaryEntry $e) => $e->year !== null && $e->year > 1880);
         $old = $titles->filter(fn (DiaryEntry $e) => $e->year < 2000)->count();
+        $byStyle = [];
+        foreach (self::GENRES as $key => $style) {
+            $count = 0;
+            foreach ($style['genres'] as $name) {
+                $count += $genres[$name] ?? 0;
+            }
+            $byStyle["genre_{$key}"] = (float) $count;
+            $byStyle["genre_{$key}_share"] = $withGenres > 0 ? $count / $withGenres : 0.0;
+        }
         $perDay = $episodes->countBy(fn (DiaryEntry $e) => $e->watched_at->setTimezone(ProfileStatistics::TIMEZONE)->toDateString());
 
         return [
@@ -114,6 +158,7 @@ class ViewerStyles
             'old' => $titles->count() >= 10 ? $old / $titles->count() : null,
             'rewatches' => (float) $entries->where('rewatch', true)->count(),
             'binge' => (float) ($perDay->max() ?? 0),
+            ...$byStyle,
         ];
     }
 
@@ -135,10 +180,28 @@ class ViewerStyles
             'weekend_watcher' => ['weekend', fn (array $m) => ($m['weekend'] ?? 0) >= 0.5],
             'critic' => ['reviews', fn (array $m) => $m['reviews'] >= 3],
             'explorer' => ['genres', fn (array $m) => $m['genres'] >= 8],
-            'genre_fan' => ['genre_share', fn (array $m) => ($m['genre_share'] ?? 0) >= 0.4],
+            // A genre without a style of its own (the others: below).
+            'genre_fan' => ['genre_share', fn (array $m) => ($m['genre_share'] ?? 0) >= 0.4 && ! self::hasGenreStyle($m['top_genre'])],
             'nostalgic' => ['old', fn (array $m) => ($m['old'] ?? 0) >= 0.4],
             'rewatcher' => ['rewatches', fn (array $m) => $m['rewatches'] >= 3],
+            // One per genre (« Amateur de frissons » for horror…), compared on its entries.
+            ...array_combine(
+                array_map(fn (string $key) => "genre_{$key}", array_keys(self::GENRES)),
+                array_map(fn (string $key) => ["genre_{$key}", fn (array $m) => $m["genre_{$key}"] >= self::GENRE_ENTRIES
+                    && $m["genre_{$key}_share"] >= self::GENRE_SHARE], array_keys(self::GENRES)),
+            ),
         ];
+    }
+
+    private static function hasGenreStyle(?string $genre): bool
+    {
+        foreach (self::GENRES as $style) {
+            if (in_array($genre, $style['genres'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -191,6 +254,12 @@ class ViewerStyles
     /** @return array{name: string, emoji: string, description: string} */
     private static function describe(string $key, ?string $genre): array
     {
+        if (str_starts_with($key, 'genre_') && isset(self::GENRES[substr($key, 6)])) {
+            $style = self::GENRES[substr($key, 6)];
+
+            return ['name' => $style['name'], 'emoji' => $style['emoji'], 'description' => $style['description']];
+        }
+
         return match ($key) {
             'cinephile' => ['name' => 'Cinéphile', 'emoji' => '🎬', 'description' => 'Vous regardez plus de films que de séries.'],
             'series_addict' => ['name' => 'Sériephile', 'emoji' => '📺', 'description' => 'Les séries avant tout : vous enchaînez les saisons.'],
