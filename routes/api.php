@@ -15,7 +15,9 @@ use App\Http\Controllers\Api\V1\DiaryController;
 use App\Http\Controllers\Api\V1\DirectMessageController;
 use App\Http\Controllers\Api\V1\EmailLoginController;
 use App\Http\Controllers\Api\V1\FeedController;
+use App\Http\Controllers\Api\V1\FriendsWatchedController;
 use App\Http\Controllers\Api\V1\GifController;
+use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PhoneController;
@@ -107,6 +109,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('profiles/{username}/activity', [FeedController::class, 'activity'])->name('profiles.activity');
         Route::get('profiles/{username}/lists', [SocialProfileController::class, 'lists'])->name('profiles.lists');
         Route::get('profiles/{username}/stats', [DiaryController::class, 'stats'])->name('profiles.stats');
+        Route::get('profiles/{username}/statistics', [DiaryController::class, 'statistics'])->name('profiles.statistics');
+        Route::get('friends/watched', [FriendsWatchedController::class, 'index'])->name('friends.watched');
         Route::get('reviews/{review}', [ReviewSocialController::class, 'show'])->whereNumber('review')->name('reviews.show');
         Route::get('reviews/{review}/comments', [ReviewSocialController::class, 'comments'])->whereNumber('review')->name('reviews.comments');
         Route::get('titles/{type}/{id}', [TitleSocialController::class, 'show'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.show');
@@ -276,6 +280,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('phone', [PhoneController::class, 'send'])->middleware('throttle:phone')->name('phone.send');
             Route::post('phone/verify', [PhoneController::class, 'verify'])->middleware('throttle:phone')->name('phone.verify');
             Route::delete('phone', [PhoneController::class, 'destroy'])->name('phone.destroy');
+            // Another app's history (docs/import.md).
+            Route::middleware(ResolveProfile::class)->group(function () {
+                Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
+                Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:account')->name('imports.store');
+                Route::get('imports/{import}', [ImportController::class, 'show'])->whereNumber('import')->name('imports.show');
+            });
         });
 
         // Push notifications of this app (docs/notifications.md).

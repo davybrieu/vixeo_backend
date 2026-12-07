@@ -370,3 +370,25 @@ figurent dans l'export (`AccountExport` : `username`, `bio`, `is_private`,
 `diary`, `muted`, `reports`, `rate_after_watching`, `photo_url`, `cover`, `cover_url`). Les photos
 et les couvertures de profil sont des fichiers : supprimés par `ProfilePhotos::forget` et
 `ProfileCovers::forget` avant le profil ou le compte.
+
+## Statistiques et personnalité
+
+`GET /social/profiles/{pseudo}/statistics?year=` (`App\Services\Social\ProfileStatistics`,
+onglet « Statistiques » de la page d'un profil, demande du développeur, 07/12/2026) : de tout
+temps, ou d'une année. `figures` (titres, films, séries, épisodes, minutes, revus, avis,
+commentaires, note moyenne, J'aime, « À voir », jours actifs, plus longue série de jours),
+`genres` (8, avec leur part), `months` (12), `weekdays` (lundi d'abord), `hours` (heure de Paris ;
+les entrées sans heure d'un import sont écartées), `decades`, `ratings` (répartition des notes 1 à
+10), `top_shows`, `best_rated` et **`personality`** : le trait qui ressort le plus (`key`, `name`,
+`emoji`, `description` : « Oiseau de nuit », « Binge-watcheur », « Cinéphile », « Accro aux
+séries », « Critique », « Exigeant », « Enthousiaste », « Explorateur », « Fan de drame »,
+« Nostalgique », « Fidèle », « Assidu », « Collectionneur »…) et jusqu'à 4 autres (`traits`) ;
+null sous 5 entrées. Visible comme le reste du profil (compte privé : abonnés seulement).
+
+## Vu par tes amis (accueil)
+
+`GET /social/friends/watched?type=movie|tv&page=` : les films ou les séries que les comptes suivis
+ont vus ces 180 derniers jours, ceux qu'ont vus le plus d'amis d'abord, puis les plus récents ;
+20 par page, avec résumé et notes comme toute liste de titres ; `meta.friends` : combien d'amis
+par titre (`movie:550`). Rangées « Films vus par tes amis » et « Séries vues par tes amis » de
+l'accueil des applis.

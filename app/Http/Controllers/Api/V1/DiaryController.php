@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
 use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use App\Services\Social\Diary;
+use App\Services\Social\ProfileStatistics;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,22 @@ class DiaryController extends Controller
         abort_if($year < 1990 || $year > (int) now()->year, 422, __('Choose a year.'));
 
         return response()->json(['data' => $this->diary->stats($member, $year)]);
+    }
+
+    /**
+     * A member's « Statistiques » and « personnalité » of viewer.
+     *
+     * All time, or one `year`: figures, genres, months, days of the week, hours, decades, spread of
+     * the ratings, top shows, best rated, and the viewer these figures draw (`personality`, null
+     * below 5 entries).
+     */
+    public function statistics(Request $request, string $username, ProfileStatistics $statistics): JsonResponse
+    {
+        $member = $this->visibleMember($request, $username);
+        $year = $request->integer('year') ?: null;
+        abort_if($year !== null && ($year < 1990 || $year > (int) now()->year), 422, __('Choose a year.'));
+
+        return response()->json(['data' => $statistics->for($member, $year)]);
     }
 
     /**

@@ -448,6 +448,17 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   ont été supprimés ; les tables techniques `api_cinema_states` et `cinema_areas` sont supprimées
   par migration. Le frontend ne contacte jamais MesSéances directement.
 
+- **Importer l'historique d'une autre appli** (demande du développeur, 07/12/2026, comme Bingers ;
+  doc : `docs/import.md`) : `POST /me/imports` (`source` : letterboxd, trakt, tvtime, simkl,
+  betaseries, refract, imdb, other ; `file` ZIP / CSV / JSON), importé par `vixeo:imports` (chaque
+  minute, `App\Services\Imports\Importer` : `ImportReader` reconnaît les colonnes par leur nom,
+  `TitleMatcher` retrouve le titre sur TMDb par ses identifiants ou son titre et son année), écrit
+  par `ProfileSync` / `TmdbRatings` **sans rien envoyer au fil** (`Activities::quietly`) ;
+  `GET /me/imports/{id}` donne où il en est. Tests : `ImportsAndStatisticsTest.php`.
+- **Statistiques et personnalité** (07/12/2026 ; `docs/social.md`) :
+  `GET /social/profiles/{pseudo}/statistics?year=` (`ProfileStatistics`). **Vu par tes amis** :
+  `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis).
+
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec
   `logo_url`, et `link` à créditer). **« Streaming ailleurs »** (demande du développeur, 01/12/2026,

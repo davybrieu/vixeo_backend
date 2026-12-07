@@ -5080,6 +5080,174 @@
                 }
             }
         },
+        "/v1/me/imports": {
+            "get": {
+                "operationId": "v1.me.imports.index",
+                "summary": "The latest imports of the profile (10), the newest first",
+                "tags": [
+                    "Compte",
+                    "Import"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ProfileImportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ProfileImportResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.me.imports.store",
+                "description": "The file waits (`pending`) and is imported within a minute or two (`running`, then `done` or\n`failed`): ask `GET /me/imports/{id}` again. 409 while another import of the profile waits or\nruns.",
+                "summary": "Send an export to import",
+                "tags": [
+                    "Compte",
+                    "Import"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreImportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "`ProfileImportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProfileImportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Un import est d\u00e9j\u00e0 en cours."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/imports/{import}": {
+            "get": {
+                "operationId": "v1.me.imports.show",
+                "summary": "An import and where it stands",
+                "tags": [
+                    "Compte",
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProfileImportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProfileImportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/messages": {
             "get": {
                 "operationId": "v1.messages.index",
@@ -11300,6 +11468,521 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/profiles/{username}/statistics": {
+            "get": {
+                "operationId": "v1.social.profiles.statistics",
+                "description": "All time, or one `year`: figures, genres, months, days of the week, hours, decades, spread of\nthe ratings, top shows, best rated, and the viewer these figures draw (`personality`, null\nbelow 5 entries).",
+                "summary": "A member's \u00ab Statistiques \u00bb and \u00ab personnalit\u00e9 \u00bb of viewer",
+                "tags": [
+                    "Social",
+                    "Diary"
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "figures": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "titles": {
+                                                            "type": "integer"
+                                                        },
+                                                        "movies": {
+                                                            "type": "integer"
+                                                        },
+                                                        "shows": {
+                                                            "type": "integer"
+                                                        },
+                                                        "episodes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "rewatches": {
+                                                            "type": "integer"
+                                                        },
+                                                        "reviews": {
+                                                            "type": "integer"
+                                                        },
+                                                        "comments": {
+                                                            "type": "integer"
+                                                        },
+                                                        "average_rating": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "liked": {
+                                                            "type": "integer"
+                                                        },
+                                                        "to_watch": {
+                                                            "type": "integer"
+                                                        },
+                                                        "active_days": {
+                                                            "type": "integer"
+                                                        },
+                                                        "longest_streak": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "titles",
+                                                        "movies",
+                                                        "shows",
+                                                        "episodes",
+                                                        "minutes",
+                                                        "rewatches",
+                                                        "reviews",
+                                                        "comments",
+                                                        "average_rating",
+                                                        "liked",
+                                                        "to_watch",
+                                                        "active_days",
+                                                        "longest_streak"
+                                                    ]
+                                                },
+                                                "genres": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            },
+                                                            "share": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "count",
+                                                            "share"
+                                                        ]
+                                                    }
+                                                },
+                                                "months": {
+                                                    "type": "array",
+                                                    "description": "Entries per month: the 12 months of [year], else the last 12 months (oldest first).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "month": {
+                                                                "type": "string"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "month",
+                                                            "count"
+                                                        ]
+                                                    }
+                                                },
+                                                "weekdays": {
+                                                    "type": "array",
+                                                    "description": "Entries per day of the week, Monday first.",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "hours": {
+                                                    "type": "array",
+                                                    "description": "Entries per hour of the day (Paris), 0 to 23; entries logged without a time are left out.",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "decades": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "decade": {
+                                                                "type": "integer"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "decade",
+                                                            "count"
+                                                        ]
+                                                    }
+                                                },
+                                                "ratings": {
+                                                    "type": "array",
+                                                    "description": "How many reviews give each mark, 1 to 10 (half points rounded up).",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "top_shows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "poster_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "episodes": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title",
+                                                            "poster_url",
+                                                            "episodes"
+                                                        ]
+                                                    }
+                                                },
+                                                "best_rated": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "poster_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "value": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "id",
+                                                            "title",
+                                                            "poster_url",
+                                                            "value"
+                                                        ]
+                                                    }
+                                                },
+                                                "personality": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "key": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "emoji": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": {
+                                                            "type": "string"
+                                                        },
+                                                        "traits": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "key": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "emoji": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "description": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "key",
+                                                                    "name",
+                                                                    "emoji",
+                                                                    "description"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "key",
+                                                        "name",
+                                                        "emoji",
+                                                        "description",
+                                                        "traits"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "year",
+                                                "figures",
+                                                "genres",
+                                                "months",
+                                                "weekdays",
+                                                "hours",
+                                                "decades",
+                                                "ratings",
+                                                "top_shows",
+                                                "best_rated",
+                                                "personality"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Choisissez une ann\u00e9e."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/friends/watched": {
+            "get": {
+                "operationId": "v1.social.friends.watched",
+                "summary": "The movies or the TV shows the accounts the active profile follows watched lately: the ones\nthe most friends watched first, then the latest. 20 per page, each with its summary and\nratings like any list of titles; `meta.friends` gives, per title (`movie:550`), how many\nfriends watched it",
+                "tags": [
+                    "Social",
+                    "FriendsWatched"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": true,
+                        "description": "`movie` or `tv`.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "movie",
+                                "tv"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MediaItemResource"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total_pages": {},
+                                                        "total_results": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "friends": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "page",
+                                                        "total_pages",
+                                                        "total_results",
+                                                        "friends"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/MediaItemResource"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total_pages": {},
+                                                        "total_results": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "friends": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "page",
+                                                        "total_pages",
+                                                        "total_results",
+                                                        "friends"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -19066,6 +19749,97 @@
                 ],
                 "title": "ProfileCoverRequest"
             },
+            "ProfileImportResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "pending (waits its turn), running, done or failed."
+                    },
+                    "file_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "counts": {
+                        "type": "object",
+                        "description": "Rows read, titles found and not found on TMDb, and what was written.",
+                        "properties": {
+                            "rows": {
+                                "type": "integer"
+                            },
+                            "found": {
+                                "type": "integer"
+                            },
+                            "not_found": {
+                                "type": "integer"
+                            },
+                            "watched": {
+                                "type": "integer"
+                            },
+                            "episodes": {
+                                "type": "integer"
+                            },
+                            "ratings": {
+                                "type": "integer"
+                            },
+                            "watchlist": {
+                                "type": "integer"
+                            },
+                            "liked": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "rows",
+                            "found",
+                            "not_found",
+                            "watched",
+                            "episodes",
+                            "ratings",
+                            "watchlist",
+                            "liked"
+                        ]
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why it failed, in French."
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "source",
+                    "status",
+                    "file_name",
+                    "counts",
+                    "error",
+                    "created_at",
+                    "finished_at"
+                ],
+                "title": "ProfileImportResource"
+            },
             "ProfileItemResource": {
                 "type": "object",
                 "properties": {
@@ -20718,6 +21492,36 @@
                     "device_name"
                 ],
                 "title": "SocialLoginTokenRequest"
+            },
+            "StoreImportRequest": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "The app the file comes from: letterboxd, trakt, tvtime, simkl, betaseries, refract, imdb or other.",
+                        "enum": [
+                            "letterboxd",
+                            "trakt",
+                            "tvtime",
+                            "simkl",
+                            "betaseries",
+                            "refract",
+                            "imdb",
+                            "other"
+                        ]
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Its export: a ZIP, CSV or JSON file (100 MB at most)."
+                    }
+                },
+                "required": [
+                    "source",
+                    "file"
+                ],
+                "title": "StoreImportRequest"
             },
             "SubtitleResource": {
                 "type": "object",

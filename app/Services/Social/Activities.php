@@ -16,8 +16,33 @@ use App\Models\TmdbRating;
  */
 class Activities
 {
+    /** While true (an import of another app's history), nothing goes to the feed. */
+    private static bool $quiet = false;
+
+    /**
+     * Runs [work] without writing any activity: an imported history is not news for followers.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function quietly(callable $work): mixed
+    {
+        $before = self::$quiet;
+        self::$quiet = true;
+        try {
+            return $work();
+        } finally {
+            self::$quiet = $before;
+        }
+    }
+
     public function review(TmdbRating $review): void
     {
+        if (self::$quiet) {
+            return;
+        }
         SocialActivity::query()->where('tmdb_rating_id', $review->id)->delete();
         SocialActivity::query()->create([
             'profile_id' => $review->profile_id,
@@ -29,6 +54,9 @@ class Activities
 
     public function watched(DiaryEntry $entry): void
     {
+        if (self::$quiet) {
+            return;
+        }
         SocialActivity::query()->firstOrCreate(
             ['diary_entry_id' => $entry->id],
             ['profile_id' => $entry->profile_id, 'type' => SocialActivity::WATCHED, 'created_at' => now()],
@@ -37,6 +65,9 @@ class Activities
 
     public function list(ProfileList $list): void
     {
+        if (self::$quiet) {
+            return;
+        }
         SocialActivity::query()->firstOrCreate(
             ['profile_list_id' => $list->id],
             ['profile_id' => $list->profile_id, 'type' => SocialActivity::LIST, 'created_at' => now()],
@@ -52,6 +83,9 @@ class Activities
      */
     public function liked(array $liked, array $unliked): void
     {
+        if (self::$quiet) {
+            return;
+        }
         $ids = array_map(fn (ProfileItem $item) => (int) $item->id, [...$liked, ...$unliked]);
         if ($ids !== []) {
             SocialActivity::query()->where('type', SocialActivity::LIKED)->whereIn('profile_item_id', $ids)->delete();
