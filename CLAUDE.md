@@ -455,7 +455,10 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   local `cinemas`, `cinema_movies`, `cinema_showtimes` ; horaires UTC convertis en heure
   `Europe/Paris`. Une timeline qui répond est l'état complet du jour pour le lot (séances
   annulées supprimées) ; un jour en échec garde ses séances. `GET /cinemas/nearby` filtre aussi
-  par `genre` et `cinemas` (côté API : la pagination reste juste) et donne `meta.genres` ; logos :
+  par `genre`, `cinemas` et `tmdb_id` (un film : section « Au cinéma » de sa fiche, 09/12/2026 ;
+  côté API : la pagination reste juste) et donne `meta.genres` ; `GET /cinemas/nearby/movies`
+  (`NearbyCinemas::movies`) : les films passés près d'un lieu, pour la rangée « Au cinéma près de
+  chez vous » de l'accueil ; logos :
   `App\Support\CinemaWebsite` (favicon Google du domaine des liens de réservation). Tests :
   `tests/Feature/Api/V1/CinemasTest.php`.
   TMDb reste utilisé pour les fiches et les identifiants confirmés des films, pas pour un calendrier

@@ -32,7 +32,8 @@ class NearbyCinemas
 
     /**
      * [genre]: only the films of this genre (and the cinemas that show one); [cinemaIds]: only these
-     * cinemas. `genres`: the genres of the films shown within the radius that day (page 1 only,
+     * cinemas; [tmdbId]: only this film (the « Au cinéma » section of its page in the apps) and the
+     * cinemas that show it. `genres`: the genres of the films shown within the radius that day (page 1 only,
      * whatever the filters), for the apps' filter.
      *
      * @param  list<string>  $cinemaIds
@@ -44,31 +45,13 @@ class NearbyCinemas
      *     genres: list<string>|null,
      * }
      */
-    public function find(float $lat, float $lng, int $radiusKm, string $date, int $page, ?string $genre = null, array $cinemaIds = []): array
+    public function find(float $lat, float $lng, int $radiusKm, string $date, int $page, ?string $genre = null, array $cinemaIds = [], ?int $tmdbId = null): array
     {
         [$from, $to] = self::window($date);
-
-        // A box around the place first (indexed), then the true distance.
-        $dLat = $radiusKm / 111.32;
-        $dLng = $radiusKm / max(0.01, 111.32 * cos(deg2rad($lat)));
-        $candidates = Cinema::query()
-            ->where('active', true)
-            ->whereBetween('lat', [$lat - $dLat, $lat + $dLat])
-            ->whereBetween('lng', [$lng - $dLng, $lng + $dLng])
-            ->whereExists(fn ($query) => $query->select(DB::raw(1))
-                ->from('cinema_showtimes')
-                ->whereColumn('cinema_showtimes.cinema_id', 'cinemas.id')
-                ->whereBetween('starts_at', [$from, $to]))
-            ->get(['id', 'lat', 'lng']);
-
-        $distances = [];
-        foreach ($candidates as $candidate) {
-            $distance = self::distance($lat, $lng, (float) $candidate->lat, (float) $candidate->lng);
-            if ($distance <= $radiusKm) {
-                $distances[(string) $candidate->id] = $distance;
-            }
-        }
-        asort($distances);
+        /** @var list<string>|null $movieIds */
+        $movieIds = $tmdbId === null ? null
+            : CinemaMovie::query()->where('tmdb_id', $tmdbId)->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $distances = $this->distances($lat, $lng, $radiusKm, $from, $to, $movieIds);
         $genres = null;
         if ($page === 1 || $genre !== null) {
             [$genres, $showing] = $this->genres(array_keys($distances), $from, $to, $genre);
@@ -85,6 +68,7 @@ class NearbyCinemas
         $cinemas = Cinema::query()->whereIn('id', $ids)->get()->keyBy('id');
         $showtimes = $ids === [] ? collect() : CinemaShowtime::query()
             ->whereIn('cinema_id', $ids)
+            ->when($movieIds !== null, fn ($query) => $query->whereIn('movie_id', $movieIds))
             ->whereBetween('starts_at', [$from, $to])
             ->orderBy('starts_at')
             ->orderBy('id')
@@ -101,7 +85,9 @@ class NearbyCinemas
             $byMovie = [];
             foreach ($showtimes->where('cinema_id', $id) as $showtime) {
                 $movie = $movies->get($showtime->movie_id);
-                if (! $movie instanceof CinemaMovie || ($genre !== null && ! in_array($genre, $movie->genres ?? [], true))) {
+                if (! $movie instanceof CinemaMovie
+                    || ($genre !== null && ! in_array($genre, $movie->genres ?? [], true))
+                    || ($movieIds !== null && ! in_array((string) $movie->id, $movieIds, true))) {
                     continue;
                 }
                 $byMovie[$movie->id] ??= ['movie' => $movie, 'showtimes' => []];
@@ -124,6 +110,84 @@ class NearbyCinemas
             'total_results' => $total,
             'genres' => $genres,
         ];
+    }
+
+    /**
+     * The films shown near a place on a day that the catalog knows (a TMDb id), those shown by the
+     * most cinemas first, then the earliest showtime (the « Au cinéma près de chez vous » row of
+     * the apps' home): [limit] at most.
+     *
+     * @return list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}>
+     */
+    public function movies(float $lat, float $lng, int $radiusKm, string $date, int $limit = 40): array
+    {
+        [$from, $to] = self::window($date);
+        $cinemaIds = array_keys($this->distances($lat, $lng, $radiusKm, $from, $to));
+        if ($cinemaIds === []) {
+            return [];
+        }
+        $rows = DB::table('cinema_showtimes')
+            ->join('cinema_movies', 'cinema_movies.id', '=', 'cinema_showtimes.movie_id')
+            ->whereIn('cinema_showtimes.cinema_id', $cinemaIds)
+            ->whereBetween('cinema_showtimes.starts_at', [$from, $to])
+            ->whereNotNull('cinema_movies.tmdb_id')
+            ->get(['cinema_movies.tmdb_id', 'cinema_movies.title', 'cinema_showtimes.cinema_id', 'cinema_showtimes.starts_at']);
+
+        $films = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->tmdb_id;
+            $films[$id] ??= ['tmdb_id' => $id, 'title' => (string) $row->title, 'cinemas' => [], 'showtimes_count' => 0, 'first' => (string) $row->starts_at];
+            $films[$id]['cinemas'][(string) $row->cinema_id] = true;
+            $films[$id]['showtimes_count']++;
+            $films[$id]['first'] = min($films[$id]['first'], (string) $row->starts_at);
+        }
+        usort($films, fn (array $a, array $b) => [count($b['cinemas']), $b['showtimes_count'], $a['first'], $a['tmdb_id']]
+            <=> [count($a['cinemas']), $a['showtimes_count'], $b['first'], $b['tmdb_id']]);
+
+        return array_map(fn (array $film) => [
+            'tmdb_id' => $film['tmdb_id'],
+            'title' => $film['title'],
+            'cinemas_count' => count($film['cinemas']),
+            'showtimes_count' => $film['showtimes_count'],
+        ], array_slice($films, 0, $limit));
+    }
+
+    /**
+     * The cinemas within [radiusKm] of the place that show something between [from] and [to] (one
+     * of [movieIds] when given), with their distance, the nearest first. A box around the place
+     * first (indexed), then the true distance.
+     *
+     * @param  list<string>|null  $movieIds
+     * @return array<string, float>
+     */
+    private function distances(float $lat, float $lng, int $radiusKm, string $from, string $to, ?array $movieIds = null): array
+    {
+        if ($movieIds === []) {
+            return [];
+        }
+        $dLat = $radiusKm / 111.32;
+        $dLng = $radiusKm / max(0.01, 111.32 * cos(deg2rad($lat)));
+        $candidates = Cinema::query()
+            ->where('active', true)
+            ->whereBetween('lat', [$lat - $dLat, $lat + $dLat])
+            ->whereBetween('lng', [$lng - $dLng, $lng + $dLng])
+            ->whereExists(fn ($query) => $query->select(DB::raw(1))
+                ->from('cinema_showtimes')
+                ->whereColumn('cinema_showtimes.cinema_id', 'cinemas.id')
+                ->whereBetween('starts_at', [$from, $to])
+                ->when($movieIds !== null, fn ($query) => $query->whereIn('movie_id', $movieIds)))
+            ->get(['id', 'lat', 'lng']);
+
+        $distances = [];
+        foreach ($candidates as $candidate) {
+            $distance = self::distance($lat, $lng, (float) $candidate->lat, (float) $candidate->lng);
+            if ($distance <= $radiusKm) {
+                $distances[(string) $candidate->id] = $distance;
+            }
+        }
+        asort($distances);
+
+        return $distances;
     }
 
     /**

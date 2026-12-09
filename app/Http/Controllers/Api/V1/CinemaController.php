@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Cinemas\CinemaPlacesRequest;
 use App\Http\Requests\Api\V1\Cinemas\NearbyCinemasRequest;
+use App\Http\Requests\Api\V1\Cinemas\NearbyMoviesRequest;
 use App\Http\Resources\V1\Cinemas\CinemaPlaceResource;
 use App\Http\Resources\V1\Cinemas\NearbyCinemaResource;
 use App\Models\Cinema;
@@ -12,6 +13,7 @@ use App\Models\CinemaShowtime;
 use App\Services\Cinemas\Geocoding;
 use App\Services\Cinemas\NearbyCinemas;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -25,7 +27,7 @@ class CinemaController extends Controller
     /**
      * The cinemas near a place that show something on a day, the nearest first (20 per page),
      * each with its films and their showtimes (versions VF, VO, VOSTFR, VF_SME, VFSTF…, formats
-     * IMAX, 3D, 4DX…). Today: from now on. Filters: a genre, some cinemas.
+     * IMAX, 3D, 4DX…). Today: from now on. Filters: a genre, some cinemas, a film (`tmdb_id`).
      */
     public function nearby(NearbyCinemasRequest $request, NearbyCinemas $nearby): AnonymousResourceCollection
     {
@@ -37,6 +39,7 @@ class CinemaController extends Controller
             $request->page(),
             $request->genre(),
             $request->cinemaIds(),
+            $request->tmdbId(),
         );
         $syncedAt = CinemaShowtime::query()->max('updated_at');
 
@@ -60,6 +63,27 @@ class CinemaController extends Controller
                 /** Kept for the apps of before: the whole country is copied, never a place first. */
                 'syncing' => false,
             ],
+        ]);
+    }
+
+    /**
+     * The films shown near a place on a day that the catalog knows, those shown by the most cinemas
+     * first (40 at most): the « Au cinéma près de chez vous » row of the apps' home, which then asks
+     * `/catalog/titles` for their cards.
+     */
+    public function movies(NearbyMoviesRequest $request, NearbyCinemas $nearby): JsonResponse
+    {
+        $movies = $nearby->movies(
+            (float) $request->validated('lat'),
+            (float) $request->validated('lng'),
+            $request->radius(),
+            $request->day(),
+        );
+
+        return response()->json([
+            /** @var list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}> */
+            'data' => $movies,
+            'meta' => ['date' => $request->day(), 'radius_km' => $request->radius()],
         ]);
     }
 

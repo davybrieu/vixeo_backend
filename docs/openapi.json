@@ -4387,7 +4387,7 @@
         "/v1/cinemas/nearby": {
             "get": {
                 "operationId": "v1.cinemas.nearby",
-                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOSTFR, VF_SME, VFSTF\u2026, formats\nIMAX, 3D, 4DX\u2026). Today: from now on. Filters: a genre, some cinemas",
+                "summary": "The cinemas near a place that show something on a day, the nearest first (20 per page),\neach with its films and their showtimes (versions VF, VO, VOSTFR, VF_SME, VFSTF\u2026, formats\nIMAX, 3D, 4DX\u2026). Today: from now on. Filters: a genre, some cinemas, a film (`tmdb_id`)",
                 "tags": [
                     "Cin\u00e9mas",
                     "Cinema"
@@ -4457,6 +4457,18 @@
                             ],
                             "pattern": "^[A-Za-z0-9_.:-]{1,64}(,[A-Za-z0-9_.:-]{1,64}){0,49}$",
                             "maxLength": 3300
+                        }
+                    },
+                    {
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "description": "Only this film (its TMDb id) and the cinemas that show it: the \u00ab Au cin\u00e9ma \u00bb section of a film's page.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
                         }
                     },
                     {
@@ -4538,6 +4550,143 @@
                                                 "synced_at",
                                                 "available",
                                                 "syncing"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/cinemas/nearby/movies": {
+            "get": {
+                "operationId": "v1.cinemas.nearby.movies",
+                "summary": "The films shown near a place on a day that the catalog knows, those shown by the most cinemas\nfirst (40 at most): the \u00ab Au cin\u00e9ma pr\u00e8s de chez vous \u00bb row of the apps' home, which then asks\n`/catalog/titles` for their cards",
+                "tags": [
+                    "Cin\u00e9mas",
+                    "Cinema"
+                ],
+                "parameters": [
+                    {
+                        "name": "lat",
+                        "in": "query",
+                        "required": true,
+                        "description": "Latitude of the device.",
+                        "schema": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                        }
+                    },
+                    {
+                        "name": "lng",
+                        "in": "query",
+                        "required": true,
+                        "description": "Longitude of the device.",
+                        "schema": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                        }
+                    },
+                    {
+                        "name": "radius_km",
+                        "in": "query",
+                        "description": "Distance at most, in km (default: 20; 100 at most).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Day of the showtimes (default: today, Paris). Today: from now on.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "tmdb_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "cinemas_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "showtimes_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "tmdb_id",
+                                                    "title",
+                                                    "cinemas_count",
+                                                    "showtimes_count"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string"
+                                                },
+                                                "radius_km": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "date",
+                                                "radius_km"
                                             ]
                                         }
                                     },

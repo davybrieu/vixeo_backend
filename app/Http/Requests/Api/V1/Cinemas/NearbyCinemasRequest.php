@@ -23,6 +23,8 @@ class NearbyCinemasRequest extends FormRequest
             'genre' => ['sometimes', 'nullable', 'string', 'max:100'],
             /** Only these cinemas: their ids, separated by commas (50 at most). */
             'cinemas' => ['sometimes', 'nullable', 'string', 'max:3300', 'regex:/^[A-Za-z0-9_.:-]{1,64}(,[A-Za-z0-9_.:-]{1,64}){0,49}$/'],
+            /** Only this film (its TMDb id) and the cinemas that show it: the « Au cinéma » section of a film's page. */
+            'tmdb_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             /** Page of 20 cinemas, the nearest first. */
             'page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
@@ -51,6 +53,13 @@ class NearbyCinemasRequest extends FormRequest
         $ids = (string) $this->validated('cinemas', '');
 
         return $ids === '' ? [] : array_values(array_unique(explode(',', $ids)));
+    }
+
+    public function tmdbId(): ?int
+    {
+        $id = $this->validated('tmdb_id');
+
+        return $id === null ? null : (int) $id;
     }
 
     public function page(): int

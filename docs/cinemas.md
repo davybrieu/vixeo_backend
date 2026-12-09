@@ -63,13 +63,19 @@ sert plus à générer le calendrier des sorties hebdomadaires.
 
 Avec un compte (`auth:sanctum`) :
 
-- `GET /api/v1/cinemas/nearby?lat=&lng=&date=&page=&radius_km=&genre=&cinemas=` : cinémas dans
+- `GET /api/v1/cinemas/nearby?lat=&lng=&date=&page=&radius_km=&genre=&cinemas=&tmdb_id=` : cinémas dans
   le rayon demandé (20 km par défaut, 100 au plus), triés par distance, 20 par page, avec films
   et séances du jour (aujourd'hui : à partir de maintenant). Filtres facultatifs : `genre` (les
   films de ce genre et les cinémas qui en passent un) et `cinemas` (identifiants séparés par des
-  virgules, 50 au plus). `meta` : `genres` (genres des films du rayon ce jour-là, quels que soient
+  virgules, 50 au plus) et `tmdb_id` (un seul film et les cinémas qui le passent : section « Au
+  cinéma » de la fiche d'un film dans les applis, demande du développeur, 09/12/2026). `meta` : `genres` (genres des films du rayon ce jour-là, quels que soient
   les filtres, page 1 seulement, sinon `null`), `synced_at` (ISO 8601, dernière copie),
   `available`, `syncing` (toujours faux, gardé pour les anciennes applis).
+- `GET /api/v1/cinemas/nearby/movies?lat=&lng=&date=&radius_km=` : les films passés dans le rayon
+  ce jour-là que le catalogue connaît (`tmdb_id`), ceux de plus de cinémas d'abord, puis de plus de
+  séances (40 au plus ; `cinemas_count`, `showtimes_count`) : rangée « Au cinéma près de chez
+  vous » de l'accueil des applis (demande du développeur, 09/12/2026), qui demande ensuite leurs
+  cartes à `/catalog/titles`.
 - `GET /api/v1/cinemas/places?q=` : recherche de villes et d'adresses via la Géoplateforme IGN.
 
 `logo_url` contient directement l'URL Google S2 Favicon construite avec le domaine du site du

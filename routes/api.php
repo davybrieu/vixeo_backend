@@ -130,6 +130,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // the places come from the Géoplateforme's geocoding.
     Route::prefix('cinemas')->name('cinemas.')->middleware(['auth:sanctum', 'throttle:catalog'])->group(function () {
         Route::get('nearby', [CinemaController::class, 'nearby'])->name('nearby');
+        Route::get('nearby/movies', [CinemaController::class, 'movies'])->name('nearby.movies');
         Route::get('places', [CinemaController::class, 'places'])->name('places');
     });
     // Catalog metadata, title search and playback helpers require an account; its profile gives

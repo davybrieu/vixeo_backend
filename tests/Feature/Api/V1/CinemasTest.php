@@ -171,6 +171,48 @@ it('gives the cinemas near a place with their films and showtimes of the day, th
         ->assertJsonPath('data.*.id', ['empty']);
 });
 
+it('gives one film near a place, and the films shown nearby for the home row', function () {
+    Sanctum::actingAs(User::factory()->create());
+    Cinema::query()->create(['id' => 'near', 'name' => 'Près', 'lat' => 48.8630, 'lng' => 2.3700]);
+    Cinema::query()->create(['id' => 'mid', 'name' => 'Plus loin', 'lat' => 48.9360, 'lng' => 2.3570]);
+    Cinema::query()->create(['id' => 'other', 'name' => 'Autre', 'lat' => 48.8560, 'lng' => 2.3600]);
+    Cinema::query()->create(['id' => 'far', 'name' => 'Lyon', 'lat' => 45.7640, 'lng' => 4.8357]);
+    CinemaMovie::query()->create(['id' => 'm1', 'title' => 'Dune', 'tmdb_id' => 438631]);
+    CinemaMovie::query()->create(['id' => 'm2', 'title' => 'Amélie', 'tmdb_id' => 194]);
+    CinemaMovie::query()->create(['id' => 'm3', 'title' => 'Inconnu']);
+    seedShowtime('a1', 'near', 'm1', '2026-11-30 16:30:00');
+    seedShowtime('a2', 'near', 'm2', '2026-11-30 19:00:00');
+    seedShowtime('a3', 'near', 'm1', '2026-11-30 21:00:00');
+    seedShowtime('b1', 'mid', 'm1', '2026-11-30 20:00:00');
+    seedShowtime('c1', 'other', 'm2', '2026-11-30 18:00:00');
+    seedShowtime('c2', 'other', 'm3', '2026-11-30 18:00:00');
+    seedShowtime('d1', 'far', 'm2', '2026-11-30 20:00:00');
+    seedShowtime('past', 'mid', 'm2', '2026-11-30 10:00:00');
+
+    // Dune only: the cinemas that show it, with its showtimes only.
+    $this->getJson('/api/v1/cinemas/nearby?lat=48.8530&lng=2.3690&tmdb_id=438631')
+        ->assertOk()
+        ->assertJsonPath('meta.total_results', 2)
+        ->assertJsonPath('data.*.id', ['near', 'mid'])
+        ->assertJsonPath('data.0.movies.*.title', ['Dune'])
+        ->assertJsonPath('data.0.movies.0.showtimes.*.time', ['16:30', '21:00']);
+    $this->getJson('/api/v1/cinemas/nearby?lat=48.8530&lng=2.3690&tmdb_id=1')
+        ->assertOk()
+        ->assertJsonPath('meta.total_results', 0);
+
+    // The home row: the films the catalog knows, the most cinemas first, then the most showtimes.
+    $this->getJson('/api/v1/cinemas/nearby/movies?lat=48.8530&lng=2.3690')
+        ->assertOk()
+        ->assertJsonPath('meta.radius_km', 20)
+        ->assertJsonPath('data.*.tmdb_id', [438631, 194])
+        ->assertJsonPath('data.0.cinemas_count', 2)
+        ->assertJsonPath('data.0.showtimes_count', 3)
+        ->assertJsonPath('data.1.cinemas_count', 2);
+    $this->getJson('/api/v1/cinemas/nearby/movies?lat=10&lng=10')
+        ->assertOk()
+        ->assertJsonPath('data', []);
+});
+
 it('asks for a place and an account', function () {
     $this->getJson('/api/v1/cinemas/nearby?lat=48.85&lng=2.36')->assertUnauthorized();
 
