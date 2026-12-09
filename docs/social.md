@@ -289,7 +289,14 @@ remplacent les anciens sur la page d'un profil** (même jour) : `GET /social/pro
 et leur nombre `title_reviews_count` sur sa page. **L'ancien système d'avis est remplacé** (même
 jour, demande du développeur) : la migration `move_reviews_to_title_comments` a recopié chaque avis
 d'un film ou d'une série en commentaire noté (son texte, peut-être vide, daté du jour de la note ;
-relançable) ; une note seule, sans texte, est un avis (`body` facultatif avec `rating`). Les notes
+relançable) ; une note seule, sans texte, est un avis (`body` facultatif avec `rating`).
+**Un seul avis par membre et par titre** (demande du développeur, 09/12/2026) : un second commentaire
+noté du même titre est refusé (422 « Vous avez déjà donné votre avis sur ce titre : modifiez-le. ») ;
+`GET /social/titles/{type}/{id}/my-review` donne le mien (null sans avis) et
+`PUT /social/title-comments/{id}` le modifie (son auteur seulement : `body`, `contains_spoilers`,
+`rating` (null : plus d'avis), `remove_attachment`, `gif_id` ; nouveau texte retraduit). La migration
+`keep_one_review_per_title` laisse sa note au plus récent de plusieurs avis d'un titre et supprime
+les autres restés vides. Les notes
 des épisodes restent dans `tmdb_ratings`. **Vues** (même jour, comme Twitter) : `views_count` d'un
 commentaire, une de plus chaque fois qu'il est montré à un autre que son auteur (listes de
 commentaires, réponses, avis d'un membre, son fil ; une seule requête par page). Tests :

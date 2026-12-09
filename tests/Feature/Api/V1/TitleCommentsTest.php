@@ -265,10 +265,10 @@ it('rates a title in a comment, then filters and sorts the comments by their rat
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $plain);
 
     // Lea's reviews on her page: her rated comments, the most recent first.
-    $rate($lea, 'Revu, toujours aussi bon', 10);
+    asCommenter($lea)->postJson('/api/v1/social/titles/tv/1399/comments', ['body' => 'Culte', 'rating' => 10])->assertCreated();
     $mine = asCommenter($max)->getJson('/api/v1/social/profiles/lea/title-reviews')->assertOk();
     expect(collect($mine->json('data'))->pluck('rating')->all())->toEqual([10, 9])
-        ->and($mine->json('data.0.title.id'))->toBe(550);
+        ->and($mine->json('data.1.title.id'))->toBe(550);
     asCommenter($max)->getJson('/api/v1/social/profiles/lea')->assertOk()->assertJsonPath('data.title_reviews_count', 2);
 
     // A rating alone is a review too.
@@ -568,4 +568,35 @@ it('counts the views of a comment: shown to others, not to its author', function
     asCommenter($max)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonPath('data.0.views_count', 1);
     asCommenter($max)->getJson("/api/v1/social/title-comments/{$id}")->assertOk()->assertJsonPath('data.views_count', 2);
     expect(TitleComment::query()->find($id)->views_count)->toBe(2);
+});
+
+it('keeps one review per member and title, edited rather than written again', function () {
+    $lea = commenter('lea');
+    $id = (int) asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Bien', 'rating' => 6])
+        ->assertCreated()->json('data.id');
+    asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/my-review')->assertOk()->assertJsonPath('data.id', $id);
+    asCommenter($lea)->getJson('/api/v1/social/titles/tv/1399/my-review')->assertOk()->assertJsonPath('data', null);
+
+    // A second review is refused; a comment without a rating is fine.
+    asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Encore', 'rating' => 8])->assertUnprocessable();
+    asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Quelqu’un l’a vu ?'])->assertCreated();
+
+    // Edited: its text and rating, its review's rating too.
+    asCommenter($lea)->putJson("/api/v1/social/title-comments/{$id}", ['body' => 'Revu : excellent', 'rating' => 9])->assertOk()
+        ->assertJsonPath('data.body', 'Revu : excellent')->assertJsonPath('data.rating', 9);
+    expect(TmdbRating::query()->where('profile_id', $lea->id)->where('target', 'movie/550')->value('value'))->toEqual(9.0);
+
+    // Only by its author.
+    asCommenter(commenter('max'))->putJson("/api/v1/social/title-comments/{$id}", ['body' => 'Non', 'rating' => null])->assertForbidden();
+});
+
+it('keeps only the latest of several reviews of the same title', function () {
+    $lea = commenter('lea');
+    $old = TitleComment::query()->create(['profile_id' => $lea->id, 'media_type' => 'movie', 'tmdb_id' => 550, 'body' => '', 'rating' => 6]);
+    $kept = TitleComment::query()->create(['profile_id' => $lea->id, 'media_type' => 'movie', 'tmdb_id' => 550, 'body' => 'Revu', 'rating' => 8]);
+
+    (require database_path('migrations/2026_12_09_000003_keep_one_review_per_title.php'))->up();
+
+    expect(TitleComment::query()->find($old->id))->toBeNull()
+        ->and(TitleComment::query()->find($kept->id)->rating)->toEqual(8.0);
 });

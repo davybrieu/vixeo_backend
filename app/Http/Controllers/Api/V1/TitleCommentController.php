@@ -7,13 +7,18 @@ use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
 use App\Http\Controllers\Api\V1\Concerns\WritesTitleComments;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Social\TitleCommentRequest;
+use App\Http\Requests\Api\V1\Social\TitleCommentUpdateRequest;
 use App\Models\TitleComment;
+use App\Models\TitleCommentLike;
+use App\Services\Gifs\Giphy;
 use App\Services\Social\CommentPhotos;
 use App\Services\Social\CommentTarget;
+use App\Services\Social\SocialCards;
 use App\Services\Social\TitleComments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
@@ -99,6 +104,47 @@ class TitleCommentController extends Controller
     public function store(TitleCommentRequest $request, MediaType $type, int $id): JsonResponse
     {
         return $this->writeComment($request, CommentTarget::title($type, $id));
+    }
+
+    /**
+     * My review of a title.
+     *
+     * The active profile's comment on the title with a rating (one per member and title): `data`,
+     * null without one. The apps edit it rather than writing another.
+     */
+    public function myReview(Request $request, MediaType $type, int $id): JsonResponse
+    {
+        $profile = $this->author($request);
+        $review = $this->comments->myReview($profile, CommentTarget::title($type, $id));
+
+        return response()->json(['data' => $review === null ? null : SocialCards::titleComment($review->setRelation('profile', $profile), $profile, false)]);
+    }
+
+    /**
+     * Edit a comment.
+     *
+     * Its author only: its text, spoilers and rating (a review: one per member and title, 422
+     * otherwise), its photo or GIF removed (`remove_attachment`) or replaced by a GIF (`gif_id`).
+     */
+    public function update(TitleCommentUpdateRequest $request, int $comment): JsonResponse
+    {
+        $profile = $this->author($request);
+        $row = TitleComment::query()->findOrFail($comment);
+        $gif = null;
+        if (($gifId = $request->gifId()) !== null) {
+            $giphy = app(Giphy::class);
+            if (! $giphy->available()) {
+                throw ValidationException::withMessages(['gif_id' => __('GIFs are not available yet.')]);
+            }
+            $gif = $giphy->find($gifId) ?? throw ValidationException::withMessages(['gif_id' => __('This GIF cannot be found.')]);
+        }
+        $updated = $this->comments->update(
+            $profile, $row, $request->body(), $request->boolean('contains_spoilers'), $request->rating(),
+            $request->boolean('remove_attachment'), $gif,
+        );
+        $liked = TitleCommentLike::query()->where('title_comment_id', $updated->id)->where('profile_id', $profile->id)->exists();
+
+        return response()->json(['data' => SocialCards::titleComment($updated, $profile, $liked)]);
     }
 
     /**

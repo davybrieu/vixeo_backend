@@ -2,6 +2,7 @@
 
 namespace App\Services\Social;
 
+use App\Enums\MediaType;
 use App\Models\Profile;
 use App\Models\SocialNotification;
 use App\Models\TitleComment;
@@ -179,6 +180,10 @@ class TitleComments
         if ($parent !== null || $target->review !== null) {
             $rating = null;
         }
+        // One review per member and title (developer's request, 09/12/2026): the next is an edit.
+        if ($rating !== null && $this->myReview($author, $target) !== null) {
+            abort(422, __('You have already reviewed this title: edit your review.'));
+        }
         if ($parent !== null) {
             $parent->loadMissing('profile');
             abort_if(
@@ -230,6 +235,78 @@ class TitleComments
         }
 
         return $comment;
+    }
+
+    /**
+     * [author]'s review of the title of [target]: its comment on the title with a rating (one per
+     * member and title, developer's request, 09/12/2026); null: none.
+     */
+    public function myReview(Profile $author, CommentTarget $target): ?TitleComment
+    {
+        if ($target->review !== null) {
+            return null;
+        }
+
+        return TitleComment::query()->where('profile_id', $author->id)->where('media_type', $target->type->value)
+            ->where('tmdb_id', $target->id)->whereNull('parent_id')->whereNull('tmdb_rating_id')
+            ->whereNotNull('rating')->whereNull('hidden_at')->latest('id')->first();
+    }
+
+    /**
+     * [author] edits its [comment] (developer's request, 09/12/2026: a review is edited, not written
+     * again): its text, spoilers and rating (on the title only; null: a comment without a review), its
+     * attachment kept, removed or replaced by a GIF. The new text is translated again; a rating is
+     * also its review's (TmdbRatings).
+     *
+     * @param  array<string, mixed>|null  $gif  from Giphy::find, replaces the attachment
+     */
+    public function update(
+        Profile $author,
+        TitleComment $comment,
+        string $body,
+        bool $spoilers,
+        ?float $rating,
+        bool $removeAttachment = false,
+        ?array $gif = null,
+    ): TitleComment {
+        abort_unless((int) $comment->profile_id === (int) $author->id, 403, __('You cannot edit this comment.'));
+        if ($comment->parent_id !== null || $comment->tmdb_rating_id !== null) {
+            $rating = null;
+        }
+        if ($rating !== null) {
+            $other = TitleComment::query()->where('profile_id', $author->id)->where('media_type', $comment->media_type)
+                ->where('tmdb_id', $comment->tmdb_id)->whereNull('parent_id')->whereNull('tmdb_rating_id')
+                ->whereNotNull('rating')->whereNull('hidden_at')->whereKeyNot($comment->id)->exists();
+            abort_if($other, 422, __('You have already reviewed this title: edit your review.'));
+        }
+        $old = $comment->attachment;
+        $attachment = $gif ?? ($removeAttachment ? null : $old);
+        abort_if(
+            $body === '' && $attachment === null && $rating === null,
+            422,
+            __('Write a comment, or add a rating, a photo or a GIF.'),
+        );
+        $changed = $body !== (string) $comment->body;
+        $comment->forceFill([
+            'body' => $body,
+            'contains_spoilers' => $spoilers,
+            'rating' => $rating,
+            'attachment' => $attachment,
+        ] + ($changed ? ['language' => null, 'translation' => null] : []))->save();
+        if ($old !== null && $old !== $attachment) {
+            $this->photos->forget([$old]);
+        }
+        if ($rating !== null) {
+            app(TmdbRatings::class)->save(
+                $author, RatingTarget::title(MediaType::from((string) $comment->media_type), (int) $comment->tmdb_id), $rating, false, null,
+            );
+        }
+        if ($changed && $body !== '' && $this->deepl->available()) {
+            $id = (int) $comment->id;
+            dispatch(fn () => app(self::class)->translate($id))->afterResponse();
+        }
+
+        return $comment->setRelation('profile', $author);
     }
 
     /**

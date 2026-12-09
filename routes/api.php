@@ -222,6 +222,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 // Comments on a title (docs/social.md).
                 Route::post('titles/{type}/{id}/comments', [TitleCommentController::class, 'store'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.comment');
                 Route::delete('title-comments/{comment}', [TitleCommentController::class, 'destroy'])->whereNumber('comment')->name('title-comments.destroy');
+                Route::put('title-comments/{comment}', [TitleCommentController::class, 'update'])->whereNumber('comment')->name('title-comments.update');
+                Route::get('titles/{type}/{id}/my-review', [TitleCommentController::class, 'myReview'])->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('titles.my-review');
                 Route::put('title-comments/{comment}/like', [TitleCommentController::class, 'like'])->whereNumber('comment')->name('title-comments.like');
                 Route::delete('title-comments/{comment}/like', [TitleCommentController::class, 'unlike'])->whereNumber('comment')->name('title-comments.unlike');
                 // « Masquer le commentaire »: for the active profile only.
