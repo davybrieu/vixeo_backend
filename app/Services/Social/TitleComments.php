@@ -7,6 +7,8 @@ use App\Models\SocialNotification;
 use App\Models\TitleComment;
 use App\Models\TitleCommentHide;
 use App\Models\TitleCommentLike;
+use App\Services\Tmdb\RatingTarget;
+use App\Services\TmdbRatings;
 use App\Services\Translation\DeepL;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -42,14 +44,28 @@ class TitleComments
 
     /**
      * A page of the comments on [target] (not the replies): `popular` (the most liked, then the
-     * most answered, then the most recent) or `recent`; [following]: only those of the profiles
-     * [viewer] follows, and its own (« Abonnements »).
+     * most answered, then the most recent), `recent`, `rating` (the best rated first) or
+     * `rating_asc` (the worst first; comments without a rating at the end); [following]: only those
+     * of the profiles [viewer] follows, and its own (« Abonnements »); [reviews]: `with` (only the
+     * comments with a rating, at least [minRating]) or `without` (only those without), null: all.
      *
      * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int}}
      */
-    public function page(?Profile $viewer, CommentTarget $target, string $sort, int $page, bool $following = false): array
-    {
+    public function page(
+        ?Profile $viewer,
+        CommentTarget $target,
+        string $sort,
+        int $page,
+        bool $following = false,
+        ?string $reviews = null,
+        ?float $minRating = null,
+    ): array {
         $query = $target->constrain($this->visible($viewer))->whereNull('parent_id');
+        if ($reviews === 'with') {
+            $query->whereNotNull('rating')->when($minRating !== null, fn (Builder $q) => $q->where('rating', '>=', $minRating));
+        } elseif ($reviews === 'without') {
+            $query->whereNull('rating');
+        }
         if ($following && $viewer !== null) {
             $query->where(fn (Builder $q) => $q->where('profile_id', $viewer->id)
                 ->orWhereIn('profile_id', DB::table('profile_follows')->select('followed_profile_id')
@@ -57,6 +73,10 @@ class TitleComments
         }
         if ($sort === 'recent') {
             $query->orderByDesc('id');
+        } elseif ($sort === 'rating' || $sort === 'rating_asc') {
+            // Without a rating at the end, on every database (NULLS LAST isn't on MySQL).
+            $query->orderByRaw('CASE WHEN rating IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('rating', $sort === 'rating' ? 'desc' : 'asc')->orderByDesc('id');
         } else {
             $query->orderByDesc('likes_count')->orderByDesc('replies_count')->orderByDesc('id');
         }
@@ -128,6 +148,8 @@ class TitleComments
      * [author] comments [target], or answers [parent] (a comment of the same target it can see:
      * 404 otherwise), with maybe a photo or a GIF ([attachment]). The author of [parent] is
      * notified, else the author of the review commented. A text is translated after the response.
+     * With a [rating] (a comment on the title, not a reply): also [author]'s review of the title
+     * (its rating; its text kept), which marks the title watched.
      *
      * @param  array<string, mixed>|null  $attachment  from CommentPhotos::store or Giphy::find
      */
@@ -138,7 +160,11 @@ class TitleComments
         bool $spoilers,
         ?TitleComment $parent = null,
         ?array $attachment = null,
+        ?float $rating = null,
     ): TitleComment {
+        if ($parent !== null || $target->review !== null) {
+            $rating = null;
+        }
         if ($parent !== null) {
             $parent->loadMissing('profile');
             abort_if(
@@ -149,7 +175,7 @@ class TitleComments
         $key = "{$target->type->value}:{$target->id}";
         $title = $parent?->title ?? $target->review?->title ?? ($this->snapshots->of([$key])[$key]['title'] ?? null);
 
-        $comment = DB::transaction(function () use ($author, $target, $body, $spoilers, $parent, $title, $attachment) {
+        $comment = DB::transaction(function () use ($author, $target, $body, $spoilers, $parent, $title, $attachment, $rating) {
             $comment = TitleComment::query()->create([
                 'profile_id' => $author->id,
                 'media_type' => $target->type->value,
@@ -159,6 +185,7 @@ class TitleComments
                 'title' => $title !== null && $title !== '' ? mb_substr((string) $title, 0, 255) : null,
                 'body' => $body,
                 'contains_spoilers' => $spoilers,
+                'rating' => $rating,
                 'attachment' => $attachment,
             ]);
             if ($parent !== null) {
@@ -168,6 +195,9 @@ class TitleComments
             return $comment;
         });
         $comment->setRelation('profile', $author);
+        if ($rating !== null) {
+            app(TmdbRatings::class)->save($author, RatingTarget::title($target->type, $target->id), $rating, false, null);
+        }
         $notified = [(int) $author->id];
         if ($parent !== null) {
             $this->notifications->notify($parent->profile, $author, SocialNotification::TITLE_COMMENT_REPLY, titleComment: $comment);

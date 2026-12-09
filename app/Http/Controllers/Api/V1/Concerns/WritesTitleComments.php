@@ -27,10 +27,14 @@ trait WritesTitleComments
             $parent = TitleComment::query()->with('profile')->findOrFail($parentId);
             $this->assertVisible($request, $parent->profile, $parent->hidden_at !== null);
         }
+        $rating = $request->rating();
+        if ($rating !== null && $target->review !== null) {
+            throw ValidationException::withMessages(['rating' => __('A comment on a review cannot have a rating.')]);
+        }
         $attachment = $this->commentAttachment($request);
         try {
             $comment = app(TitleComments::class)->add(
-                $profile, $target, $request->body(), $request->boolean('contains_spoilers'), $parent, $attachment,
+                $profile, $target, $request->body(), $request->boolean('contains_spoilers'), $parent, $attachment, $rating,
             );
         } catch (Throwable $e) {
             app(CommentPhotos::class)->forget([$attachment]);

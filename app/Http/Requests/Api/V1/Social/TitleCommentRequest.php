@@ -33,6 +33,12 @@ class TitleCommentRequest extends FormRequest
                 ),
                 'prohibits:gif_id',
             ],
+            /**
+             * Its author's rating of the title, 0.5 to 10 by half points (« Commentaires et avis »):
+             * also saved as its review's rating (which marks the title watched). Not on a reply nor
+             * on a comment of a review.
+             */
+            'rating' => ['sometimes', 'nullable', 'numeric', 'min:0.5', 'max:10', 'multiple_of:0.5', 'prohibits:parent_id'],
             /** Or a GIF: its id in the results of `GET /social/gifs`. */
             'gif_id' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z0-9]{1,64}$/'],
         ];
@@ -43,6 +49,7 @@ class TitleCommentRequest extends FormRequest
         return [
             'body.required_without_all' => __('Write a comment, or add a photo or a GIF.'),
             'photo.prohibits' => __('Add a photo or a GIF, not both.'),
+            'rating.prohibits' => __('A reply cannot have a rating.'),
         ];
     }
 
@@ -63,6 +70,13 @@ class TitleCommentRequest extends FormRequest
         $id = $this->validated('parent_id');
 
         return $id === null ? null : (int) $id;
+    }
+
+    public function rating(): ?float
+    {
+        $rating = $this->validated('rating');
+
+        return $rating === null ? null : (float) $rating;
     }
 
     public function gifId(): ?string

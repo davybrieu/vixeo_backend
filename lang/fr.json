@@ -125,6 +125,8 @@
     "This GIF cannot be found.": "Ce GIF est introuvable.",
     "Write a comment, or add a photo or a GIF.": "Écrivez un commentaire, ou ajoutez une photo ou un GIF.",
     "Add a photo or a GIF, not both.": "Ajoutez une photo ou un GIF, pas les deux.",
+    "A reply cannot have a rating.": "Une réponse ne peut pas avoir de note.",
+    "A comment on a review cannot have a rating.": "Un commentaire sur un avis ne peut pas avoir de note.",
     "An import is already in progress.": "Un import est déjà en cours.",
     "The file of this import is no longer available.": "Le fichier de cet import n’est plus disponible.",
     "This file could not be read. Check that it is the export of the chosen app.": "Ce fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien de l’export de l’appli choisie."

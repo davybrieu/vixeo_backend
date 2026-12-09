@@ -5,6 +5,7 @@ use App\Models\Profile;
 use App\Models\Report;
 use App\Models\SocialNotification;
 use App\Models\TitleComment;
+use App\Models\TmdbRating;
 use App\Models\User;
 use App\Services\Social\SocialNotifications;
 use App\Services\Social\TitleComments;
@@ -233,6 +234,43 @@ it('sorts the comments by popularity or date, 20 per page', function () {
         ->assertJsonPath('data.0.id', $ids[20]);
     asCommenter($max)->getJson('/api/v1/social/titles/movie/550/comments?sort=recent&page=2')->assertOk()
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $ids[0]);
+});
+
+it('rates a title in a comment, then filters and sorts the comments by their rating (« Commentaires et avis »)', function () {
+    $lea = commenter('lea');
+    $max = commenter('max');
+    $eve = commenter('eve');
+    $rate = fn (Profile $p, string $body, ?float $rating) => (int) asCommenter($p)->postJson(
+        '/api/v1/social/titles/movie/550/comments', array_filter(['body' => $body, 'rating' => $rating], fn ($v) => $v !== null),
+    )->assertCreated()->json('data.id');
+    $good = $rate($lea, 'Chef-d’œuvre', 9);
+    $bad = $rate($max, 'Bof', 4);
+    $plain = $rate($eve, 'Quelqu’un l’a vu au cinéma ?', null);
+
+    // The rating is the author's review too, which marks the movie watched.
+    expect(TmdbRating::query()->where('profile_id', $lea->id)->where('target', 'movie/550')->value('value'))->toEqual(9.0)
+        ->and($lea->items()->where('item_id', 'movie:550')->value('is_watched'))->toBeTruthy();
+
+    $all = asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?sort=recent')->assertOk();
+    expect(collect($all->json('data'))->pluck('id')->all())->toBe([$plain, $bad, $good])
+        ->and($all->json('data.2.rating'))->toEqual(9)
+        ->and($all->json('data.0.rating'))->toBeNull();
+    $with = asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?reviews=with&sort=rating')->assertOk();
+    expect(collect($with->json('data'))->pluck('id')->all())->toBe([$good, $bad]);
+    asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?reviews=with&sort=rating_asc')->assertOk()
+        ->assertJsonPath('data.0.id', $bad);
+    asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?reviews=with&min_rating=6')->assertOk()
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $good);
+    asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?reviews=without')->assertOk()
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $plain);
+
+    // Not on a reply, by half points, 0.5 to 10.
+    asCommenter($max)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Oui', 'parent_id' => $plain, 'rating' => 8])
+        ->assertUnprocessable()->assertJsonValidationErrors('rating');
+    asCommenter($max)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Hmm', 'rating' => 7.3])
+        ->assertUnprocessable()->assertJsonValidationErrors('rating');
+    asCommenter($max)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Hmm', 'rating' => 11])
+        ->assertUnprocessable()->assertJsonValidationErrors('rating');
 });
 
 it('lets only its author delete a comment, with its replies', function () {

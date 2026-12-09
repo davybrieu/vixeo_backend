@@ -34,18 +34,31 @@ class TitleCommentController extends Controller
      * Comments on a title.
      *
      * The comments on the title itself (not the replies, nor those of its reviews), 20 per page
-     * (`page`); `sort`: `popular` (the most liked, then the most answered; default) or `recent`;
+     * (`page`); `sort`: `popular` (the most liked, then the most answered; default), `recent`,
+     * `rating` (the best rated first) or `rating_asc` (the worst rated first);
      * `filter=following`: only those of the profiles the active profile follows, and its own
-     * (« Abonnements »). Each has its numbers of J'aime and of replies, `liked` by the active
+     * (« Abonnements »); `reviews=with`: only the comments with a rating (« Commentaires et avis »),
+     * at least `min_rating` (0.5 to 10), `reviews=without`: only those without; left out: all. Each has its numbers of J'aime and of replies, `liked` by the active
      * profile, its photo or GIF and, written in another language, its French `translation`.
      */
     public function index(Request $request, MediaType $type, int $id): JsonResponse
     {
-        $sort = $request->query('sort') === 'recent' ? 'recent' : 'popular';
+        $sort = match ($request->query('sort')) {
+            'recent' => 'recent',
+            'rating' => 'rating',
+            'rating_asc' => 'rating_asc',
+            default => 'popular',
+        };
+        $reviews = match ($request->query('reviews')) {
+            'with' => 'with',
+            'without' => 'without',
+            default => null,
+        };
+        $min = $request->filled('min_rating') ? max(0.0, min(10.0, $request->float('min_rating'))) : null;
 
         return response()->json($this->comments->page(
             $this->viewer($request), CommentTarget::title($type, $id), $sort, $request->integer('page', 1),
-            $request->query('filter') === 'following',
+            $request->query('filter') === 'following', $reviews, $min,
         ));
     }
 

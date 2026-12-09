@@ -364,7 +364,11 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `translation`), **« Masquer le commentaire »** (`PUT|DELETE /social/title-comments/{id}/hide`,
   `title_comment_hides`), `share_url`, **mentions** « @pseudo » notifiées (`title_comment_mention`,
   `TitleComments::mentions`, 10 au plus, demande du développeur, 02/12/2026). Photos supprimées avec
-  le commentaire, l'avis ou le compte. Tests : `TitleCommentsTest.php`.
+  le commentaire, l'avis ou le compte. **« Commentaires et avis »** (demande du développeur,
+  09/12/2026) : un commentaire sur le titre peut porter une note facultative (`rating`, 0,5 à 10 ;
+  pas une réponse ni un commentaire d'avis), qui devient aussi la note de l'avis de son auteur
+  (`TmdbRatings::save`, titre marqué vu) ; liste filtrée par `reviews=with|without` et `min_rating`,
+  triée par `rating` / `rating_asc`. Tests : `TitleCommentsTest.php`.
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
   `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi

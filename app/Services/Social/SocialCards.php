@@ -158,6 +158,8 @@ class SocialCards
             'translation' => $comment->translation === null ? null : (string) $comment->translation,
             'attachment' => self::attachment($comment->attachment),
             'contains_spoilers' => (bool) $comment->contains_spoilers,
+            /** Its author's rating of the title (0.5 to 10, « Commentaires et avis »); null: none. */
+            'rating' => $comment->rating === null ? null : (float) $comment->rating,
             'created_at' => (string) $comment->created_at?->toIso8601String(),
             'likes_count' => (int) $comment->likes_count,
             'replies_count' => (int) $comment->replies_count,

@@ -12187,6 +12187,13 @@
                                                     "contains_spoilers": {
                                                         "type": "boolean"
                                                     },
+                                                    "rating": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                    },
                                                     "created_at": {
                                                         "type": "string"
                                                     },
@@ -12244,6 +12251,7 @@
                                                     "translation",
                                                     "attachment",
                                                     "contains_spoilers",
+                                                    "rating",
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
@@ -12456,6 +12464,13 @@
                                                 "contains_spoilers": {
                                                     "type": "boolean"
                                                 },
+                                                "rating": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                },
                                                 "created_at": {
                                                     "type": "string"
                                                 },
@@ -12513,6 +12528,7 @@
                                                 "translation",
                                                 "attachment",
                                                 "contains_spoilers",
+                                                "rating",
                                                 "created_at",
                                                 "likes_count",
                                                 "replies_count",
@@ -12959,7 +12975,7 @@
         "/v1/social/titles/{type}/{id}/comments": {
             "get": {
                 "operationId": "v1.social.titles.comments",
-                "description": "The comments on the title itself (not the replies, nor those of its reviews), 20 per page\n(`page`); `sort`: `popular` (the most liked, then the most answered; default) or `recent`;\n`filter=following`: only those of the profiles the active profile follows, and its own\n(\u00ab Abonnements \u00bb). Each has its numbers of J'aime and of replies, `liked` by the active\nprofile, its photo or GIF and, written in another language, its French `translation`.",
+                "description": "The comments on the title itself (not the replies, nor those of its reviews), 20 per page\n(`page`); `sort`: `popular` (the most liked, then the most answered; default), `recent`,\n`rating` (the best rated first) or `rating_asc` (the worst rated first);\n`filter=following`: only those of the profiles the active profile follows, and its own\n(\u00ab Abonnements \u00bb); `reviews=with`: only the comments with a rating (\u00ab Commentaires et avis \u00bb),\nat least `min_rating` (0.5 to 10), `reviews=without`: only those without; left out: all. Each has its numbers of J'aime and of replies, `liked` by the active\nprofile, its photo or GIF and, written in another language, its French `translation`.",
                 "summary": "Comments on a title",
                 "tags": [
                     "Social",
@@ -12981,6 +12997,14 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "default": 0
                         }
                     },
                     {
@@ -13116,6 +13140,13 @@
                                                     "contains_spoilers": {
                                                         "type": "boolean"
                                                     },
+                                                    "rating": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                    },
                                                     "created_at": {
                                                         "type": "string"
                                                     },
@@ -13173,6 +13204,7 @@
                                                     "translation",
                                                     "attachment",
                                                     "contains_spoilers",
+                                                    "rating",
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
@@ -13397,6 +13429,13 @@
                                                 "contains_spoilers": {
                                                     "type": "boolean"
                                                 },
+                                                "rating": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                },
                                                 "created_at": {
                                                     "type": "string"
                                                 },
@@ -13454,6 +13493,7 @@
                                                 "translation",
                                                 "attachment",
                                                 "contains_spoilers",
+                                                "rating",
                                                 "created_at",
                                                 "likes_count",
                                                 "replies_count",
@@ -13647,6 +13687,13 @@
                                                     "contains_spoilers": {
                                                         "type": "boolean"
                                                     },
+                                                    "rating": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                    },
                                                     "created_at": {
                                                         "type": "string"
                                                     },
@@ -13704,6 +13751,7 @@
                                                     "translation",
                                                     "attachment",
                                                     "contains_spoilers",
+                                                    "rating",
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
@@ -14035,6 +14083,13 @@
                                                     "contains_spoilers": {
                                                         "type": "boolean"
                                                     },
+                                                    "rating": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its author's rating of the title (0.5 to 10, \u00ab Commentaires et avis \u00bb); null: none."
+                                                    },
                                                     "created_at": {
                                                         "type": "string"
                                                     },
@@ -14092,6 +14147,7 @@
                                                     "translation",
                                                     "attachment",
                                                     "contains_spoilers",
+                                                    "rating",
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
@@ -21591,6 +21647,15 @@
                         "format": "binary",
                         "contentMediaType": "application/octet-stream",
                         "description": "A photo (multipart): JPEG, PNG or WebP, 32 to 4,096 pixels a side, 8 MB at most; kept 1,600 pixels on its longest side at most, without its metadata."
+                    },
+                    "rating": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Its author's rating of the title, 0.5 to 10 by half points (\u00ab Commentaires et avis \u00bb):\nalso saved as its review's rating (which marks the title watched). Not on a reply nor\non a comment of a review.",
+                        "minimum": 0.5,
+                        "maximum": 10
                     },
                     "gif_id": {
                         "type": [

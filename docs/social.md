@@ -272,6 +272,20 @@ autant de niveaux qu'on veut) et des J'aime. Table `title_comments` (`media_type
 - `comments_count` de `GET /social/titles/{type}/{id}` : tous les commentaires du titre, réponses
   comprises (« Commentaires » de la fiche). Export du compte : `title_comments`.
 
+### « Commentaires et avis » : une note dans un commentaire (09/12/2026)
+
+Demande du développeur : sur la fiche, « Commentaires » devient « Commentaires et avis » (plus de
+page « Avis » dans l'appli). Un commentaire **sur le titre** (pas une réponse, pas un commentaire
+d'avis : 422) peut porter une note facultative, `rating` (0,5 à 10 par demi-points, colonne
+`title_comments.rating`, migration `add_rating_to_title_comments`), donnée dans la carte (`rating`,
+null sans note). Elle devient aussi la note de l'avis de son auteur sur le titre
+(`TmdbRatings::save`, texte de l'avis gardé), ce qui marque le titre vu. Liste
+(`GET /social/titles/{type}/{id}/comments`) : `reviews=with` (seulement ceux qui ont une note, au
+moins `min_rating`) ou `reviews=without` (seulement ceux qui n'en ont pas), rien : tous ; tri
+`rating` (les mieux notés d'abord) ou `rating_asc` (les moins bien notés d'abord ; sans note à la
+fin), en plus de `popular` et `recent`. L'appli demande `reviews=with` par défaut. Tests :
+`TitleCommentsTest.php`.
+
 ### Commentaires façon Bingers : avis, photos, GIF, traduction (01/12/2026)
 
 Demande du développeur, d'après Bingers : « exactement le même système » pour les commentaires d'un

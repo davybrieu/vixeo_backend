@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A comment on a movie or a TV show, or on a review (`tmdb_rating_id`), or a reply to one
  * (`parent_id`), as on Twitter and Bingers (docs/social.md): maybe a photo or a GIF
- * (`attachment`), and its French translation (`language`, `translation`). Written only through
+ * (`attachment`), its author's rating of the title (`rating`, « Commentaires et avis »), and its
+ * French translation (`language`, `translation`). Written only through
  * App\Services\Social\TitleComments.
  */
 class TitleComment extends Model
@@ -29,6 +30,7 @@ class TitleComment extends Model
             'hidden_at' => 'datetime',
             'tmdb_rating_id' => 'integer',
             'attachment' => 'array',
+            'rating' => 'float',
         ];
     }
 
