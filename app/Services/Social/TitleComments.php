@@ -395,13 +395,19 @@ class TitleComments
 
     /**
      * The cards of [comments] (their profiles loaded), with what [viewer] liked and the reviews it
-     * wrote (it may delete their comments): two queries.
+     * wrote (it may delete their comments): three queries (with the views).
      *
      * @param  Collection<int, TitleComment>  $comments
      * @return list<array<string, mixed>>
      */
     private function cards(Collection $comments, ?Profile $viewer): array
     {
+        // Shown to [viewer]: one view more for each comment of another (one query).
+        $seen = $comments->filter(fn (TitleComment $c) => $viewer === null || (int) $c->profile_id !== (int) $viewer->id);
+        if ($seen->isNotEmpty()) {
+            TitleComment::query()->whereKey($seen->modelKeys())->toBase()->increment('views_count');
+            $seen->each(fn (TitleComment $c) => $c->views_count = (int) $c->views_count + 1);
+        }
         $liked = $viewer === null || $comments->isEmpty() ? [] : TitleCommentLike::query()
             ->where('profile_id', $viewer->id)->whereIn('title_comment_id', $comments->modelKeys())
             ->pluck('title_comment_id')->map(fn (mixed $id) => (int) $id)->all();

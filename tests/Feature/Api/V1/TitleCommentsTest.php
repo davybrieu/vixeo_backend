@@ -558,3 +558,14 @@ it('moves the former reviews of movies and shows to rated comments, once', funct
         ->and($moved[1]->body)->toBe('')
         ->and($moved[1]->created_at->toDateTimeString())->toBe('2026-11-20 20:00:00');
 });
+
+it('counts the views of a comment: shown to others, not to its author', function () {
+    $lea = commenter('lea');
+    $max = commenter('max');
+    $id = commentOn($lea, 'Vu hier');
+
+    asCommenter($lea)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonPath('data.0.views_count', 0);
+    asCommenter($max)->getJson('/api/v1/social/titles/movie/550/comments')->assertOk()->assertJsonPath('data.0.views_count', 1);
+    asCommenter($max)->getJson("/api/v1/social/title-comments/{$id}")->assertOk()->assertJsonPath('data.views_count', 2);
+    expect(TitleComment::query()->find($id)->views_count)->toBe(2);
+});

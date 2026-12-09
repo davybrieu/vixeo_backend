@@ -163,6 +163,8 @@ class SocialCards
             'created_at' => (string) $comment->created_at?->toIso8601String(),
             'likes_count' => (int) $comment->likes_count,
             'replies_count' => (int) $comment->replies_count,
+            /** Times others were shown it (lists of comments, its thread), as on Twitter. */
+            'views_count' => (int) $comment->views_count,
             /** The active profile likes it. */
             'liked' => $liked,
             'is_mine' => $mine,

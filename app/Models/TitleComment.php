@@ -26,6 +26,7 @@ class TitleComment extends Model
             'parent_id' => 'integer',
             'likes_count' => 'integer',
             'replies_count' => 'integer',
+            'views_count' => 'integer',
             'contains_spoilers' => 'boolean',
             'hidden_at' => 'datetime',
             'tmdb_rating_id' => 'integer',

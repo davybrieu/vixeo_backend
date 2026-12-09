@@ -12203,6 +12203,10 @@
                                                     "replies_count": {
                                                         "type": "integer"
                                                     },
+                                                    "views_count": {
+                                                        "type": "integer",
+                                                        "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                    },
                                                     "liked": {
                                                         "type": "boolean",
                                                         "description": "The active profile likes it."
@@ -12255,6 +12259,7 @@
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
+                                                    "views_count",
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
@@ -12480,6 +12485,10 @@
                                                 "replies_count": {
                                                     "type": "integer"
                                                 },
+                                                "views_count": {
+                                                    "type": "integer",
+                                                    "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                },
                                                 "liked": {
                                                     "type": "boolean",
                                                     "description": "The active profile likes it."
@@ -12532,6 +12541,7 @@
                                                 "created_at",
                                                 "likes_count",
                                                 "replies_count",
+                                                "views_count",
                                                 "liked",
                                                 "is_mine",
                                                 "can_delete",
@@ -13156,6 +13166,10 @@
                                                     "replies_count": {
                                                         "type": "integer"
                                                     },
+                                                    "views_count": {
+                                                        "type": "integer",
+                                                        "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                    },
                                                     "liked": {
                                                         "type": "boolean",
                                                         "description": "The active profile likes it."
@@ -13208,6 +13222,7 @@
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
+                                                    "views_count",
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
@@ -13445,6 +13460,10 @@
                                                 "replies_count": {
                                                     "type": "integer"
                                                 },
+                                                "views_count": {
+                                                    "type": "integer",
+                                                    "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                },
                                                 "liked": {
                                                     "type": "boolean",
                                                     "description": "The active profile likes it."
@@ -13497,6 +13516,7 @@
                                                 "created_at",
                                                 "likes_count",
                                                 "replies_count",
+                                                "views_count",
                                                 "liked",
                                                 "is_mine",
                                                 "can_delete",
@@ -13703,6 +13723,10 @@
                                                     "replies_count": {
                                                         "type": "integer"
                                                     },
+                                                    "views_count": {
+                                                        "type": "integer",
+                                                        "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                    },
                                                     "liked": {
                                                         "type": "boolean",
                                                         "description": "The active profile likes it."
@@ -13755,6 +13779,7 @@
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
+                                                    "views_count",
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
@@ -14099,6 +14124,10 @@
                                                     "replies_count": {
                                                         "type": "integer"
                                                     },
+                                                    "views_count": {
+                                                        "type": "integer",
+                                                        "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                    },
                                                     "liked": {
                                                         "type": "boolean",
                                                         "description": "The active profile likes it."
@@ -14151,6 +14180,7 @@
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
+                                                    "views_count",
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",
@@ -16393,6 +16423,10 @@
                                                     "replies_count": {
                                                         "type": "integer"
                                                     },
+                                                    "views_count": {
+                                                        "type": "integer",
+                                                        "description": "Times others were shown it (lists of comments, its thread), as on Twitter."
+                                                    },
                                                     "liked": {
                                                         "type": "boolean",
                                                         "description": "The active profile likes it."
@@ -16445,6 +16479,7 @@
                                                     "created_at",
                                                     "likes_count",
                                                     "replies_count",
+                                                    "views_count",
                                                     "liked",
                                                     "is_mine",
                                                     "can_delete",

@@ -290,7 +290,10 @@ et leur nombre `title_reviews_count` sur sa page. **L'ancien système d'avis est
 jour, demande du développeur) : la migration `move_reviews_to_title_comments` a recopié chaque avis
 d'un film ou d'une série en commentaire noté (son texte, peut-être vide, daté du jour de la note ;
 relançable) ; une note seule, sans texte, est un avis (`body` facultatif avec `rating`). Les notes
-des épisodes restent dans `tmdb_ratings`. Tests : `TitleCommentsTest.php`.
+des épisodes restent dans `tmdb_ratings`. **Vues** (même jour, comme Twitter) : `views_count` d'un
+commentaire, une de plus chaque fois qu'il est montré à un autre que son auteur (listes de
+commentaires, réponses, avis d'un membre, son fil ; une seule requête par page). Tests :
+`TitleCommentsTest.php`.
 
 ### Commentaires façon Bingers : avis, photos, GIF, traduction (01/12/2026)
 

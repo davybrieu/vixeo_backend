@@ -371,7 +371,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   triée par `rating` / `rating_asc` ; **ils remplacent les anciens avis sur la page d'un profil**
   (`GET /social/profiles/{pseudo}/title-reviews`, `title_reviews_count`) ; **l'ancien système d'avis
   est remplacé** : avis des films et séries recopiés en commentaires notés (migration
-  `move_reviews_to_title_comments`), une note seule suffit (`body` facultatif avec `rating`).
+  `move_reviews_to_title_comments`), une note seule suffit (`body` facultatif avec `rating`) ;
+  **vues** `views_count` (montré à un autre que l'auteur, une requête par page).
   Tests : `TitleCommentsTest.php`.
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
