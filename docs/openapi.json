@@ -21911,7 +21911,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The comment (spaces around it removed), 500 characters at most; may be left out with a photo or a GIF.",
+                        "description": "The comment (spaces around it removed), 500 characters at most; may be left out with a photo, a GIF or a rating.",
                         "maxLength": 500
                     },
                     "contains_spoilers": {

@@ -271,6 +271,10 @@ it('rates a title in a comment, then filters and sorts the comments by their rat
         ->and($mine->json('data.0.title.id'))->toBe(550);
     asCommenter($max)->getJson('/api/v1/social/profiles/lea')->assertOk()->assertJsonPath('data.title_reviews_count', 2);
 
+    // A rating alone is a review too.
+    asCommenter($eve)->postJson('/api/v1/social/titles/tv/1399/comments', ['rating' => 8])->assertCreated()
+        ->assertJsonPath('data.body', '')->assertJsonPath('data.rating', 8);
+
     // Not on a reply, by half points, 0.5 to 10.
     asCommenter($max)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Oui', 'parent_id' => $plain, 'rating' => 8])
         ->assertUnprocessable()->assertJsonValidationErrors('rating');
@@ -409,7 +413,7 @@ describe('as in Bingers', function () {
         asCommenter($lea)->post('/api/v1/social/titles/movie/550/comments', ['gif_id' => 'swing1', 'photo' => UploadedFile::fake()->image('a.png', 64, 64)], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonPath('errors.photo.0', 'Ajoutez une photo ou un GIF, pas les deux.');
         asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => ''])
-            ->assertUnprocessable()->assertJsonPath('errors.body.0', 'Écrivez un commentaire, ou ajoutez une photo ou un GIF.');
+            ->assertUnprocessable()->assertJsonPath('errors.body.0', 'Écrivez un commentaire, ou ajoutez une note, une photo ou un GIF.');
 
         // Without a key: no GIFs.
         config(['services.giphy.key' => '']);
@@ -530,4 +534,27 @@ it('moves the comments of reviews written before into the comments of the review
         'body' => 'Ancien commentaire', 'contains_spoilers' => true, 'title' => 'Fight Club',
     ])->and(DB::table('social_comments')->count())->toBe(0)
         ->and(DB::table('social_notifications')->where('id', $notification)->value('title_comment_id'))->toBe($moved->id);
+});
+
+it('moves the former reviews of movies and shows to rated comments, once', function () {
+    $lea = commenter('lea');
+    $row = fn (string $type, int $id, ?string $comment, float $value) => DB::table('tmdb_ratings')->insert([
+        'profile_id' => $lea->id, 'target' => "{$type}/{$id}", 'type' => $type, 'tmdb_id' => $id,
+        'value' => $value, 'comment' => $comment, 'title' => "Titre {$id}", 'rated_at' => '2026-11-20 20:00:00',
+        'created_at' => now(), 'updated_at' => now(),
+    ] + (str_starts_with($type, 'episode') ? ['season_number' => 1, 'episode_number' => 2] : []));
+    $row('movie', 550, 'Culte.', 9);
+    $row('tv', 1399, null, 7);
+    $row('episode', 1399, 'Quel épisode', 8);
+
+    $migration = require database_path('migrations/2026_12_09_000001_move_reviews_to_title_comments.php');
+    $migration->up();
+    $migration->up();
+
+    $moved = TitleComment::query()->where('profile_id', $lea->id)->orderBy('tmdb_id')->get();
+    expect($moved)->toHaveCount(2)
+        ->and($moved[0]->body)->toBe('Culte.')
+        ->and($moved[0]->rating)->toEqual(9.0)
+        ->and($moved[1]->body)->toBe('')
+        ->and($moved[1]->created_at->toDateTimeString())->toBe('2026-11-20 20:00:00');
 });

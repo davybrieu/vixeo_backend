@@ -15,8 +15,8 @@ class TitleCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** The comment (spaces around it removed), 500 characters at most; may be left out with a photo or a GIF. */
-            'body' => ['nullable', 'string', 'max:'.TitleComment::MAX_BODY, 'required_without_all:photo,gif_id'],
+            /** The comment (spaces around it removed), 500 characters at most; may be left out with a photo, a GIF or a rating. */
+            'body' => ['nullable', 'string', 'max:'.TitleComment::MAX_BODY, 'required_without_all:photo,gif_id,rating'],
             /** It reveals the story: hidden behind « Afficher » for the others. */
             'contains_spoilers' => ['sometimes', 'boolean'],
             /** The comment it answers (of the same title or review); left out: a comment on the title or the review. */
@@ -47,7 +47,7 @@ class TitleCommentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'body.required_without_all' => __('Write a comment, or add a photo or a GIF.'),
+            'body.required_without_all' => __('Write a comment, or add a rating, a photo or a GIF.'),
             'photo.prohibits' => __('Add a photo or a GIF, not both.'),
             'rating.prohibits' => __('A reply cannot have a rating.'),
         ];

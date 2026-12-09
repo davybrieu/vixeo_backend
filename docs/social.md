@@ -286,7 +286,11 @@ moins `min_rating`) ou `reviews=without` (seulement ceux qui n'en ont pas), rien
 fin), en plus de `popular` et `recent`. L'appli demande `reviews=with` par défaut. **Ces avis
 remplacent les anciens sur la page d'un profil** (même jour) : `GET /social/profiles/{pseudo}/title-reviews`
 (ses commentaires notés sur un titre, les plus récents d'abord, 20 par page ; `TitleComments::reviewsOf`)
-et leur nombre `title_reviews_count` sur sa page. Tests : `TitleCommentsTest.php`.
+et leur nombre `title_reviews_count` sur sa page. **L'ancien système d'avis est remplacé** (même
+jour, demande du développeur) : la migration `move_reviews_to_title_comments` a recopié chaque avis
+d'un film ou d'une série en commentaire noté (son texte, peut-être vide, daté du jour de la note ;
+relançable) ; une note seule, sans texte, est un avis (`body` facultatif avec `rating`). Les notes
+des épisodes restent dans `tmdb_ratings`. Tests : `TitleCommentsTest.php`.
 
 ### Commentaires façon Bingers : avis, photos, GIF, traduction (01/12/2026)
 
