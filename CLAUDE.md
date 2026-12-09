@@ -324,7 +324,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `TitleSummaries`), `Activities` + `Feed` (`social_activities` : avis, visionnages, J'aime (`liked`,
   `profile_item_id`, écrits et retirés par `ProfileSync`) et listes ; « Fil d'actualité »
   `GET /social/feed` : visionnages et J'aime regroupés par titre ; « Activité » d'un profil
-  `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (titre,
+  `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (triées par `sort` : `recent`, `oldest`, `title`, `items`, `likes`, `comments` sur `GET /social/lists` et `/social/profiles/{pseudo}/lists`, `ListsRequest`, 09/12/2026 ; titre,
   description, 100 titres **dans l'ordre choisi** ; plus de `kind` top / liste depuis le 23/11/2026 :
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et
   listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan

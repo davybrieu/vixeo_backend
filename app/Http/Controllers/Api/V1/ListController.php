@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Social\CommentRequest;
+use App\Http\Requests\Api\V1\Social\ListsRequest;
 use App\Http\Requests\Api\V1\Social\SaveListRequest;
 use App\Models\Profile;
 use App\Models\ProfileList;
@@ -32,15 +33,15 @@ class ListController extends Controller
     /**
      * My lists.
      *
-     * The most recently changed first, 20 per page (`?page=`). With `item` (`movie:550`),
-     * `contains` says which ones have it (« Ajouter à une liste »).
+     * The most recently changed first (or by `sort`), 20 per page (`?page=`). With `item`
+     * (`movie:550`), `contains` says which ones have it (« Ajouter à une liste »).
      */
-    public function mine(Request $request): JsonResponse
+    public function mine(ListsRequest $request): JsonResponse
     {
         $profile = $this->author($request);
         $item = (string) $request->query('item', '');
         $containing = $item === '' ? [] : $this->lists->containing($profile, $item);
-        $page = $this->lists->of($profile);
+        $page = $this->lists->of($profile, sort: $request->sort());
 
         return response()->json([
             'data' => array_map(fn (array $card) => [

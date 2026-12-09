@@ -446,3 +446,10 @@ ont vus ces 180 derniers jours, ceux qu'ont vus le plus d'amis d'abord, puis les
 20 par page, avec résumé et notes comme toute liste de titres ; `meta.friends` : combien d'amis
 par titre (`movie:550`). Rangées « Films vus par tes amis » et « Séries vues par tes amis » de
 l'accueil des applis.
+
+
+## Trier les listes
+
+`GET /social/lists` (mes listes) et `GET /social/profiles/{pseudo}/lists` acceptent `sort` (demande du
+développeur, 09/12/2026) : `recent` (modifiées récemment, défaut), `oldest` (créées en premier), `title`
+(A à Z), `items` (le plus de titres), `likes`, `comments`.

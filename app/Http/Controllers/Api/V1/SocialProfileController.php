@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ResolveProfile;
+use App\Http\Requests\Api\V1\Social\ListsRequest;
 use App\Http\Requests\Api\V1\Social\MemberReviewsRequest;
 use App\Http\Resources\V1\Tmdb\RatedItemResource;
 use App\Models\DiaryEntry;
@@ -16,6 +17,7 @@ use App\Models\ReviewLike;
 use App\Models\TmdbRating;
 use App\Services\Social\Audience;
 use App\Services\Social\Follows;
+use App\Services\Social\Lists;
 use App\Services\Social\ReviewLikes;
 use App\Services\Social\SocialCards;
 use App\Services\Social\Taste;
@@ -324,13 +326,19 @@ class SocialProfileController extends Controller
         ]]);
     }
 
-    public function lists(Request $request, string $username): JsonResponse
+    /**
+     * A member's lists.
+     *
+     * The most recently changed first (or by `sort`), 20 per page (`?page=`); empty ones only for
+     * their author.
+     */
+    public function lists(ListsRequest $request, string $username): JsonResponse
     {
         $profile = $this->visibleProfile($request, $username);
         $viewer = ResolveProfile::profile($request);
-        $page = ProfileList::query()->where('profile_id', $profile->id)->whereNull('hidden_at')
-            ->when($viewer?->id !== $profile->id, fn ($q) => $q->where('items_count', '>', 0))
-            ->latest('updated_at')->latest('id')->paginate(self::PER_PAGE);
+        $page = Lists::sorted(ProfileList::query()->where('profile_id', $profile->id)->whereNull('hidden_at')
+            ->when($viewer?->id !== $profile->id, fn ($q) => $q->where('items_count', '>', 0)), $request->sort())
+            ->paginate(self::PER_PAGE);
 
         return response()->json([
             'data' => $this->cards->lists($page->getCollection(), $viewer),

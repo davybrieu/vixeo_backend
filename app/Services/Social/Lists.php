@@ -8,6 +8,7 @@ use App\Models\ProfileList;
 use App\Models\ProfileListItem;
 use App\Models\SocialNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -112,14 +113,35 @@ class Lists
     }
 
     /**
-     * A page of the lists of [profile], the most recently changed first.
+     * A page of the lists of [profile], the most recently changed first, or by [sort].
      *
      * @return LengthAwarePaginator<int, ProfileList>
      */
-    public function of(Profile $profile, int $perPage = 20): LengthAwarePaginator
+    public function of(Profile $profile, int $perPage = 20, string $sort = 'recent'): LengthAwarePaginator
     {
-        return ProfileList::query()->where('profile_id', $profile->id)->whereNull('hidden_at')
-            ->latest('updated_at')->latest('id')->paginate($perPage);
+        return self::sorted(ProfileList::query()->where('profile_id', $profile->id)->whereNull('hidden_at'), $sort)
+            ->paginate($perPage);
+    }
+
+    /**
+     * [query] of lists sorted (developer's request, 09/12/2026): `recent` (most recently changed),
+     * `oldest` (created first), `title` (A to Z), `items` (most titles), `likes`, `comments`.
+     *
+     * @param  Builder<ProfileList>  $query
+     * @return Builder<ProfileList>
+     */
+    public static function sorted(Builder $query, string $sort): Builder
+    {
+        match ($sort) {
+            'oldest' => $query->oldest('created_at')->oldest('id'),
+            'title' => $query->orderBy('title'),
+            'items' => $query->orderByDesc('items_count'),
+            'likes' => $query->withCount('likes')->orderByDesc('likes_count'),
+            'comments' => $query->withCount(['comments' => fn ($q) => $q->whereNull('hidden_at')])->orderByDesc('comments_count'),
+            default => null,
+        };
+
+        return $query->latest('updated_at')->latest('id');
     }
 
     /**

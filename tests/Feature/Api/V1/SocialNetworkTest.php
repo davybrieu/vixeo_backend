@@ -92,6 +92,21 @@ function like(Profile $profile, int $movie, bool $value = true, ?string $at = nu
 }
 
 describe('lists', function () {
+    it('sorts the lists: by title, number of titles, J\'aime (developer\'s request, 09/12/2026)', function () {
+        $lea = socialMember('lea');
+        $max = socialMember('max');
+        $big = (int) as_($lea)->postJson('/api/v1/social/lists', ['title' => 'Zèbre', 'items' => ['movie:550', 'movie:551']])->assertCreated()->json('data.id');
+        $small = (int) as_($lea)->postJson('/api/v1/social/lists', ['title' => 'Abeille', 'items' => ['movie:550']])->assertCreated()->json('data.id');
+        as_($max)->putJson("/api/v1/social/lists/{$small}/like")->assertOk();
+
+        $ids = fn (string $url) => collect(as_($lea)->getJson($url)->assertOk()->json('data'))->pluck('id')->all();
+        expect($ids('/api/v1/social/lists?sort=title'))->toBe([$small, $big])
+            ->and($ids('/api/v1/social/lists?sort=items'))->toBe([$big, $small])
+            ->and($ids('/api/v1/social/lists?sort=oldest'))->toBe([$big, $small])
+            ->and($ids('/api/v1/social/profiles/lea/lists?sort=likes'))->toBe([$small, $big]);
+        as_($lea)->getJson('/api/v1/social/lists?sort=nope')->assertUnprocessable();
+    });
+
     it('creates a list with its titles, in order, and caps it at 100', function () {
         $lea = socialMember('lea');
 

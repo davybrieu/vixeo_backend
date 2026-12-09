@@ -8473,11 +8473,53 @@
         "/v1/social/lists": {
             "get": {
                 "operationId": "v1.social.lists.mine",
-                "description": "The most recently changed first, 20 per page (`?page=`). With `item` (`movie:550`),\n`contains` says which ones have it (\u00ab Ajouter \u00e0 une liste \u00bb).",
+                "description": "The most recently changed first (or by `sort`), 20 per page (`?page=`). With `item`\n(`movie:550`), `contains` says which ones have it (\u00ab Ajouter \u00e0 une liste \u00bb).",
                 "summary": "My lists",
                 "tags": [
                     "Listes",
                     "List"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "item",
+                        "in": "query",
+                        "description": "`movie:550`: which lists have it (`contains`).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "`recent` (most recently changed, default), `oldest` (created first), `title` (A to Z), `items` (most titles), `likes`, `comments`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "recent",
+                                "oldest",
+                                "title",
+                                "items",
+                                "likes",
+                                "comments",
+                                null
+                            ]
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -8536,6 +8578,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -17527,6 +17572,8 @@
         "/v1/social/profiles/{username}/lists": {
             "get": {
                 "operationId": "v1.social.profiles.lists",
+                "description": "The most recently changed first (or by `sort`), 20 per page (`?page=`); empty ones only for\ntheir author.",
+                "summary": "A member's lists",
                 "tags": [
                     "SocialProfile"
                 ],
@@ -17537,6 +17584,46 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "item",
+                        "in": "query",
+                        "description": "`movie:550`: which lists have it (`contains`).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "`recent` (most recently changed, default), `oldest` (created first), `title` (A to Z), `items` (most titles), `likes`, `comments`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "recent",
+                                "oldest",
+                                "title",
+                                "items",
+                                "likes",
+                                "comments",
+                                null
+                            ]
                         }
                     }
                 ],
@@ -17701,6 +17788,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
