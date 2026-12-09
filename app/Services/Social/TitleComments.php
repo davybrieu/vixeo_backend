@@ -87,16 +87,92 @@ class TitleComments
 
     /**
      * A page of [author]'s reviews (« Commentaires et avis », developer's request, 09/12/2026): its
-     * comments on titles with a rating, the most recent first, those [viewer] may see.
+     * comments on titles with a rating, those [viewer] may see; filtered by the title's type, genre
+     * and year and by the rating, sorted (« Mes avis », 09/12/2026). `meta.genres`: the genres of
+     * all its reviews, to choose from.
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int}}
+     * @param  array{type?: string|null, genre?: string|null, min_rating?: float|null, max_rating?: float|null, year_from?: int|null, year_to?: int|null, sort?: string}  $filters
+     * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int, genres: list<string>}}
      */
-    public function reviewsOf(?Profile $viewer, Profile $author, int $page): array
+    public function reviewsOf(?Profile $viewer, Profile $author, int $page, array $filters = []): array
     {
-        $query = $this->visible($viewer)->where('profile_id', $author->id)->whereNull('parent_id')
-            ->whereNull('tmdb_rating_id')->whereNotNull('rating')->orderByDesc('id');
+        $this->rememberTitleFacts($author);
+        $reviews = fn () => $this->visible($viewer)->where('profile_id', $author->id)->whereNull('parent_id')
+            ->whereNull('tmdb_rating_id')->whereNotNull('rating');
+        $query = $reviews();
+        if (($type = $filters['type'] ?? null) !== null) {
+            $query->where('media_type', $type);
+        }
+        if (($genre = $filters['genre'] ?? null) !== null && $genre !== '') {
+            $query->where('title_genres', 'like', '%|'.str_replace(['%', '_', '|'], '', $genre).'|%');
+        }
+        if (($min = $filters['min_rating'] ?? null) !== null) {
+            $query->where('rating', '>=', $min);
+        }
+        if (($max = $filters['max_rating'] ?? null) !== null) {
+            $query->where('rating', '<=', $max);
+        }
+        if (($from = $filters['year_from'] ?? null) !== null) {
+            $query->where('title_year', '>=', $from);
+        }
+        if (($to = $filters['year_to'] ?? null) !== null) {
+            $query->where('title_year', '<=', $to);
+        }
+        match ($filters['sort'] ?? 'recent') {
+            'oldest' => $query->orderBy('id'),
+            'rating' => $query->orderByDesc('rating'),
+            'rating_asc' => $query->orderBy('rating'),
+            // Without a year at the end, on every database (NULLS LAST isn't on MySQL).
+            'year' => $query->orderByRaw('CASE WHEN title_year IS NULL THEN 1 ELSE 0 END')->orderByDesc('title_year'),
+            'year_asc' => $query->orderByRaw('CASE WHEN title_year IS NULL THEN 1 ELSE 0 END')->orderBy('title_year'),
+            'comments' => $query->orderByDesc('replies_count'),
+            'likes' => $query->orderByDesc('likes_count'),
+            'views' => $query->orderByDesc('views_count'),
+            default => null,
+        };
+        $query->orderByDesc('id');
 
-        return $this->paginated($query->with('profile')->paginate(self::PAGE, ['*'], 'page', max(1, $page)), $viewer);
+        $result = $this->paginated($query->with('profile')->paginate(self::PAGE, ['*'], 'page', max(1, $page)), $viewer);
+        $genres = [];
+        foreach ($reviews()->whereNotNull('title_genres')->pluck('title_genres') as $list) {
+            foreach (explode('|', (string) $list) as $name) {
+                if ($name !== '') {
+                    $genres[$name] = true;
+                }
+            }
+        }
+        $genres = array_keys($genres);
+        sort($genres);
+        $result['meta']['genres'] = array_values(array_map('strval', $genres));
+
+        return $result;
+    }
+
+    /**
+     * The year and genres of the titles of [author]'s reviews that don't have them yet (TMDb's
+     * cache, one request for many titles; 300 at most at once). Kept for next time when TMDb is
+     * down.
+     */
+    private function rememberTitleFacts(Profile $author): void
+    {
+        $missing = TitleComment::query()->where('profile_id', $author->id)->whereNull('parent_id')
+            ->whereNull('tmdb_rating_id')->whereNotNull('rating')->whereNull('title_genres')
+            ->limit(300)->get(['id', 'media_type', 'tmdb_id']);
+        if ($missing->isEmpty()) {
+            return;
+        }
+        $snapshots = $this->snapshots->of($missing->map(fn (TitleComment $c) => $c->media_type.':'.$c->tmdb_id)->all());
+        if ($snapshots === []) {
+            return;
+        }
+        foreach ($missing as $comment) {
+            $snapshot = $snapshots[$comment->media_type.':'.$comment->tmdb_id] ?? null;
+            $genres = $snapshot === null ? [] : array_filter($snapshot['genres'], fn (string $g) => $g !== '');
+            TitleComment::query()->whereKey($comment->id)->toBase()->update([
+                'title_year' => $snapshot['year'] ?? null,
+                'title_genres' => $genres === [] ? '' : '|'.implode('|', str_replace('|', '', $genres)).'|',
+            ]);
+        }
     }
 
     /**

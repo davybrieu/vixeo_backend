@@ -16797,7 +16797,7 @@
         "/v1/social/profiles/{username}/title-reviews": {
             "get": {
                 "operationId": "v1.social.profiles.title-reviews",
-                "description": "Its comments on movies and TV shows with a rating, the most recent first, 20 per page\n(`page`): the comments' cards (`rating`, `title`\u2026). They replace the former reviews on its\npage (developer's request, 09/12/2026).",
+                "description": "Its comments on movies and TV shows with a rating, 20 per page (`page`): the comments' cards\n(`rating`, `title`, `replies_count`, `likes_count`, `views_count`\u2026). They replace the former\nreviews on its page (developer's request, 09/12/2026). Filtered by `type`, `genre` (among\n`meta.genres`), the rating and the title's year, sorted by `sort` (\u00ab Mes avis \u00bb).",
                 "summary": "A member's reviews (\u00ab Commentaires et avis \u00bb)",
                 "tags": [
                     "SocialProfile"
@@ -16816,7 +16816,108 @@
                         "in": "query",
                         "schema": {
                             "type": "integer",
-                            "default": 1
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Movies or TV shows only.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "movie",
+                                "tv",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "genre",
+                        "in": "query",
+                        "description": "A genre's name, among `meta.genres`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "description": "The review's rating, on 10 (0.5 to 10).",
+                        "schema": {
+                            "type": [
+                                "number",
+                                "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "max_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "number",
+                                "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "year_from",
+                        "in": "query",
+                        "description": "The title's year.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1800,
+                            "maximum": 2200
+                        }
+                    },
+                    {
+                        "name": "year_to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1800,
+                            "maximum": 2200
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "`recent` (default), `oldest`, `rating`, `rating_asc`, `year` (newest titles first), `year_asc`, `comments`, `likes`, `views`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "recent",
+                                "oldest",
+                                "rating",
+                                "rating_asc",
+                                "year",
+                                "year_asc",
+                                "comments",
+                                "likes",
+                                "views",
+                                null
+                            ]
                         }
                     }
                 ],
@@ -17036,12 +17137,17 @@
                                                 },
                                                 "total": {
                                                     "type": "integer"
+                                                },
+                                                "genres": {
+                                                    "type": "array",
+                                                    "items": {}
                                                 }
                                             },
                                             "required": [
                                                 "current_page",
                                                 "last_page",
-                                                "total"
+                                                "total",
+                                                "genres"
                                             ]
                                         }
                                     },
@@ -17074,6 +17180,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }

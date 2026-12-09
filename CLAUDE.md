@@ -369,7 +369,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   pas une réponse ni un commentaire d'avis), qui devient aussi la note de l'avis de son auteur
   (`TmdbRatings::save`, titre marqué vu) ; liste filtrée par `reviews=with|without` et `min_rating`,
   triée par `rating` / `rating_asc` ; **ils remplacent les anciens avis sur la page d'un profil**
-  (`GET /social/profiles/{pseudo}/title-reviews`, `title_reviews_count`) ; **l'ancien système d'avis
+  (`GET /social/profiles/{pseudo}/title-reviews`, `title_reviews_count` ; filtres `type`, `genre` (parmi `meta.genres`), `min_rating` / `max_rating`, `year_from` / `year_to` et tri `sort` : récents, anciens, note, année, commentaires, J'aime, vues, demande du développeur, 09/12/2026 ; année et genres du titre gardés dans `title_comments.title_year` / `title_genres`, remplis depuis le cache de TMDb à la lecture, `MemberReviewsRequest`) ; **l'ancien système d'avis
   est remplacé** : avis des films et séries recopiés en commentaires notés (migration
   `move_reviews_to_title_comments`), une note seule suffit (`body` facultatif avec `rating`) ; **un seul avis par membre et par titre** (demande du développeur, 09/12/2026 : un second commentaire noté → 422, migration `keep_one_review_per_title` : le plus récent garde sa note), **modifiable** (`PUT /social/title-comments/{id}` : texte, spoilers, note, pièce jointe ; `GET /social/titles/{type}/{id}/my-review`) ;
   **vues** `views_count` (montré à un autre que l'auteur, une requête par page).

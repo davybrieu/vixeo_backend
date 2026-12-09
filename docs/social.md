@@ -294,7 +294,12 @@ relançable) ; une note seule, sans texte, est un avis (`body` facultatif avec `
 noté du même titre est refusé (422 « Vous avez déjà donné votre avis sur ce titre : modifiez-le. ») ;
 `GET /social/titles/{type}/{id}/my-review` donne le mien (null sans avis) et
 `PUT /social/title-comments/{id}` le modifie (son auteur seulement : `body`, `contains_spoilers`,
-`rating` (null : plus d'avis), `remove_attachment`, `gif_id` ; nouveau texte retraduit). La migration
+`rating` (null : plus d'avis), `remove_attachment`, `gif_id` ; nouveau texte retraduit). « Mes avis » (`GET /social/profiles/{pseudo}/title-reviews`) se filtre par `type`, `genre` (un nom de
+`meta.genres`, les genres de tous ses avis), `min_rating` / `max_rating` (sur 10) et `year_from` /
+`year_to` (année du titre), et se trie par `sort` : `recent` (défaut), `oldest`, `rating`, `rating_asc`,
+`year`, `year_asc`, `comments`, `likes`, `views`. L'année et les genres viennent du cache de TMDb
+(`title_comments.title_year`, `title_genres`), remplis à la lecture des avis d'un membre.
+La migration
 `keep_one_review_per_title` laisse sa note au plus récent de plusieurs avis d'un titre et supprime
 les autres restés vides. Les notes
 des épisodes restent dans `tmdb_ratings`. **Vues** (même jour, comme Twitter) : `views_count` d'un

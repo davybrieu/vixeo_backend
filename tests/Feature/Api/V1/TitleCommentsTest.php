@@ -600,3 +600,28 @@ it('keeps only the latest of several reviews of the same title', function () {
     expect(TitleComment::query()->find($old->id))->toBeNull()
         ->and(TitleComment::query()->find($kept->id)->rating)->toEqual(8.0);
 });
+
+it('filters and sorts a member\'s reviews: type, genre, rating, year; comments, likes, views', function () {
+    $lea = commenter('lea');
+    $max = commenter('max');
+    $movie = (int) asCommenter($lea)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Film', 'rating' => 6])->assertCreated()->json('data.id');
+    $show = (int) asCommenter($lea)->postJson('/api/v1/social/titles/tv/1399/comments', ['body' => 'Série', 'rating' => 9])->assertCreated()->json('data.id');
+    asCommenter($max)->putJson("/api/v1/social/title-comments/{$movie}/like")->assertOk();
+    $url = '/api/v1/social/profiles/lea/title-reviews';
+
+    $all = asCommenter($max)->getJson($url)->assertOk();
+    expect(collect($all->json('data'))->pluck('id')->all())->toBe([$show, $movie])
+        ->and($all->json('meta.genres'))->not->toBeEmpty()
+        ->and($all->json('data.1.likes_count'))->toBe(1);
+    expect(TitleComment::query()->find($movie)->title_year)->not->toBeNull();
+
+    expect(asCommenter($max)->getJson("{$url}?type=movie")->json('data.0.id'))->toBe($movie);
+    expect(asCommenter($max)->getJson("{$url}?min_rating=8")->json('data'))->toHaveCount(1);
+    expect(asCommenter($max)->getJson("{$url}?year_from=2190")->json('data'))->toBe([]);
+    expect(asCommenter($max)->getJson("{$url}?sort=rating_asc")->json('data.0.id'))->toBe($movie);
+    expect(asCommenter($max)->getJson("{$url}?sort=likes")->json('data.0.id'))->toBe($movie);
+    $genre = $all->json('meta.genres.0');
+    expect(asCommenter($max)->getJson("{$url}?genre=".urlencode($genre))->json('data'))->not->toBeEmpty();
+    expect(asCommenter($max)->getJson("{$url}?genre=Inexistant")->json('data'))->toBe([]);
+    asCommenter($max)->getJson("{$url}?sort=nope")->assertUnprocessable();
+});

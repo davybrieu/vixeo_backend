@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ResolveProfile;
+use App\Http\Requests\Api\V1\Social\MemberReviewsRequest;
 use App\Http\Resources\V1\Tmdb\RatedItemResource;
 use App\Models\DiaryEntry;
 use App\Models\MessageBlock;
@@ -254,15 +255,18 @@ class SocialProfileController extends Controller
     /**
      * A member's reviews (« Commentaires et avis »).
      *
-     * Its comments on movies and TV shows with a rating, the most recent first, 20 per page
-     * (`page`): the comments' cards (`rating`, `title`…). They replace the former reviews on its
-     * page (developer's request, 09/12/2026).
+     * Its comments on movies and TV shows with a rating, 20 per page (`page`): the comments' cards
+     * (`rating`, `title`, `replies_count`, `likes_count`, `views_count`…). They replace the former
+     * reviews on its page (developer's request, 09/12/2026). Filtered by `type`, `genre` (among
+     * `meta.genres`), the rating and the title's year, sorted by `sort` (« Mes avis »).
      */
-    public function titleReviews(Request $request, string $username, TitleComments $comments): JsonResponse
+    public function titleReviews(MemberReviewsRequest $request, string $username, TitleComments $comments): JsonResponse
     {
         $profile = $this->visibleProfile($request, $username);
 
-        return response()->json($comments->reviewsOf(ResolveProfile::profile($request), $profile, $request->integer('page', 1)));
+        return response()->json($comments->reviewsOf(
+            ResolveProfile::profile($request), $profile, $request->integer('page', 1), $request->filters(),
+        ));
     }
 
     /**
