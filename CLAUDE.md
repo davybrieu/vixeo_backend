@@ -457,7 +457,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   annulées supprimées) ; un jour en échec garde ses séances. `GET /cinemas/nearby` filtre aussi
   par `genre`, `cinemas` et `tmdb_id` (un film : section « Au cinéma » de sa fiche, 09/12/2026 ;
   côté API : la pagination reste juste) et donne `meta.genres` ; `GET /cinemas/nearby/movies`
-  (`NearbyCinemas::movies`) : les films passés près d'un lieu, pour la rangée « Au cinéma près de
+  (`NearbyCinemas::movies`) : les films passés près d'un lieu cette semaine (aujourd'hui et les 6
+  jours suivants ; `meta.dates` d'un film : ses jours), pour la rangée « Au cinéma près de
   chez vous » de l'accueil ; logos :
   `App\Support\CinemaWebsite` (favicon Google du domaine des liens de réservation). Tests :
   `tests/Feature/Api/V1/CinemasTest.php`.

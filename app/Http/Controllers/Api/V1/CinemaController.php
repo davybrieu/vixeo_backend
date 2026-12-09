@@ -56,6 +56,13 @@ class CinemaController extends Controller
                  * @var list<string>|null
                  */
                 'genres' => $result['genres'],
+                /**
+                 * With `tmdb_id`: the days (`Y-m-d`, today and the 6 after it) when this film is shown
+                 * within the radius, whatever `date` (the day tabs of its « Au cinéma » section); else null.
+                 *
+                 * @var list<string>|null
+                 */
+                'dates' => $result['dates'],
                 /** When the showtimes were last copied from MesSéances (null: never). */
                 'synced_at' => $syncedAt === null ? null : CarbonImmutable::parse((string) $syncedAt, (string) config('app.timezone'))->toIso8601String(),
                 /** Vixeo has cinemas (MesSéances was copied at least once). */
@@ -67,8 +74,8 @@ class CinemaController extends Controller
     }
 
     /**
-     * The films shown near a place on a day that the catalog knows, those shown by the most cinemas
-     * first (40 at most): the « Au cinéma près de chez vous » row of the apps' home, which then asks
+     * The films shown near a place from now to the end of the week (today and the 6 days after it)
+     * that the catalog knows, those shown by the most cinemas first (40 at most): the « Au cinéma près de chez vous » row of the apps' home, which then asks
      * `/catalog/titles` for their cards.
      */
     public function movies(NearbyMoviesRequest $request, NearbyCinemas $nearby): JsonResponse
@@ -77,13 +84,12 @@ class CinemaController extends Controller
             (float) $request->validated('lat'),
             (float) $request->validated('lng'),
             $request->radius(),
-            $request->day(),
         );
 
         return response()->json([
             /** @var list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}> */
             'data' => $movies,
-            'meta' => ['date' => $request->day(), 'radius_km' => $request->radius()],
+            'meta' => ['radius_km' => $request->radius()],
         ]);
     }
 

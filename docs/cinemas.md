@@ -68,11 +68,13 @@ Avec un compte (`auth:sanctum`) :
   et séances du jour (aujourd'hui : à partir de maintenant). Filtres facultatifs : `genre` (les
   films de ce genre et les cinémas qui en passent un) et `cinemas` (identifiants séparés par des
   virgules, 50 au plus) et `tmdb_id` (un seul film et les cinémas qui le passent : section « Au
-  cinéma » de la fiche d'un film dans les applis, demande du développeur, 09/12/2026). `meta` : `genres` (genres des films du rayon ce jour-là, quels que soient
+  cinéma » de la fiche d'un film dans les applis, demande du développeur, 09/12/2026 ; `meta.dates` :
+  les jours, d'aujourd'hui aux 6 suivants, où ce film passe dans le rayon). `meta` : `genres` (genres des films du rayon ce jour-là, quels que soient
   les filtres, page 1 seulement, sinon `null`), `synced_at` (ISO 8601, dernière copie),
   `available`, `syncing` (toujours faux, gardé pour les anciennes applis).
-- `GET /api/v1/cinemas/nearby/movies?lat=&lng=&date=&radius_km=` : les films passés dans le rayon
-  ce jour-là que le catalogue connaît (`tmdb_id`), ceux de plus de cinémas d'abord, puis de plus de
+- `GET /api/v1/cinemas/nearby/movies?lat=&lng=&radius_km=` : les films passés dans le rayon de
+  maintenant à la fin de la semaine (aujourd'hui et les 6 jours suivants, pas seulement aujourd'hui :
+  demande du développeur, 09/12/2026) que le catalogue connaît (`tmdb_id`), ceux de plus de cinémas d'abord, puis de plus de
   séances (40 au plus ; `cinemas_count`, `showtimes_count`) : rangée « Au cinéma près de chez
   vous » de l'accueil des applis (demande du développeur, 09/12/2026), qui demande ensuite leurs
   cartes à `/catalog/titles`.

@@ -188,6 +188,11 @@ it('gives one film near a place, and the films shown nearby for the home row', f
     seedShowtime('c2', 'other', 'm3', '2026-11-30 18:00:00');
     seedShowtime('d1', 'far', 'm2', '2026-11-30 20:00:00');
     seedShowtime('past', 'mid', 'm2', '2026-11-30 10:00:00');
+    // Later this week: counted; next week: not.
+    seedShowtime('later', 'mid', 'm1', '2026-12-03 20:00:00');
+    CinemaMovie::query()->create(['id' => 'm4', 'title' => 'Vendredi', 'tmdb_id' => 777]);
+    seedShowtime('friday', 'other', 'm4', '2026-12-04 20:00:00');
+    seedShowtime('next-week', 'other', 'm3', '2026-12-08 20:00:00');
 
     // Dune only: the cinemas that show it, with its showtimes only.
     $this->getJson('/api/v1/cinemas/nearby?lat=48.8530&lng=2.3690&tmdb_id=438631')
@@ -195,18 +200,23 @@ it('gives one film near a place, and the films shown nearby for the home row', f
         ->assertJsonPath('meta.total_results', 2)
         ->assertJsonPath('data.*.id', ['near', 'mid'])
         ->assertJsonPath('data.0.movies.*.title', ['Dune'])
-        ->assertJsonPath('data.0.movies.0.showtimes.*.time', ['16:30', '21:00']);
+        ->assertJsonPath('data.0.movies.0.showtimes.*.time', ['16:30', '21:00'])
+        // The days it is shown nearby this week, whatever the day asked.
+        ->assertJsonPath('meta.dates', ['2026-11-30', '2026-12-03']);
+    $this->getJson('/api/v1/cinemas/nearby?lat=48.8530&lng=2.3690')
+        ->assertJsonPath('meta.dates', null);
     $this->getJson('/api/v1/cinemas/nearby?lat=48.8530&lng=2.3690&tmdb_id=1')
         ->assertOk()
         ->assertJsonPath('meta.total_results', 0);
 
-    // The home row: the films the catalog knows, the most cinemas first, then the most showtimes.
+    // The home row: the films of the week the catalog knows, the most cinemas first, then the most
+    // showtimes.
     $this->getJson('/api/v1/cinemas/nearby/movies?lat=48.8530&lng=2.3690')
         ->assertOk()
         ->assertJsonPath('meta.radius_km', 20)
-        ->assertJsonPath('data.*.tmdb_id', [438631, 194])
+        ->assertJsonPath('data.*.tmdb_id', [438631, 194, 777])
         ->assertJsonPath('data.0.cinemas_count', 2)
-        ->assertJsonPath('data.0.showtimes_count', 3)
+        ->assertJsonPath('data.0.showtimes_count', 4)
         ->assertJsonPath('data.1.cinemas_count', 2);
     $this->getJson('/api/v1/cinemas/nearby/movies?lat=10&lng=10')
         ->assertOk()

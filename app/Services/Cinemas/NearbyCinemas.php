@@ -43,6 +43,7 @@ class NearbyCinemas
      *     total_pages: int,
      *     total_results: int,
      *     genres: list<string>|null,
+     *     dates: list<string>|null,
      * }
      */
     public function find(float $lat, float $lng, int $radiusKm, string $date, int $page, ?string $genre = null, array $cinemaIds = [], ?int $tmdbId = null): array
@@ -52,6 +53,7 @@ class NearbyCinemas
         $movieIds = $tmdbId === null ? null
             : CinemaMovie::query()->where('tmdb_id', $tmdbId)->pluck('id')->map(fn ($id) => (string) $id)->all();
         $distances = $this->distances($lat, $lng, $radiusKm, $from, $to, $movieIds);
+        $dates = $movieIds === null ? null : $this->dates($lat, $lng, $radiusKm, $movieIds);
         $genres = null;
         if ($page === 1 || $genre !== null) {
             [$genres, $showing] = $this->genres(array_keys($distances), $from, $to, $genre);
@@ -109,19 +111,21 @@ class NearbyCinemas
             'total_pages' => max(1, (int) ceil($total / self::PER_PAGE)),
             'total_results' => $total,
             'genres' => $genres,
+            'dates' => $dates,
         ];
     }
 
     /**
-     * The films shown near a place on a day that the catalog knows (a TMDb id), those shown by the
-     * most cinemas first, then the earliest showtime (the « Au cinéma près de chez vous » row of
-     * the apps' home): [limit] at most.
+     * The films shown near a place from now to the end of the week that the catalog knows (a TMDb
+     * id), those shown by the most cinemas first, then the earliest showtime (the « Au cinéma près
+     * de chez vous » row of the apps' home, developer's request, 09/12/2026: not only today's):
+     * [limit] at most.
      *
      * @return list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}>
      */
-    public function movies(float $lat, float $lng, int $radiusKm, string $date, int $limit = 40): array
+    public function movies(float $lat, float $lng, int $radiusKm, int $limit = 40): array
     {
-        [$from, $to] = self::window($date);
+        [$from, $to] = self::week();
         $cinemaIds = array_keys($this->distances($lat, $lng, $radiusKm, $from, $to));
         if ($cinemaIds === []) {
             return [];
@@ -150,6 +154,46 @@ class NearbyCinemas
             'cinemas_count' => count($film['cinemas']),
             'showtimes_count' => $film['showtimes_count'],
         ], array_slice($films, 0, $limit));
+    }
+
+    /**
+     * The days (`Y-m-d`, from today to the end of the week) when one of [movieIds] is shown within
+     * [radiusKm] of the place: the day tabs of a film's « Au cinéma » section.
+     *
+     * @param  list<string>  $movieIds
+     * @return list<string>
+     */
+    private function dates(float $lat, float $lng, int $radiusKm, array $movieIds): array
+    {
+        [$from, $to] = self::week();
+        $cinemaIds = array_keys($this->distances($lat, $lng, $radiusKm, $from, $to, $movieIds));
+        if ($cinemaIds === []) {
+            return [];
+        }
+        $days = [];
+        foreach (CinemaShowtime::query()
+            ->whereIn('cinema_id', $cinemaIds)
+            ->whereIn('movie_id', $movieIds)
+            ->whereBetween('starts_at', [$from, $to])
+            ->pluck('starts_at') as $startsAt) {
+            $days[substr((string) $startsAt, 0, 10)] = true;
+        }
+        $days = array_keys($days);
+        sort($days);
+
+        return $days;
+    }
+
+    /**
+     * From now to the end of the 7th day (today and the 6 after it): the showtimes the apps offer.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function week(): array
+    {
+        $now = CarbonImmutable::now('Europe/Paris');
+
+        return [$now->format('Y-m-d H:i:00'), $now->addDays(6)->toDateString().' 23:59:59'];
     }
 
     /**

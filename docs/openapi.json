@@ -4524,6 +4524,16 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "dates": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "With `tmdb_id`: the days (`Y-m-d`, today and the 6 after it) when this film is shown\nwithin the radius, whatever `date` (the day tabs of its \u00ab Au cin\u00e9ma \u00bb section); else null.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
                                                 "synced_at": {
                                                     "type": [
                                                         "string",
@@ -4547,6 +4557,7 @@
                                                 "date",
                                                 "radius_km",
                                                 "genres",
+                                                "dates",
                                                 "synced_at",
                                                 "available",
                                                 "syncing"
@@ -4592,7 +4603,7 @@
         "/v1/cinemas/nearby/movies": {
             "get": {
                 "operationId": "v1.cinemas.nearby.movies",
-                "summary": "The films shown near a place on a day that the catalog knows, those shown by the most cinemas\nfirst (40 at most): the \u00ab Au cin\u00e9ma pr\u00e8s de chez vous \u00bb row of the apps' home, which then asks\n`/catalog/titles` for their cards",
+                "summary": "The films shown near a place from now to the end of the week (today and the 6 days after it)\nthat the catalog knows, those shown by the most cinemas first (40 at most): the \u00ab Au cin\u00e9ma pr\u00e8s de chez vous \u00bb row of the apps' home, which then asks\n`/catalog/titles` for their cards",
                 "tags": [
                     "Cin\u00e9mas",
                     "Cinema"
@@ -4628,15 +4639,6 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 100
-                        }
-                    },
-                    {
-                        "name": "date",
-                        "in": "query",
-                        "description": "Day of the showtimes (default: today, Paris). Today: from now on.",
-                        "schema": {
-                            "type": "string",
-                            "format": "date"
                         }
                     }
                 ],
@@ -4677,15 +4679,11 @@
                                         "meta": {
                                             "type": "object",
                                             "properties": {
-                                                "date": {
-                                                    "type": "string"
-                                                },
                                                 "radius_km": {
                                                     "type": "integer"
                                                 }
                                             },
                                             "required": [
-                                                "date",
                                                 "radius_km"
                                             ]
                                         }
