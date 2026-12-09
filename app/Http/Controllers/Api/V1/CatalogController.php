@@ -6,8 +6,8 @@ use App\Enums\CatalogList;
 use App\Enums\MediaType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CatalogHomeRequest;
-use App\Http\Requests\Api\V1\CatalogPageRequest;
 use App\Http\Requests\Api\V1\CatalogTitlesRequest;
+use App\Http\Requests\Api\V1\FilteredPageRequest;
 use App\Http\Resources\V1\Catalog\GenreResource;
 use App\Http\Resources\V1\Catalog\MediaItemResource;
 use App\Http\Resources\V1\Catalog\SectionResource;
@@ -133,20 +133,26 @@ class CatalogController extends Controller
      * `now_playing`, `upcoming`, `on_the_air`, `airing_today`) or another row of the home
      * (`trending_day`, `platform_netflix`, `network_hbo`, `studio_marvel`, `language_fr`…).
      * `now_playing` and `upcoming` exist for movies only, `on_the_air` and `airing_today`
-     * for TV shows only; 404 for a list that does not exist for the type.
+     * for TV shows only; 404 for a list that does not exist for the type. Filtered (`genre`,
+     * `year_from` / `year_to`, `min_rating` / `max_rating`, `min_votes` / `max_votes`) and sorted
+     * (`sort`) like the search page: a page may then be short or empty.
      */
-    public function list(CatalogPageRequest $request, MediaType $type, string $list): JsonResponse
+    public function list(FilteredPageRequest $request, MediaType $type, string $list): JsonResponse
     {
         $curated = CatalogList::tryFrom($list);
-
-        if ($curated?->supports($type)) {
-            $page = $this->catalog->list($type, $curated, $request->page());
-        } else {
+        $row = null;
+        if (! $curated?->supports($type)) {
             $row = CatalogRows::find($type, $list);
             abort_if($row === null, 404);
-
-            $page = $this->catalog->row($row, $request->page());
         }
+        $fetch = fn (int $page) => $row === null
+            ? $this->catalog->list($type, $curated, $page)
+            : $this->catalog->row($row, $page);
+
+        // Filtered or sorted (developer's request, 09/12/2026): by the API, like the search page.
+        $page = $request->filtered()
+            ? $this->catalog->filteredPages($fetch, $request->titleFilters(), $request->sort(), $request->page())
+            : $fetch($request->page());
 
         // Logo, summary and IMDb rating with each title, like the home rows (TitleSummaries).
         $page['results'] = $this->summaries->add($page['results']);
@@ -154,9 +160,9 @@ class CatalogController extends Controller
         return response()->json([
             'data' => MediaItemResource::collection($page['results']),
             'meta' => [
-                'page' => $page['page'],
-                'total_pages' => $page['total_pages'],
-                'total_results' => $page['total_results'],
+                'page' => (int) $page['page'],
+                'total_pages' => (int) $page['total_pages'],
+                'total_results' => (int) $page['total_results'],
             ],
         ]);
     }

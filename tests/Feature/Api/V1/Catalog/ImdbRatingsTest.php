@@ -369,3 +369,37 @@ it('never runs two imports at once', function () {
 
     $running->release();
 });
+
+it('filters and sorts « Voir tout » and a person\'s titles like the search page (09/12/2026)', function () {
+    Sanctum::actingAs(User::factory()->create());
+    imdbRating('tt0137523', 8.8, 2400000);
+    Cache::putMany(['imdb-id:movie/550' => 'tt0137523', 'imdb-id:movie/551' => '', 'imdb-id:movie/552' => ''], 3600);
+    $titles = [
+        Tmdb::movie(550, ['media_type' => 'movie']),
+        Tmdb::movie(551, ['media_type' => 'movie', 'title' => 'Vieux', 'release_date' => '1960-01-01', 'vote_average' => 6.0, 'genre_ids' => [27]]),
+        Tmdb::movie(552, ['media_type' => 'movie', 'title' => 'Récent', 'release_date' => '2024-05-01', 'vote_average' => 7.0, 'genre_ids' => [18]]),
+    ];
+    Http::fake(function (Request $request) use ($titles) {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        return match (true) {
+            str_ends_with($path, '/movie/popular'), str_ends_with($path, '/movie/550/recommendations') => Http::response(Tmdb::page($titles)),
+            str_ends_with($path, '/person/287') => Http::response(['id' => 287, 'name' => 'Brad Pitt', 'combined_credits' => ['cast' => $titles]]),
+            str_ends_with($path, '/movie/550') => Http::response(Tmdb::movieDetails()),
+            str_ends_with($path, '/movie/551') => Http::response(['imdb_id' => null] + $titles[1]),
+            str_ends_with($path, '/movie/552') => Http::response(['imdb_id' => null] + $titles[2]),
+            default => Http::response([], 404),
+        };
+    });
+    $ids = fn (string $url) => array_column($this->getJson($url)->assertOk()->json('data'), 'id');
+
+    foreach (['/api/v1/catalog/movie/lists/popular?', '/api/v1/catalog/movie/550/recommendations?', '/api/v1/catalog/person/287/credits?type=movie&'] as $url) {
+        expect($ids($url.'genre=18'))->toBe([550, 552], $url)
+            ->and($ids($url.'year_to=1999'))->toBe([550, 551], $url)
+            // IMDb's 8.8 for 550, TMDb's for the others.
+            ->and($ids($url.'sort=rating'))->toBe([550, 552, 551], $url)
+            ->and($ids($url.'min_rating=6.5&sort=oldest'))->toBe([550, 552], $url)
+            ->and($ids($url.'sort=recent'))->toBe([552, 550, 551], $url);
+    }
+    $this->getJson('/api/v1/catalog/movie/lists/popular?sort=relevance')->assertUnprocessable();
+});

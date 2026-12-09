@@ -191,6 +191,12 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
     01/12/2026 ; même
     appel TMDb que la page, en cache ; note IMDb pour les 20 de la page seulement). Les titres ne sont
     jamais filtrés selon un profil.
+    **Filtres et tri des « Voir tout »** (demande du développeur, 09/12/2026) : les listes de l'accueil
+    (`catalog/{type}/lists/{list}`) et les recommandations acceptent les filtres et le tri de la
+    recherche (`FilteredPageRequest` : `genre`, années, note, votants, `sort` sans `relevance`) :
+    `TmdbCatalog::filteredPages` lit `DISCOVER_DEPTH` pages de TMDb par page et filtre / trie (une page
+    peut être courte ou vide) ; les titres d'une personne aussi (`PersonCreditsRequest`, toute la
+    filmographie filtrée et triée, `filterAndSort`, notes IMDb de tous ses titres quand la note compte).
   - **Pages de 20** (demande du développeur, 24/11/2026 : « éviter les trop grosses requêtes ») :
     toute liste longue se lit **20 éléments à la fois**, les applis demandant la page suivante en
     défilant : catalogue (listes, recherche, recommandations, distribution, titres d'une personne),

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\MediaType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\V1\CatalogPageRequest;
 use App\Http\Requests\Api\V1\CreditsRequest;
+use App\Http\Requests\Api\V1\FilteredPageRequest;
 use App\Http\Requests\Api\V1\PersonCreditsRequest;
 use App\Http\Resources\V1\Catalog\CreditsResource;
 use App\Http\Resources\V1\Catalog\MediaItemResource;
@@ -155,10 +155,16 @@ class CatalogTitleController extends Controller
         return $list;
     }
 
-    /** A page of recommendations or similar titles, with logo, summary and IMDb rating. */
-    public function recommendations(CatalogPageRequest $request, MediaType $type, int $id): JsonResponse
+    /**
+     * A page of recommendations or similar titles, with logo, summary and IMDb rating; filtered and
+     * sorted like the search page (a page may then be short or empty).
+     */
+    public function recommendations(FilteredPageRequest $request, MediaType $type, int $id): JsonResponse
     {
-        $page = $this->catalog->recommendations($type, $id, $request->page());
+        $fetch = fn (int $page) => $this->catalog->recommendations($type, $id, $page);
+        $page = $request->filtered()
+            ? $this->catalog->filteredPages($fetch, $request->titleFilters(), $request->sort(), $request->page())
+            : $fetch($request->page());
         $page['results'] = $this->summaries->add($page['results']);
 
         return response()->json([
@@ -205,10 +211,17 @@ class CatalogTitleController extends Controller
         return new PersonResource($person);
     }
 
-    /** A page of a person's known-for titles or filmography. */
+    /**
+     * A page of a person's movies or TV shows, the best known first; filtered (genre, years,
+     * rating, voters) and sorted (`popularity`, `rating`, `recent`, `oldest`) like the search page.
+     */
     public function personCredits(PersonCreditsRequest $request, int $id): JsonResponse
     {
         $all = $this->catalog->personCredits($id, $request->mediaType());
+        $filters = $request->titleFilters();
+        if (! $filters->isEmpty() || $request->sort() !== null) {
+            $all = $this->catalog->filterAndSort($all, $filters, $request->sort(), ratingsOnly: true);
+        }
         $size = TmdbCatalog::PERSON_PAGE;
         $page = $request->page();
         $titles = $this->summaries->ratings(array_slice($all, ($page - 1) * $size, $size));

@@ -394,6 +394,76 @@ class TmdbCatalog
     }
 
     /**
+     * A page of a list TMDb can't filter nor sort (a home row, recommendations: « Voir tout »,
+     * developer's request, 09/12/2026), filtered and sorted by the API like the search page: page
+     * [page] reads DISCOVER_DEPTH pages of TMDb ([fetch]), keeps the titles that match (IMDb's
+     * rating, else TMDb's), in [sort] order (null: the list's own). A page may be short or empty.
+     *
+     * @param  callable(int): array{page: int, total_pages: int, total_results: int, results: list<array<string, mixed>>}  $fetch
+     * @return array{page: int, total_pages: int, total_results: int, results: list<array<string, mixed>>}
+     */
+    public function filteredPages(callable $fetch, TitleFilters $filters, ?SearchSort $sort, int $page): array
+    {
+        $depth = self::DISCOVER_DEPTH;
+        $results = [];
+        $totalPages = 0;
+        $totalResults = 0;
+        for ($tmdbPage = ($page - 1) * $depth + 1, $last = $tmdbPage + $depth - 1; $tmdbPage <= min($last, self::MAX_PAGE); $tmdbPage++) {
+            $response = $fetch($tmdbPage);
+            $results = [...$results, ...$response['results']];
+            $totalPages = (int) $response['total_pages'];
+            $totalResults = (int) $response['total_results'];
+            if ($tmdbPage >= $totalPages) {
+                break;
+            }
+        }
+
+        return [
+            'page' => $page,
+            'total_pages' => (int) ceil($totalPages / $depth),
+            // Before the API's own filter (an upper bound).
+            'total_results' => $totalResults,
+            'results' => $this->filterAndSort(self::unique($results), $filters, $sort),
+        ];
+    }
+
+    /**
+     * [items] that match [filters], in [sort] order (null: as given); their IMDb rating first when
+     * a bound or the order needs it.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    public function filterAndSort(array $items, TitleFilters $filters, ?SearchSort $sort, bool $ratingsOnly = false): array
+    {
+        if ($filters->hasRatingBounds() || $sort === SearchSort::Rating) {
+            $items = $ratingsOnly ? $this->summaries->ratings($items) : $this->summaries->add($items);
+        }
+        $items = array_values(array_filter($items, $filters->matches(...)));
+
+        return $sort === null || $sort === SearchSort::Popularity && $ratingsOnly ? $items : self::sort($items, $sort);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private static function unique(array $items): array
+    {
+        $seen = [];
+
+        return array_values(array_filter($items, function (array $item) use (&$seen) {
+            $key = ($item['media_type'] ?? '').':'.(int) $item['id'];
+            if (isset($seen[$key])) {
+                return false;
+            }
+            $seen[$key] = true;
+
+            return true;
+        }));
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $items
      * @return list<array<string, mixed>>
      */

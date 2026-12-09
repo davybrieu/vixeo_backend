@@ -2668,7 +2668,7 @@
         "/v1/catalog/{type}/lists/{list}": {
             "get": {
                 "operationId": "v1.catalog.list",
-                "description": "`list` is the `list` of a home row: a curated list (`trending`, `popular`, `top_rated`,\n`now_playing`, `upcoming`, `on_the_air`, `airing_today`) or another row of the home\n(`trending_day`, `platform_netflix`, `network_hbo`, `studio_marvel`, `language_fr`\u2026).\n`now_playing` and `upcoming` exist for movies only, `on_the_air` and `airing_today`\nfor TV shows only; 404 for a list that does not exist for the type.",
+                "description": "`list` is the `list` of a home row: a curated list (`trending`, `popular`, `top_rated`,\n`now_playing`, `upcoming`, `on_the_air`, `airing_today`) or another row of the home\n(`trending_day`, `platform_netflix`, `network_hbo`, `studio_marvel`, `language_fr`\u2026).\n`now_playing` and `upcoming` exist for movies only, `on_the_air` and `airing_today`\nfor TV shows only; 404 for a list that does not exist for the type. Filtered (`genre`,\n`year_from` / `year_to`, `min_rating` / `max_rating`, `min_votes` / `max_votes`) and sorted\n(`sort`) like the search page: a page may then be short or empty.",
                 "summary": "List (\"Voir tout\" of a home row)",
                 "tags": [
                     "Catalogue",
@@ -2695,11 +2695,86 @@
                     {
                         "name": "page",
                         "in": "query",
-                        "description": "Page number (1 to 500).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "genre",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year_from",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "year_to",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "max_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "min_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "max_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Order of text search results (TMDb only gives them by relevance: the API sorts them).\n| |\n|---|\n| `popularity` <br/>  |\n| `rating` <br/> Best rated first: IMDb's rating, else TMDb's (TitleFilters::rating); unrated titles last. |\n| `recent` <br/>  |\n| `oldest` <br/>  |",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "popularity",
+                                "rating",
+                                "recent",
+                                "oldest"
+                            ]
                         }
                     }
                 ],
@@ -3035,7 +3110,7 @@
         "/v1/catalog/person/{id}/credits": {
             "get": {
                 "operationId": "v1.catalog.person.credits",
-                "summary": "A page of a person's known-for titles or filmography",
+                "summary": "A page of a person's movies or TV shows, the best known first; filtered (genre, years,\nrating, voters) and sorted (`popularity`, `rating`, `recent`, `oldest`) like the search page",
                 "tags": [
                     "Catalogue",
                     "CatalogTitle"
@@ -3050,9 +3125,84 @@
                         }
                     },
                     {
+                        "name": "genre",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year_from",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "year_to",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "max_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "min_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "max_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Order of text search results (TMDb only gives them by relevance: the API sorts them).\n| |\n|---|\n| `popularity` <br/>  |\n| `rating` <br/> Best rated first: IMDb's rating, else TMDb's (TitleFilters::rating); unrated titles last. |\n| `recent` <br/>  |\n| `oldest` <br/>  |",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "popularity",
+                                "rating",
+                                "recent",
+                                "oldest"
+                            ]
+                        }
+                    },
+                    {
                         "name": "type",
                         "in": "query",
-                        "description": "Media type: movie or tv.",
                         "schema": {
                             "$ref": "#/components/schemas/PersonCreditsType"
                         }
@@ -3060,7 +3210,6 @@
                     {
                         "name": "page",
                         "in": "query",
-                        "description": "Page number: 20 titles a page.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -3484,7 +3633,7 @@
         "/v1/catalog/{type}/{id}/recommendations": {
             "get": {
                 "operationId": "v1.catalog.recommendations",
-                "summary": "A page of recommendations or similar titles, with logo, summary and IMDb rating",
+                "summary": "A page of recommendations or similar titles, with logo, summary and IMDb rating; filtered and\nsorted like the search page (a page may then be short or empty)",
                 "tags": [
                     "Catalogue",
                     "CatalogTitle"
@@ -3510,11 +3659,86 @@
                     {
                         "name": "page",
                         "in": "query",
-                        "description": "Page number (1 to 500).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "genre",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year_from",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "year_to",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "max_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "min_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "max_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Order of text search results (TMDb only gives them by relevance: the API sorts them).\n| |\n|---|\n| `popularity` <br/>  |\n| `rating` <br/> Best rated first: IMDb's rating, else TMDb's (TitleFilters::rating); unrated titles last. |\n| `recent` <br/>  |\n| `oldest` <br/>  |",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "popularity",
+                                "rating",
+                                "recent",
+                                "oldest"
+                            ]
                         }
                     }
                 ],
