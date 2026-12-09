@@ -97,6 +97,12 @@ class Profile extends User
         return $this->hasMany(TmdbRating::class);
     }
 
+    /** Its comments on titles and reviews (« Commentaires et avis »). */
+    public function titleComments(): HasMany
+    {
+        return $this->hasMany(TitleComment::class, 'profile_id');
+    }
+
     public function lists(): HasMany
     {
         return $this->hasMany(ProfileList::class);

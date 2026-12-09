@@ -264,6 +264,13 @@ it('rates a title in a comment, then filters and sorts the comments by their rat
     asCommenter($eve)->getJson('/api/v1/social/titles/movie/550/comments?reviews=without')->assertOk()
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $plain);
 
+    // Lea's reviews on her page: her rated comments, the most recent first.
+    $rate($lea, 'Revu, toujours aussi bon', 10);
+    $mine = asCommenter($max)->getJson('/api/v1/social/profiles/lea/title-reviews')->assertOk();
+    expect(collect($mine->json('data'))->pluck('rating')->all())->toEqual([10, 9])
+        ->and($mine->json('data.0.title.id'))->toBe(550);
+    asCommenter($max)->getJson('/api/v1/social/profiles/lea')->assertOk()->assertJsonPath('data.title_reviews_count', 2);
+
     // Not on a reply, by half points, 0.5 to 10.
     asCommenter($max)->postJson('/api/v1/social/titles/movie/550/comments', ['body' => 'Oui', 'parent_id' => $plain, 'rating' => 8])
         ->assertUnprocessable()->assertJsonValidationErrors('rating');

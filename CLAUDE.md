@@ -368,7 +368,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   09/12/2026) : un commentaire sur le titre peut porter une note facultative (`rating`, 0,5 à 10 ;
   pas une réponse ni un commentaire d'avis), qui devient aussi la note de l'avis de son auteur
   (`TmdbRatings::save`, titre marqué vu) ; liste filtrée par `reviews=with|without` et `min_rating`,
-  triée par `rating` / `rating_asc`. Tests : `TitleCommentsTest.php`.
+  triée par `rating` / `rating_asc` ; **ils remplacent les anciens avis sur la page d'un profil**
+  (`GET /social/profiles/{pseudo}/title-reviews`, `title_reviews_count`). Tests : `TitleCommentsTest.php`.
 - **Nombres des « Voir tout »** (demande du développeur, 30/11/2026 : le nombre en petit à gauche du
   bouton) : `total` de chaque rangée de l'accueil (TMDb, 10 000 au plus), `cast_count`, `crew_count`,
   `recommended_count` des fiches, `movies_count` / `shows_count` d'une personne ; les fiches ont aussi

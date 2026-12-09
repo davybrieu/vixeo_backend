@@ -18,6 +18,7 @@ use App\Services\Social\Follows;
 use App\Services\Social\ReviewLikes;
 use App\Services\Social\SocialCards;
 use App\Services\Social\Taste;
+use App\Services\Social\TitleComments;
 use App\Support\SocialLinks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -251,6 +252,20 @@ class SocialProfileController extends Controller
     }
 
     /**
+     * A member's reviews (« Commentaires et avis »).
+     *
+     * Its comments on movies and TV shows with a rating, the most recent first, 20 per page
+     * (`page`): the comments' cards (`rating`, `title`…). They replace the former reviews on its
+     * page (developer's request, 09/12/2026).
+     */
+    public function titleReviews(Request $request, string $username, TitleComments $comments): JsonResponse
+    {
+        $profile = $this->visibleProfile($request, $username);
+
+        return response()->json($comments->reviewsOf(ResolveProfile::profile($request), $profile, $request->integer('page', 1)));
+    }
+
+    /**
      * A member's « À voir » (its `favorite` group), the most recently added first.
      */
     public function favoritesList(Request $request, string $username): JsonResponse
@@ -430,6 +445,8 @@ class SocialProfileController extends Controller
                 'followers',
                 'following',
                 'tmdbRatings as reviews_count',
+                'titleComments as title_reviews_count' => fn ($query) => $query->whereNull('parent_id')
+                    ->whereNull('tmdb_rating_id')->whereNotNull('rating')->whereNull('hidden_at'),
                 'items as watched_count' => fn ($query) => $query->where('is_watched', true)->whereIn('type', ['movie', 'tv']),
                 'items as list_count' => fn ($query) => $query->where('is_favorite', true)->whereIn('type', ['movie', 'tv']),
                 'items as liked_count' => fn ($query) => $query->where('is_liked', true)->whereIn('type', ['movie', 'tv']),
@@ -473,6 +490,8 @@ class SocialProfileController extends Controller
             'followers_count' => (int) ($profile->followers_count ?? 0),
             'following_count' => (int) ($profile->following_count ?? 0),
             'reviews_count' => (int) ($profile->reviews_count ?? 0),
+            /** Its comments on titles with a rating (« Commentaires et avis »). */
+            'title_reviews_count' => (int) ($profile->title_reviews_count ?? 0),
             'watched_count' => (int) ($profile->watched_count ?? 0),
             /** Episodes watched. */
             'episodes_count' => (int) ($profile->episodes_count ?? 0),

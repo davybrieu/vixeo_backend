@@ -283,8 +283,10 @@ null sans note). Elle devient aussi la note de l'avis de son auteur sur le titre
 (`GET /social/titles/{type}/{id}/comments`) : `reviews=with` (seulement ceux qui ont une note, au
 moins `min_rating`) ou `reviews=without` (seulement ceux qui n'en ont pas), rien : tous ; tri
 `rating` (les mieux notés d'abord) ou `rating_asc` (les moins bien notés d'abord ; sans note à la
-fin), en plus de `popular` et `recent`. L'appli demande `reviews=with` par défaut. Tests :
-`TitleCommentsTest.php`.
+fin), en plus de `popular` et `recent`. L'appli demande `reviews=with` par défaut. **Ces avis
+remplacent les anciens sur la page d'un profil** (même jour) : `GET /social/profiles/{pseudo}/title-reviews`
+(ses commentaires notés sur un titre, les plus récents d'abord, 20 par page ; `TitleComments::reviewsOf`)
+et leur nombre `title_reviews_count` sur sa page. Tests : `TitleCommentsTest.php`.
 
 ### Commentaires façon Bingers : avis, photos, GIF, traduction (01/12/2026)
 

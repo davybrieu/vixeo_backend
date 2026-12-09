@@ -85,6 +85,20 @@ class TitleComments
     }
 
     /**
+     * A page of [author]'s reviews (« Commentaires et avis », developer's request, 09/12/2026): its
+     * comments on titles with a rating, the most recent first, those [viewer] may see.
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int}}
+     */
+    public function reviewsOf(?Profile $viewer, Profile $author, int $page): array
+    {
+        $query = $this->visible($viewer)->where('profile_id', $author->id)->whereNull('parent_id')
+            ->whereNull('tmdb_rating_id')->whereNotNull('rating')->orderByDesc('id');
+
+        return $this->paginated($query->with('profile')->paginate(self::PAGE, ['*'], 'page', max(1, $page)), $viewer);
+    }
+
+    /**
      * A page of the replies to [comment], the oldest first (the conversation in its order).
      *
      * @return array{data: list<array<string, mixed>>, meta: array{current_page: int, last_page: int, total: int}}
