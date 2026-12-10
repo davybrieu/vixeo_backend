@@ -478,7 +478,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `GET /social/profiles/{pseudo}/statistics?year=` (`ProfileStatistics`), avec les **styles** du
   spectateur et leur « Top 3 % des utilisateurs de Vixeo » (`ViewerStyles`, `styles[].top_percent`,
   comme Bingers). **Plus de « Bilan de l'année »** (`…/stats` supprimé, 07/12/2026). **Vu par tes amis** :
-  `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis).
+  `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis ; filtres et tri des
+  « Voir tout » depuis le 10/12/2026, `FriendsWatchedRequest` : les 200 titres vus par le plus d'amis).
 
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec

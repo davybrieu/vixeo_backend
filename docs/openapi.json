@@ -12069,7 +12069,7 @@
         "/v1/social/friends/watched": {
             "get": {
                 "operationId": "v1.social.friends.watched",
-                "summary": "The movies or the TV shows the accounts the active profile follows watched lately: the ones\nthe most friends watched first, then the latest. 20 per page, each with its summary and\nratings like any list of titles; `meta.friends` gives, per title (`movie:550`), how many\nfriends watched it",
+                "summary": "The movies or the TV shows the accounts the active profile follows watched lately: the ones\nthe most friends watched first, then the latest. 20 per page, each with its summary and\nratings like any list of titles; `meta.friends` gives, per title (`movie:550`), how many\nfriends watched it. Filters and `sort` of the search page (developer's request, 10/12/2026):\nthen the 200 titles the most friends watched are filtered and sorted",
                 "tags": [
                     "Social",
                     "FriendsWatched"
@@ -12095,6 +12095,82 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 50
+                        }
+                    },
+                    {
+                        "name": "genre",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year_from",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "year_to",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "min_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "max_rating",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "min_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "max_votes",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Order of text search results (TMDb only gives them by relevance: the API sorts them).\n| |\n|---|\n| `popularity` <br/>  |\n| `rating` <br/> Best rated first: IMDb's rating, else TMDb's (TitleFilters::rating); unrated titles last. |\n| `recent` <br/>  |\n| `oldest` <br/>  |",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "popularity",
+                                "rating",
+                                "recent",
+                                "oldest"
+                            ]
                         }
                     }
                 ],
@@ -12209,11 +12285,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }

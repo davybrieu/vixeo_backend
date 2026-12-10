@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\MediaType;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\FriendsWatchedRequest;
 use App\Http\Resources\V1\Catalog\MediaItemResource;
 use App\Models\DiaryEntry;
 use App\Services\Social\Audience;
 use App\Services\Tmdb\TitleSummaries;
+use App\Services\Tmdb\TmdbCatalog;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,22 +29,21 @@ class FriendsWatchedController extends Controller
     /** How far back the friends' viewings count. */
     public const DAYS = 180;
 
+    /** Filtered or sorted: the titles the most friends watched, read, filtered and sorted. */
+    public const FILTERED_ROWS = 200;
+
     /**
      * The movies or the TV shows the accounts the active profile follows watched lately: the ones
      * the most friends watched first, then the latest. 20 per page, each with its summary and
      * ratings like any list of titles; `meta.friends` gives, per title (`movie:550`), how many
-     * friends watched it.
+     * friends watched it. Filters and `sort` of the search page (developer's request, 10/12/2026):
+     * then the 200 titles the most friends watched are filtered and sorted.
      */
-    public function index(Request $request, Audience $audience, TitleSummaries $summaries): JsonResponse
+    public function index(FriendsWatchedRequest $request, Audience $audience, TitleSummaries $summaries, TmdbCatalog $catalog): JsonResponse
     {
-        $validated = $request->validate([
-            /** `movie` or `tv`. */
-            'type' => ['required', 'string', 'in:movie,tv'],
-            'page' => ['sometimes', 'integer', 'min:1', 'max:50'],
-        ]);
         $viewer = $this->viewer($request);
-        $type = MediaType::from($validated['type']);
-        $page = (int) ($validated['page'] ?? 1);
+        $type = MediaType::from((string) $request->validated('type'));
+        $page = $request->page();
         if ($viewer === null) {
             return $this->page([], [], $page, 0);
         }
@@ -63,12 +63,25 @@ class FriendsWatchedController extends Controller
             ->toBase()
             ->get();
 
-        $total = $rows->count();
-        $slice = $rows->slice(($page - 1) * self::PER_PAGE, self::PER_PAGE)->values();
-        $titles = $summaries->titles($slice->map(fn ($row) => [$type, (int) $row->tmdb_id])->all());
+        $friendsOf = [];
+        foreach ($rows as $row) {
+            $friendsOf[(int) $row->tmdb_id] = (int) $row->friends;
+        }
+
+        if ($request->filtered()) {
+            $all = $summaries->titles($rows->take(self::FILTERED_ROWS)->map(fn ($row) => [$type, (int) $row->tmdb_id])->all());
+            $all = $catalog->filterAndSort($all, $request->titleFilters(), $request->sort());
+            $total = count($all);
+            $titles = array_slice($all, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        } else {
+            $total = $rows->count();
+            $slice = $rows->slice(($page - 1) * self::PER_PAGE, self::PER_PAGE)->values();
+            $titles = $summaries->titles($slice->map(fn ($row) => [$type, (int) $row->tmdb_id])->all());
+        }
         $counts = [];
-        foreach ($slice as $row) {
-            $counts["{$type->value}:{$row->tmdb_id}"] = (int) $row->friends;
+        foreach ($titles as $title) {
+            $id = (int) $title['id'];
+            $counts["{$type->value}:{$id}"] = $friendsOf[$id] ?? 0;
         }
 
         return $this->page($titles, $counts, $page, $total);

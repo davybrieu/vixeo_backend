@@ -272,4 +272,15 @@ it('gives the movies and TV shows friends watched, the most watched first', func
         ->assertJsonPath('meta.friends.movie:680', 2)
         ->assertJsonPath('meta.total_results', 2);
     $this->getJson('/api/v1/social/friends/watched?type=tv')->assertOk()->assertJsonPath('data.*.id', [1399]);
+
+    // Filtered and sorted like the other « Voir tout » (developer's request, 10/12/2026).
+    $this->getJson('/api/v1/social/friends/watched?type=movie&genre=18')
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [680, 550])
+        ->assertJsonPath('meta.friends.movie:680', 2);
+    $this->getJson('/api/v1/social/friends/watched?type=movie&genre=27')
+        ->assertOk()
+        ->assertJsonPath('data', [])
+        ->assertJsonPath('meta.total_results', 0);
+    $this->getJson('/api/v1/social/friends/watched?type=movie&sort=relevance')->assertUnprocessable();
 });

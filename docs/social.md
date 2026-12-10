@@ -445,7 +445,7 @@ développeur, 07/12/2026) : les applis le remplacent par l'onglet « Statistique
 ont vus ces 180 derniers jours, ceux qu'ont vus le plus d'amis d'abord, puis les plus récents ;
 20 par page, avec résumé et notes comme toute liste de titres ; `meta.friends` : combien d'amis
 par titre (`movie:550`). Rangées « Films vus par tes amis » et « Séries vues par tes amis » de
-l'accueil des applis.
+l'accueil des applis. Filtres et tri des autres « Voir tout » (`genre`, années, note, votants, `sort` sans `relevance` ; demande du développeur, 10/12/2026) : les 200 titres vus par le plus d'amis sont alors filtrés et triés, puis rendus 20 par 20.
 
 
 ## Trier les listes
