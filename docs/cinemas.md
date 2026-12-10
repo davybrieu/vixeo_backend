@@ -75,7 +75,8 @@ Avec un compte (`auth:sanctum`) :
 - `GET /api/v1/cinemas/nearby/movies?lat=&lng=&radius_km=` : les films passés dans le rayon de
   maintenant à la fin de la semaine (aujourd'hui et les 6 jours suivants, pas seulement aujourd'hui :
   demande du développeur, 09/12/2026) que le catalogue connaît (`tmdb_id`), ceux de plus de cinémas d'abord, puis de plus de
-  séances (40 au plus ; `cinemas_count`, `showtimes_count`) : rangée « Au cinéma près de chez
+  séances (40 au plus ; `cinemas_count`, `showtimes_count`, `next_showtime` : la prochaine séance,
+  heure de Paris, `2026-12-10T20:30`, écrite sous la carte par les applis) : rangée « Au cinéma près de chez
   vous » de l'accueil des applis (demande du développeur, 09/12/2026), qui demande ensuite leurs
   cartes à `/catalog/titles`.
 - `GET /api/v1/cinemas/places?q=` : recherche de villes et d'adresses via la Géoplateforme IGN.

@@ -121,7 +121,7 @@ class NearbyCinemas
      * de chez vous » row of the apps' home, developer's request, 09/12/2026: not only today's):
      * [limit] at most.
      *
-     * @return list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}>
+     * @return list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int, next_showtime: string}>
      */
     public function movies(float $lat, float $lng, int $radiusKm, int $limit = 40): array
     {
@@ -153,6 +153,8 @@ class NearbyCinemas
             'title' => $film['title'],
             'cinemas_count' => count($film['cinemas']),
             'showtimes_count' => $film['showtimes_count'],
+            // Its next showtime nearby, Paris time (`2026-12-10T20:30`): under its card in the apps.
+            'next_showtime' => str_replace(' ', 'T', substr($film['first'], 0, 16)),
         ], array_slice($films, 0, $limit));
     }
 

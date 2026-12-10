@@ -87,7 +87,7 @@ class CinemaController extends Controller
         );
 
         return response()->json([
-            /** @var list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int}> */
+            /** @var list<array{tmdb_id: int, title: string, cinemas_count: int, showtimes_count: int, next_showtime: string}> */
             'data' => $movies,
             'meta' => ['radius_km' => $request->radius()],
         ]);

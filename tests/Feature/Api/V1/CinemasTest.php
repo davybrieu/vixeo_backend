@@ -217,6 +217,7 @@ it('gives one film near a place, and the films shown nearby for the home row', f
         ->assertJsonPath('data.*.tmdb_id', [438631, 194, 777])
         ->assertJsonPath('data.0.cinemas_count', 2)
         ->assertJsonPath('data.0.showtimes_count', 4)
+        ->assertJsonPath('data.0.next_showtime', '2026-11-30T16:30')
         ->assertJsonPath('data.1.cinemas_count', 2);
     $this->getJson('/api/v1/cinemas/nearby/movies?lat=10&lng=10')
         ->assertOk()
