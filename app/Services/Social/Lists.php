@@ -22,6 +22,7 @@ class Lists
         private TitleSnapshots $snapshots,
         private Activities $activities,
         private SocialNotifications $notifications,
+        private Audience $audience,
     ) {}
 
     /** @param  list<string>  $itemIds  `movie:550`, in order */
@@ -121,6 +122,38 @@ class Lists
     {
         return self::sorted(ProfileList::query()->where('profile_id', $profile->id)->whereNull('hidden_at'), $sort)
             ->paginate($perPage);
+    }
+
+    /** Days during which J'aime and comments count more for the trending lists. */
+    public const TRENDING_DAYS = 30;
+
+    /**
+     * The lists « en tendance » for [viewer] (developer's request, 11/12/2026): those it can see,
+     * not its own nor those of muted profiles, 3 titles at least; the J'aime (×3) and comments (×2)
+     * of the last [TRENDING_DAYS] days, then all J'aime, then the latest changed.
+     *
+     * @return Builder<ProfileList>
+     */
+    public function trending(Profile $viewer): Builder
+    {
+        $since = now()->subDays(self::TRENDING_DAYS);
+        $muted = $this->audience->muted($viewer);
+
+        return $this->audience->constrain(ProfileList::query(), $viewer)
+            ->whereNull('hidden_at')->where('items_count', '>=', 3)
+            ->where('profile_id', '!=', $viewer->id)
+            ->when($muted !== [], fn ($q) => $q->whereNotIn('profile_id', $muted))
+            ->withCount('likes as all_likes_count')
+            // Subqueries rather than the aliases of withCount: PostgreSQL refuses an alias in an
+            // expression of ORDER BY.
+            ->orderByRaw(
+                '(select count(*) from list_likes where list_likes.profile_list_id = profile_lists.id and list_likes.created_at >= ?) * 3'
+                .' + (select count(*) from social_comments where social_comments.profile_list_id = profile_lists.id'
+                .' and social_comments.hidden_at is null and social_comments.created_at >= ?) * 2 desc',
+                [$since, $since],
+            )
+            ->orderByDesc('all_likes_count')
+            ->latest('updated_at')->latest('id');
     }
 
     /**

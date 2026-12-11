@@ -9172,6 +9172,184 @@
                 }
             }
         },
+        "/v1/social/lists/trending": {
+            "get": {
+                "operationId": "v1.social.lists.trending",
+                "description": "Lists of the whole network that the active profile can see (not its own, nor those of\nmuted or blocked profiles), with 3 titles at least, the most liked and commented in the last\n30 days first, then of all time; 20 per page (`?page=`), `meta.total`.",
+                "summary": "Trending lists",
+                "tags": [
+                    "Listes",
+                    "List"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "author": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "username": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "avatar": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "photo_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                            },
+                                                            "bio": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "is_private": {
+                                                                "type": "boolean",
+                                                                "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "username",
+                                                            "name",
+                                                            "avatar",
+                                                            "photo_url",
+                                                            "bio",
+                                                            "is_private"
+                                                        ]
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "items_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "cover": {
+                                                        "type": "array",
+                                                        "description": "Posters of the first 4 titles, w342.",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "likes_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "liked": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "comments_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "is_mine": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "created_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "updated_at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "author",
+                                                    "title",
+                                                    "description",
+                                                    "items_count",
+                                                    "cover",
+                                                    "likes_count",
+                                                    "liked",
+                                                    "comments_count",
+                                                    "is_mine",
+                                                    "created_at",
+                                                    "updated_at"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/social/lists/{list}/items": {
             "post": {
                 "operationId": "v1.social.lists.items.store",
@@ -15947,6 +16125,114 @@
                                                     "followers_count",
                                                     "compatibility",
                                                     "reason"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/stories": {
+            "get": {
+                "operationId": "v1.social.stories",
+                "description": "The accounts the active profile follows that did something (a review, a list, a title watched\nor liked) in the last 7 days, the most recent first (50 at most), each with the id and the\ndate of its latest action (`latest_activity_id`, `latest_activity_at`): the apps ring those\nwhose latest action they haven't shown yet, and open its \u00ab Activit\u00e9 \u00bb as stories.",
+                "summary": "Stories of the accounts followed",
+                "tags": [
+                    "Social",
+                    "Feed"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "avatar": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "photo_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                    },
+                                                    "bio": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "is_private": {
+                                                        "type": "boolean",
+                                                        "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                    },
+                                                    "latest_activity_id": {
+                                                        "type": "integer",
+                                                        "description": "The id of its latest action (`activity_id` of the \u00ab Activit\u00e9 \u00bb)."
+                                                    },
+                                                    "latest_activity_at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "username",
+                                                    "name",
+                                                    "avatar",
+                                                    "photo_url",
+                                                    "bio",
+                                                    "is_private",
+                                                    "latest_activity_id",
+                                                    "latest_activity_at"
                                                 ]
                                             }
                                         }

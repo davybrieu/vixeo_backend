@@ -42,6 +42,9 @@ class Feed
 
     private const RELATIONS = ['profile', 'review', 'diaryEntry', 'list', 'item'];
 
+    /** How long an action stays in the stories of the home page (developer's request, 11/12/2026). */
+    public const STORY_DAYS = 7;
+
     public function __construct(private Audience $audience, private SocialCards $cards, private Taste $taste) {}
 
     /**
@@ -159,6 +162,37 @@ class Feed
             'data' => $this->items($activities, $viewer, timeline: true),
             'next' => $activities->count() === self::PAGE ? (int) $activities->last()->id : null,
         ];
+    }
+
+    /**
+     * The accounts [viewer] follows (not muted, blocked nor suspended) that did something in the
+     * last [STORY_DAYS] days, the most recent first, with their latest action.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function stories(Profile $viewer): array
+    {
+        $following = $this->following($viewer)->keys()->all();
+        if ($following === []) {
+            return [];
+        }
+        $muted = $this->audience->muted($viewer);
+        $latest = $this->audience->constrain(SocialActivity::query(), $viewer)
+            ->whereIn('profile_id', $following)
+            ->when($muted !== [], fn ($q) => $q->whereNotIn('profile_id', $muted))
+            ->where('created_at', '>=', now()->subDays(self::STORY_DAYS))
+            ->groupBy('profile_id')
+            ->selectRaw('profile_id, max(id) as latest_id, max(created_at) as latest_at')
+            ->orderByDesc('latest_id')->limit(50)->get();
+        $profiles = Profile::query()->whereIn('id', $latest->pluck('profile_id'))->get()->keyBy('id');
+
+        return $latest->filter(fn ($row) => $profiles->has((int) $row->profile_id))
+            ->map(fn ($row) => [
+                ...SocialCards::identity($profiles[(int) $row->profile_id]),
+                /** The id of its latest action (`activity_id` of the « Activité »). */
+                'latest_activity_id' => (int) $row->latest_id,
+                'latest_activity_at' => Carbon::parse((string) $row->latest_at)->toIso8601String(),
+            ])->values()->all();
     }
 
     /**

@@ -240,10 +240,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('feed', [FeedController::class, 'index'])->name('feed');
                 Route::get('feed/for-you', [FeedController::class, 'forYou'])->name('feed.for-you');
                 Route::get('suggestions', [FeedController::class, 'suggestions'])->name('suggestions');
+                // The stories of the accounts followed, for the home page of the apps.
+                Route::get('stories', [FeedController::class, 'stories'])->name('stories');
                 // « Retrouver mes amis »: the members among the contacts of the phone.
                 Route::post('contacts/match', [ContactController::class, 'match'])->middleware('throttle:contacts')->name('contacts.match');
                 // Lists and top 10s of the active profile.
                 Route::get('lists', [ListController::class, 'mine'])->name('lists.mine');
+                // « Listes en tendance » of the home page of the apps.
+                Route::get('lists/trending', [ListController::class, 'trending'])->name('lists.trending');
                 Route::post('lists', [ListController::class, 'store'])->name('lists.store');
                 Route::whereNumber('list')->group(function () {
                     Route::put('lists/{list}', [ListController::class, 'update'])->name('lists.update');

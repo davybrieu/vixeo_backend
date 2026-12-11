@@ -94,6 +94,40 @@ function like(Profile $profile, int $movie, bool $value = true, ?string $at = nu
 }
 
 describe('lists', function () {
+    it('gives the trending lists: the most liked lately, never mine, muted ones nor short ones', function () {
+        [$me, $lea, $max, $zoe] = [socialMember('me'), socialMember('lea'), socialMember('max'), socialMember('zoe')];
+        $items = ['movie:550', 'movie:551', 'movie:552'];
+        $quiet = (int) as_($lea)->postJson('/api/v1/social/lists', ['title' => 'Calme', 'items' => $items])->json('data.id');
+        $loved = (int) as_($max)->postJson('/api/v1/social/lists', ['title' => 'Adorée', 'items' => $items])->json('data.id');
+        as_($max)->postJson('/api/v1/social/lists', ['title' => 'Courte', 'items' => ['movie:550']])->assertCreated();
+        as_($me)->postJson('/api/v1/social/lists', ['title' => 'La mienne', 'items' => $items])->assertCreated();
+        $muted = (int) as_($zoe)->postJson('/api/v1/social/lists', ['title' => 'Masquée', 'items' => $items])->json('data.id');
+        as_($lea)->putJson("/api/v1/social/lists/{$loved}/like")->assertOk();
+        as_($zoe)->putJson("/api/v1/social/lists/{$loved}/like")->assertOk();
+        as_($me)->postJson('/api/v1/social/profiles/zoe/mute')->assertOk();
+
+        $response = as_($me)->getJson('/api/v1/social/lists/trending')->assertOk();
+        expect(array_column($response->json('data'), 'id'))->toBe([$loved, $quiet])
+            ->and($response->json('meta.total'))->toBe(2)
+            ->and($muted)->toBeGreaterThan(0);
+    });
+
+    it('gives the stories of the accounts followed: those who did something this week', function () {
+        [$me, $lea, $max, $zoe] = [socialMember('me'), socialMember('lea'), socialMember('max'), socialMember('zoe')];
+        follows($me, $lea);
+        follows($me, $max);
+        watch($lea, 550, now()->subDays(10)->toIso8601String());
+        DB::table('social_activities')->where('profile_id', $lea->id)->update(['created_at' => now()->subDays(10)]);
+        watch($max, 551);
+        watch($max, 552);
+        watch($zoe, 553);
+
+        $stories = as_($me)->getJson('/api/v1/social/stories')->assertOk()->json('data');
+        expect(array_column($stories, 'username'))->toBe(['max'])
+            ->and($stories[0]['latest_activity_id'])->toBe((int) DB::table('social_activities')->where('profile_id', $max->id)->max('id'))
+            ->and($stories[0]['latest_activity_at'])->toBeString();
+    });
+
     it('sorts the lists: by title, number of titles, J\'aime (developer\'s request, 09/12/2026)', function () {
         $lea = socialMember('lea');
         $max = socialMember('max');

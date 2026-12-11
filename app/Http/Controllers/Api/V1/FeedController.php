@@ -33,6 +33,19 @@ class FeedController extends Controller
     }
 
     /**
+     * Stories of the accounts followed.
+     *
+     * The accounts the active profile follows that did something (a review, a list, a title watched
+     * or liked) in the last 7 days, the most recent first (50 at most), each with the id and the
+     * date of its latest action (`latest_activity_id`, `latest_activity_at`): the apps ring those
+     * whose latest action they haven't shown yet, and open its « Activité » as stories.
+     */
+    public function stories(Request $request, Feed $feed): JsonResponse
+    {
+        return response()->json(['data' => $feed->stories($this->author($request))]);
+    }
+
+    /**
      * The feed, « Pour toi ».
      *
      * Reviews and lists of the whole network that the active profile can see (not its own, nor

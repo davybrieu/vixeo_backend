@@ -224,6 +224,19 @@ Routes : `GET /social/lists?item=movie:550&page=` (mes listes, 20 par page, `con
 /social/lists/{id}/items` (`item`, ajouté à la fin), `DELETE /social/lists/{id}/items/{type}/{id}`,
 `PUT|DELETE /social/lists/{id}/like` (`list_likes`), `GET|POST /social/lists/{id}/comments`,
 `GET /social/profiles/{pseudo}/lists` (celles qui ont un titre, sauf pour leur auteur).
+**Listes en tendance** (demande du développeur, 11/12/2026 : une rangée de l'accueil des applis) :
+`GET /social/lists/trending?page=` (`Lists::trending`) : les listes que le profil peut voir, ni les
+siennes ni celles des comptes masqués, d'au moins 3 titres ; les J'aime (×3) et commentaires (×2) des
+30 derniers jours d'abord, puis tous les J'aime ; 20 par page, `meta.total`.
+
+### Stories des comptes suivis
+
+`GET /social/stories` (`Feed::stories`, demande du développeur, 11/12/2026 : la rangée de stories de
+l'accueil des applis) : les comptes suivis (acceptés, ni masqués ni bloqués) qui ont fait quelque
+chose (avis, liste, titre vu ou aimé) dans les 7 derniers jours (`Feed::STORY_DAYS`), la plus récente
+action d'abord, 50 au plus, chacun avec `latest_activity_id` et `latest_activity_at` : les applis
+entourent ceux dont elles n'ont pas encore montré la dernière action et ouvrent leur « Activité » en
+stories.
 
 ### Avis : spoilers et commentaires
 

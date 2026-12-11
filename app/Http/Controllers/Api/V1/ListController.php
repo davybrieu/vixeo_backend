@@ -54,6 +54,24 @@ class ListController extends Controller
     }
 
     /**
+     * Trending lists.
+     *
+     * Lists of the whole network that the active profile can see (not its own, nor those of
+     * muted or blocked profiles), with 3 titles at least, the most liked and commented in the last
+     * 30 days first, then of all time; 20 per page (`?page=`), `meta.total`.
+     */
+    public function trending(Request $request): JsonResponse
+    {
+        $profile = $this->author($request);
+        $page = $this->lists->trending($profile)->paginate(20);
+
+        return response()->json([
+            'data' => $this->cards->lists($page->getCollection(), $profile),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    /**
      * Create a list.
      *
      * A title, maybe a description and titles in order (a « Top 10 » is a list like the others).

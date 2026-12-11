@@ -336,7 +336,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et
   listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan
   de l'année depuis le 07/12/2026), `TitleSocial` (`GET /social/titles/{type}/{id}` : abonnés qui l'ont vu et leur moyenne,
-  avis populaires, listes), `Taste` (compatibilité, `GET /social/suggestions` : aussi les mêmes titres vus ou aimés, « 12 titres en commun », 11/12/2026), fil « Pour toi » (`Feed::forYou`,
+  avis populaires, listes), `Taste` (compatibilité, `GET /social/suggestions` : aussi les mêmes titres vus ou aimés, « 12 titres en commun », 11/12/2026), listes en tendance (`GET /social/lists/trending`, `Lists::trending`) et stories des comptes suivis (`GET /social/stories`, `Feed::stories`, 7 jours ; 11/12/2026), fil « Pour toi » (`Feed::forYou`,
   `GET /social/feed/for-you?page=`, onglet par défaut des applis) à côté de « Abonnements », `Reports`
   (signalements, `vixeo:reports`, `vixeo:moderate … hide|dismiss|restore --reason=`),
   `SharedCards` (titre, avis ou liste envoyé dans un message, `share` de `POST /messages/{id}`).
