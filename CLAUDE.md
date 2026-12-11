@@ -301,7 +301,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   développeur, 21/11/2026), modifiée par `PUT /profiles/{id}`.
 - **Fonctions sociales** (doc : `docs/social.md`, demande du développeur, 21/11/2026, comme
   Twitter) : **réseaux sociaux** du profil (`social_links` : Instagram, Facebook, X, TikTok, YouTube,
-  Letterboxd, Threads, Bluesky, site web ; `App\Support\SocialLinks`), **compte privé**
+  Threads, Bluesky, site web ; **plus de Letterboxd** depuis le 11/12/2026, demande du développeur :
+  ignoré s'il est envoyé (`SocialLinks::REMOVED`), effacé des profils ; `App\Support\SocialLinks`), **compte privé**
   (`is_private` : listes, avis, abonnés et abonnements pour les abonnés acceptés seulement, `can_view`,
   403 « Ce compte est privé. ») avec **demandes d'abonnement** (`profile_follows.accepted_at` nul ;
   `GET /social/requests`, accepter / refuser ; écritures par `App\Services\Social\Follows`

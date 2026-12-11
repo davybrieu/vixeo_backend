@@ -22,7 +22,7 @@ class ProfileRequest extends FormRequest
 
         $links = $this->input('social_links');
         if (is_array($links)) {
-            $this->merge(['social_links' => collect($links)->map(
+            $this->merge(['social_links' => collect(SocialLinks::withoutRemoved($links))->map(
                 fn (mixed $value, mixed $network) => is_string($network) && array_key_exists($network, SocialLinks::NETWORKS)
                     ? SocialLinks::normalize($network, $value) : $value,
             )->all()]);

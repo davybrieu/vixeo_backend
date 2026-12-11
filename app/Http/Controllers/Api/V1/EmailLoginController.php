@@ -109,6 +109,9 @@ class EmailLoginController extends Controller
     /** Create the account and its one and only profile after e-mail verification. */
     public function completeRegistration(Request $request, EmailLogins $logins, SocialLogins $socialLogins, Accounts $accounts, AvatarCatalog $avatars, CoverCatalog $covers): JsonResponse
     {
+        if (is_array($request->input('social_links'))) {
+            $request->merge(['social_links' => SocialLinks::withoutRemoved($request->input('social_links'))]);
+        }
         $data = $request->validate([
             'registration_ticket' => ['required', 'string', 'min:40', 'max:100'],
             'device_name' => ['required', 'string', 'max:100'],

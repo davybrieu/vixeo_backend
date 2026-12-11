@@ -38,6 +38,18 @@ function memberReview(Profile $author, array $attributes = []): TmdbRating
 }
 
 describe('social networks', function () {
+    it('ignores Letterboxd, no longer a network, sent by an app installed before', function () {
+        $lea = member('lea');
+        $lea->forceFill(['social_links' => ['instagram' => 'lea.films', 'letterboxd' => 'leab']])->save();
+        actingAsMember($lea);
+
+        $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => ['letterboxd' => 'leab', 'x' => 'lea_x']])
+            ->assertOk();
+        expect(array_column($this->getJson('/api/v1/social/profiles/lea')->json('data.social_links'), 'network'))
+            ->toBe(['instagram', 'x'])
+            ->and($lea->fresh()->social_links)->toBe(['instagram' => 'lea.films', 'x' => 'lea_x']);
+    });
+
     it('keeps a handle per network, whatever was typed, and shows them as links', function () {
         $lea = member('lea');
         actingAsMember($lea);
@@ -46,7 +58,6 @@ describe('social networks', function () {
             'instagram' => '@lea.films',
             'facebook' => 'https://m.facebook.com/lea.films/',
             'x' => 'https://twitter.com/lea_x',
-            'letterboxd' => 'letterboxd.com/leab/',
             'bluesky' => 'https://bsky.app/profile/lea.bsky.social',
             'website' => 'lea.example.com',
         ]])->assertOk()->assertJsonPath('data.social_links.0', [
@@ -58,7 +69,6 @@ describe('social networks', function () {
             'https://www.instagram.com/lea.films',
             'https://www.facebook.com/lea.films',
             'https://x.com/lea_x',
-            'https://letterboxd.com/leab/',
             'https://bsky.app/profile/lea.bsky.social',
             'https://lea.example.com',
         ]);
@@ -66,7 +76,7 @@ describe('social networks', function () {
         // Only the networks given change; null removes one.
         $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => ['x' => null, 'tiktok' => 'lea.tok']])->assertOk();
         expect(array_column($this->getJson('/api/v1/social/profiles/lea')->json('data.social_links'), 'network'))
-            ->toBe(['instagram', 'facebook', 'tiktok', 'letterboxd', 'bluesky', 'website']);
+            ->toBe(['instagram', 'facebook', 'tiktok', 'bluesky', 'website']);
 
         $this->putJson("/api/v1/profiles/{$lea->id}", ['social_links' => ['x' => 'pas un compte !']])
             ->assertUnprocessable()

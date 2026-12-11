@@ -21,11 +21,28 @@ final class SocialLinks
         'x' => ['label' => 'X', 'url' => 'https://x.com/%s', 'hosts' => ['x.com', 'twitter.com'], 'pattern' => '/^[A-Za-z0-9_]{1,15}$/'],
         'tiktok' => ['label' => 'TikTok', 'url' => 'https://www.tiktok.com/@%s', 'hosts' => ['tiktok.com'], 'pattern' => '/^[A-Za-z0-9._]{2,24}$/'],
         'youtube' => ['label' => 'YouTube', 'url' => 'https://www.youtube.com/@%s', 'hosts' => ['youtube.com'], 'pattern' => '/^[A-Za-z0-9._-]{3,30}$/'],
-        'letterboxd' => ['label' => 'Letterboxd', 'url' => 'https://letterboxd.com/%s/', 'hosts' => ['letterboxd.com'], 'pattern' => '/^[A-Za-z0-9_]{2,15}$/'],
         'threads' => ['label' => 'Threads', 'url' => 'https://www.threads.net/@%s', 'hosts' => ['threads.net', 'threads.com'], 'pattern' => '/^[A-Za-z0-9._]{1,30}$/'],
         'bluesky' => ['label' => 'Bluesky', 'url' => 'https://bsky.app/profile/%s', 'hosts' => ['bsky.app'], 'pattern' => '/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
         'website' => ['label' => 'Site web', 'url' => null, 'hosts' => [], 'pattern' => ''],
     ];
+
+    /**
+     * Networks removed (Letterboxd, developer's request, 11/12/2026): ignored when an app installed
+     * before still sends them, never kept nor shown.
+     *
+     * @var list<string>
+     */
+    public const REMOVED = ['letterboxd'];
+
+    /**
+     * [links] (as sent by an app) without the removed networks.
+     *
+     * @return array<mixed>
+     */
+    public static function withoutRemoved(array $links): array
+    {
+        return array_diff_key($links, array_flip(self::REMOVED));
+    }
 
     /**
      * What the person typed, as kept: a handle without its « @ » (the address of their page is
@@ -78,7 +95,7 @@ final class SocialLinks
      */
     public static function merge(?array $links, array $changes): ?array
     {
-        $merged = $links ?? [];
+        $merged = self::withoutRemoved($links ?? []);
         foreach ($changes as $network => $handle) {
             if ($handle === null || $handle === '') {
                 unset($merged[$network]);
