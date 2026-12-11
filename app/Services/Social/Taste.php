@@ -2,9 +2,12 @@
 
 namespace App\Services\Social;
 
+use App\Enums\ItemType;
 use App\Enums\RatedType;
 use App\Models\Profile;
+use App\Models\ProfileItem;
 use App\Models\TmdbRating;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -79,20 +82,28 @@ class Taste
             ->whereNotIn('profile_id', $known)->groupBy('profile_id')->selectRaw('profile_id as id, count(*) as total')
             ->orderByDesc('total')->limit(50)->pluck('total', 'id')->map(intval(...));
 
-        $ids = $friendsOf->keys()->merge($raters->keys())->merge($popular->keys())->unique()->values()->all();
+        // Profiles who watched or liked the same movies and TV shows (developer's request, 11/12/2026:
+        // the first launch suggests accounts from the titles chosen there, before any rating).
+        $shared = $this->sharedTitles($viewer, $known);
+
+        $ids = $friendsOf->keys()->merge($raters->keys())->merge($shared->keys())->merge($popular->keys())
+            ->unique()->values()->all();
         $profiles = Profile::query()->whereIn('id', $ids)->whereNotNull('username')
             ->whereNull('suspended_at')->withCount('followers')->get();
         $theirs = $this->ratings($profiles->modelKeys());
 
-        return $profiles->map(function (Profile $profile) use ($friendsOf, $mine, $theirs) {
+        return $profiles->map(function (Profile $profile) use ($friendsOf, $mine, $theirs, $shared) {
             $compatibility = self::score($mine, $theirs[$profile->id] ?? []);
             $friends = $friendsOf[$profile->id] ?? 0;
+            $common = $shared[$profile->id] ?? 0;
 
             return [
                 'profile' => $profile,
                 'friends' => $friends,
                 'compatibility' => $compatibility['score'],
-                'rank' => $friends * 1000 + ($compatibility['score'] ?? 0) * 5 + min((int) $profile->followers_count, 400),
+                'common' => $common,
+                'rank' => $friends * 1000 + ($compatibility['score'] ?? 0) * 5 + min($common, 50) * 20
+                    + min((int) $profile->followers_count, 400),
             ];
         })
             ->sortByDesc('rank')->take($limit)->values()
@@ -101,13 +112,39 @@ class Taste
                 'followers_count' => (int) $row['profile']->followers_count,
                 /** Tastes in common, 0 to 100 (null: not enough titles rated by both). */
                 'compatibility' => $row['compatibility'],
-                /** Why it is suggested: « Suivi par 3 de vos abonnements », « 82 % de goûts en commun », « Populaire ». */
+                /** Why it is suggested: « Suivi par 3 de vos abonnements », « 82 % de goûts en commun », « 12 titres en commun », « Populaire ». */
                 'reason' => match (true) {
                     $row['friends'] > 0 => $row['friends'] === 1 ? 'Suivi par un de vos abonnements' : "Suivi par {$row['friends']} de vos abonnements",
                     $row['compatibility'] !== null => "{$row['compatibility']} % de goûts en commun",
+                    $row['common'] > 1 => "{$row['common']} titres en commun",
+                    $row['common'] === 1 => 'Un titre en commun',
                     default => 'Populaire sur Vixeo',
                 },
             ])->all();
+    }
+
+    /**
+     * The profiles (not [known]) who watched or liked movies and TV shows that [viewer] watched or
+     * liked, with how many (the 50 with the most, the 500 latest titles of [viewer]).
+     *
+     * @param  list<int>  $known
+     * @return Collection<int, int>
+     */
+    private function sharedTitles(Profile $viewer, array $known): Collection
+    {
+        $state = fn ($query) => $query->where('is_watched', true)->orWhere('is_liked', true);
+        $titles = ProfileItem::query()->where('profile_id', $viewer->id)
+            ->whereIn('type', [ItemType::Movie->value, ItemType::Tv->value])->where($state)
+            ->orderByDesc('updated_at')->limit(500)->pluck('item_id')->all();
+        if ($titles === []) {
+            return collect();
+        }
+
+        return ProfileItem::query()->whereIn('item_id', $titles)
+            ->whereIn('type', [ItemType::Movie->value, ItemType::Tv->value])->where($state)
+            ->whereNotIn('profile_id', $known)
+            ->groupBy('profile_id')->selectRaw('profile_id as id, count(distinct item_id) as total')
+            ->orderByDesc('total')->limit(50)->pluck('total', 'id')->map(intval(...));
     }
 
     /**

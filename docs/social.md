@@ -368,7 +368,9 @@ d'abord, et `friends_average` ; `reviews` : les 3 avis avec commentaire les plus
 `App\Services\Social\Taste` : `compatibility` de `GET /social/profiles/{pseudo}` (`score` 0 à
 100 : 100 − 20 × l'écart moyen des notes des films et séries notés par les deux, null en dessous de
 5 titres communs ; `common`). `GET /social/suggestions` : suivis par mes abonnements, puis goûts
-proches, puis les plus suivis ; jamais ceux que je suis ou bloque ; avec la `reason` à afficher.
+proches, puis **les mêmes films et séries vus ou aimés** (demande du développeur, 11/12/2026 : le
+premier lancement de l'appli en propose avant toute note ; « 12 titres en commun »), puis les plus
+suivis ; jamais ceux que je suis ou bloque ; avec la `reason` à afficher.
 
 ### Bloquer, masquer
 

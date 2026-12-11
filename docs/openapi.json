@@ -15920,7 +15920,7 @@
                                                         "description": "Tastes in common, 0 to 100 (null: not enough titles rated by both)."
                                                     },
                                                     "reason": {
-                                                        "description": "Why it is suggested: \u00ab Suivi par 3 de vos abonnements \u00bb, \u00ab 82 % de go\u00fbts en commun \u00bb, \u00ab Populaire \u00bb.",
+                                                        "description": "Why it is suggested: \u00ab Suivi par 3 de vos abonnements \u00bb, \u00ab 82 % de go\u00fbts en commun \u00bb, \u00ab 12 titres en commun \u00bb, \u00ab Populaire \u00bb.",
                                                         "anyOf": [
                                                             {
                                                                 "type": "string"
@@ -15929,6 +15929,7 @@
                                                                 "type": "string",
                                                                 "enum": [
                                                                     "Suivi par un de vos abonnements",
+                                                                    "Un titre en commun",
                                                                     "Populaire sur Vixeo"
                                                                 ]
                                                             }

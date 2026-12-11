@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\ItemType;
 use App\Models\DiaryEntry;
 use App\Models\Profile;
+use App\Models\ProfileItem;
 use App\Models\ProfileList;
 use App\Models\Report;
 use App\Models\SocialActivity;
@@ -396,6 +398,23 @@ describe('tastes, blocks and the member page', function () {
             ->assertJsonPath('data.0.username', 'lea')
             ->assertJsonPath('data.0.reason', 'Suivi par un de vos abonnements')
             ->assertJsonPath('data.0.compatibility', 80);
+    });
+
+    it('suggests accounts who watched or liked the same titles', function () {
+        [$me, $lea, $max] = [socialMember('me'), socialMember('lea'), socialMember('max')];
+        // Watched and liked on the first launch, before any rating (developer's request, 11/12/2026).
+        foreach ([550, 551, 552] as $movie) {
+            ProfileItem::factory()->for($me)->watched()->create(['item_id' => "movie:{$movie}", 'type' => ItemType::Movie]);
+            ProfileItem::factory()->for($lea)->create(['item_id' => "movie:{$movie}", 'type' => ItemType::Movie, 'is_liked' => true]);
+        }
+        ProfileItem::factory()->for($max)->watched()->create(['item_id' => 'movie:550', 'type' => ItemType::Movie]);
+        ProfileItem::factory()->for($max)->watched()->create(['item_id' => 'movie:999', 'type' => ItemType::Movie]);
+
+        as_($me)->getJson('/api/v1/social/suggestions')->assertOk()
+            ->assertJsonPath('data.0.username', 'lea')
+            ->assertJsonPath('data.0.reason', '3 titres en commun')
+            ->assertJsonPath('data.1.username', 'max')
+            ->assertJsonPath('data.1.reason', 'Un titre en commun');
     });
 
     it('blocks everywhere', function () {
