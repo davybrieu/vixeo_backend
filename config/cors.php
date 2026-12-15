@@ -22,7 +22,8 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    // « Assistants IA »: MCP clients that run in a browser (docs/assistants-ia.md).
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'mcp', 'oauth/*', '.well-known/*'],
 
     'allowed_methods' => ['*'],
 
@@ -32,7 +33,7 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['WWW-Authenticate'],
 
     'max_age' => 0,
 

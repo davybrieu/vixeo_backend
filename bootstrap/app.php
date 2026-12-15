@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
             $api = Hosts::apiDomain();
 
             Route::middleware('api')->prefix('api')->domain($api)->group(base_path('routes/api.php'));
+            // « Assistants IA »: the MCP server and its OAuth sign-in (docs/assistants-ia.md).
+            Route::middleware('api')->domain($api)->group(base_path('routes/assistants.php'));
 
             if ($api !== null) {
                 Route::domain($api)->group(base_path('routes/api-host.php'));

@@ -189,6 +189,7 @@ return [
     */
 
     'attributes' => [
+        'request' => 'demande',
         'redirect_uri' => 'adresse de retour',
         'poster' => 'affiche',
         'backdrop' => 'arrière-plan',

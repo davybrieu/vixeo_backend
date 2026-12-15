@@ -552,6 +552,16 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   fiche). `vixeo:push "texte" --all | --user=…` (`SendPush`) : un message écrit à la main
   (canal `general`). Heure de sortie estimée (`UpcomingEpisodes`), jamais trop tôt : streaming
   08:00 UTC, sinon 21:00 dans le pays de la série.
+- **Assistants IA : serveur MCP** (demande du développeur, 15/12/2026, d'après Bingers ; doc :
+  `docs/assistants-ia.md`) : `POST /mcp` (racine du domaine de l'API, `routes/assistants.php`) sert
+  les outils de Vixeo (noms et paramètres en anglais : `movie`, `tv`) aux assistants des membres
+  (Claude, ChatGPT, Le Chat…) ; **Vixeo n'appelle aucun modèle d'IA**. Connexion OAuth 2.1 écrite à
+  la main (`App\Services\Assistants\OAuthServer` : RFC 9728, 8414, 7591, PKCE S256, jetons
+  hachés `assistant_connections`, **pas des jetons Sanctum** : ils n'ouvrent que `/mcp`) ;
+  `/oauth/authorize` renvoie vers l'appli (`VIXEO_APP_URL/assistants/authorize?request=`), qui
+  autorise par `POST /assistants/authorizations/approve` ; `GET|DELETE /me/assistants`. Outils :
+  `App\Services\Assistants\AssistantTools` (écritures par `ProfileSync`, autres membres vus comme
+  dans l'appli par `Audience`). Tests : `AssistantsTest.php`.
 - **Jamais de secret dans une URL** (PIN, mot de passe, jeton) : corps de requête ou en-tête.
   Pas de champ secret sur un DELETE (Scramble le documenterait en paramètre d'URL) ; un test
   de `tests/Feature/OpenApiTest.php` le vérifie.
@@ -617,6 +627,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
 - Fait aussi (30/11/2026, source remplacée le 05/12/2026) : séances de cinéma de MesSéances
   (synchronisation toutes les 30 min, cinémas proches d'un lieu, filtres genre et cinémas, logos)
   pour la page « Sorties au cinéma » (`docs/cinemas.md`).
+- Fait aussi (15/12/2026) : serveur MCP des assistants IA et sa connexion OAuth (`docs/assistants-ia.md`).
 - Prochaine étape possible : configuration distante.
 - Écarté : serveurs multimédias de l'utilisateur (Jellyfin / Plex / Emby), la lecture passe par
   les serveurs de Vixeo.
