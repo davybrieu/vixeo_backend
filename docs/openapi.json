@@ -1,13 +1,13 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "Vixeo",
+        "title": "Laravel",
         "version": "1.0.0",
         "description": "API de Vixeo : comptes, profils, synchronisation et configuration distante."
     },
     "servers": [
         {
-            "url": "http://localhost:8000/api"
+            "url": "http://localhost/api"
         }
     ],
     "security": [
@@ -2005,6 +2005,84 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            }
+        },
+        "/v1/welcome/posters": {
+            "get": {
+                "operationId": "v1.welcome.posters",
+                "description": "This week's trending movies and TV shows (TMDb), with a poster, movies and TV shows mixed;\nno account needed. Empty when TMDb could not give them (the apps keep a plain background).",
+                "summary": "Posters of the sign-in pages",
+                "tags": [
+                    "Catalogue",
+                    "WelcomePosters"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "type": {
+                                                        "type": "string"
+                                                    },
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "poster_url": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "type",
+                                                    "id",
+                                                    "poster_url"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=3600"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
             }
         },
         "/v1/catalog/home": {

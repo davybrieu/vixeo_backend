@@ -562,6 +562,11 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   autorise par `POST /assistants/authorizations/approve` ; `GET|DELETE /me/assistants`. Outils :
   `App\Services\Assistants\AssistantTools` (écritures par `ProfileSync`, autres membres vus comme
   dans l'appli par `Audience`). Tests : `AssistantsTest.php`.
+- **Affiches des pages de connexion** (demande du développeur, 15/12/2026, fond animé comme
+  bingers.com) : `GET /welcome/posters` **sans compte** (`WelcomePostersController`, limite
+  `app-update`) : 40 affiches (w342) des films et séries tendance de la semaine sur TMDb, mêlées,
+  en cache 6 h ; TMDb en panne : la dernière liste bonne (gardée une semaine), sinon une liste vide.
+  Test : `WelcomePostersTest.php`.
 - **Jamais de secret dans une URL** (PIN, mot de passe, jeton) : corps de requête ou en-tête.
   Pas de champ secret sur un DELETE (Scramble le documenterait en paramètre d'URL) ; un test
   de `tests/Feature/OpenApiTest.php` le vérifie.

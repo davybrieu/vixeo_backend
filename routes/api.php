@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\TitleArtworkController;
 use App\Http\Controllers\Api\V1\TitleCommentController;
 use App\Http\Controllers\Api\V1\TitleSocialController;
 use App\Http\Controllers\Api\V1\TmdbRatingController;
+use App\Http\Controllers\Api\V1\WelcomePostersController;
 use App\Http\Middleware\ResolveProfile;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
@@ -90,6 +91,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->where('name', ProfileCovers::NAME_PATTERN)
         ->middleware('throttle:profile-photos')
         ->name('profile-covers.show');
+
+    // The posters of the animated background of the sign-in pages: no account needed.
+    Route::get('welcome/posters', [WelcomePostersController::class, 'index'])
+        ->middleware('throttle:app-update')
+        ->name('welcome.posters');
 
     // Public, read-only catalogs used by the profile-first registration form.
     Route::get('avatars', [AvatarController::class, 'index'])->name('avatars');
