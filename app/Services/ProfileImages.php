@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Profile;
 use App\Services\Concerns\EncodesImages;
 use GdImage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -45,8 +45,8 @@ abstract class ProfileImages
     /** @return array{int, int} Width and height of the stored image, at most. */
     abstract protected function size(): array;
 
-    /** [file] becomes the image of [profile]; the previous one is deleted. */
-    public function store(Profile $profile, UploadedFile $file): void
+    /** [file] becomes the image of [profile] (or of another model: a list's banner); the previous one is deleted. */
+    public function store(Model $profile, UploadedFile $file): void
     {
         [$width, $height] = $this->size();
         [$bytes, $extension] = $this->encode($this->crop($this->read((string) $file->getRealPath(), $this->field()), $width, $height));
@@ -59,7 +59,7 @@ abstract class ProfileImages
     }
 
     /** The image is removed and deleted. */
-    public function remove(Profile $profile): void
+    public function remove(Model $profile): void
     {
         $previous = $profile->getAttribute($this->column());
         if ($previous === null) {

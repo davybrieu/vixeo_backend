@@ -120,8 +120,15 @@ class SocialCards
              * @var list<string>
              */
             'backdrops' => $list->items->take(3)->map(fn ($item) => F::image($item->backdrop_path ?? $item->poster_path, 'w780'))->filter()->values()->all(),
-            /** The banner chosen (the backdrop of `banner_item`), w1280; null: automatic. */
-            'banner_url' => F::image($list->banner_path, 'w1280'),
+            /**
+             * The banner: the image imported, else the image of `banner_item` chosen (w1280); null:
+             * automatic.
+             */
+            'banner_url' => ListBanners::url($list->banner_file) ?? F::image($list->banner_path, 'w1280'),
+            /** An image imported from the device (`POST /social/lists/{id}/banner`). */
+            'banner_imported' => $list->banner_file !== null,
+            /** Its page, to share (« Partager »). */
+            'share_url' => config('vixeo.app_url').'/lists/'.(int) $list->id,
             /** The title of the banner chosen (`movie:550`); null: automatic. */
             'banner_item' => $list->banner_item === null ? null : (string) $list->banner_item,
             /** The titles it takes: `all`, `tv` or `movie`. */

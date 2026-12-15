@@ -42,6 +42,7 @@ use App\Http\Middleware\ResolveProfile;
 use App\Services\ProfileCovers;
 use App\Services\ProfilePhotos;
 use App\Services\Social\CommentPhotos;
+use App\Services\Social\ListBanners;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -91,6 +92,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->where('name', ProfileCovers::NAME_PATTERN)
         ->middleware('throttle:profile-photos')
         ->name('profile-covers.show');
+
+    // Banners imported for lists (App\Services\Social\ListBanners): the same.
+    Route::get('list-banners/{name}', [ListController::class, 'banner'])
+        ->where('name', ListBanners::NAME_PATTERN)
+        ->middleware('throttle:profile-photos')
+        ->name('list-banners.show');
 
     // The posters of the animated background of the sign-in pages: no account needed.
     Route::get('welcome/posters', [WelcomePostersController::class, 'index'])
@@ -259,6 +266,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::whereNumber('list')->group(function () {
                     Route::put('lists/{list}', [ListController::class, 'update'])->name('lists.update');
                     Route::delete('lists/{list}', [ListController::class, 'destroy'])->name('lists.destroy');
+                    Route::post('lists/{list}/banner', [ListController::class, 'storeBanner'])->name('lists.banner.store');
+                    Route::delete('lists/{list}/banner', [ListController::class, 'destroyBanner'])->name('lists.banner.destroy');
                     Route::post('lists/{list}/items', [ListController::class, 'addItem'])->name('lists.items.store');
                     Route::delete('lists/{list}/items/{type}/{id}', [ListController::class, 'removeItem'])
                         ->whereIn('type', ['movie', 'tv'])->whereNumber('id')->name('lists.items.destroy');

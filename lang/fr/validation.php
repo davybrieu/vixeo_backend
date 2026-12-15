@@ -189,6 +189,7 @@ return [
     */
 
     'attributes' => [
+        'banner_image' => 'image de la bannière',
         'banner' => 'bannière',
         'open_to_all' => 'ajouts de tous',
         'title_type' => 'type de titre',

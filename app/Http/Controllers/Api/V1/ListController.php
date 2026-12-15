@@ -5,17 +5,20 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesSocialProfiles;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Social\CommentRequest;
+use App\Http\Requests\Api\V1\Social\ListBannerRequest;
 use App\Http\Requests\Api\V1\Social\ListsRequest;
 use App\Http\Requests\Api\V1\Social\SaveListRequest;
 use App\Models\Profile;
 use App\Models\ProfileList;
 use App\Services\Social\Comments;
+use App\Services\Social\ListBanners;
 use App\Services\Social\Lists;
 use App\Services\Social\SocialCards;
 use App\Services\Tmdb\TmdbFormat as F;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response as FileResponse;
 
 /**
  * Lists (docs/social.md): created and changed by the active profile (a title, a description, titles
@@ -121,6 +124,46 @@ class ListController extends Controller
         );
 
         return response()->json(['data' => $this->detail($request, $row->fresh())]);
+    }
+
+    /**
+     * Import a banner for a list.
+     *
+     * Multipart `banner` (JPEG, PNG or WebP): its central 1.8:1 part, re-encoded without the
+     * metadata of the file, replaces the automatic banner or a title's image.
+     */
+    public function storeBanner(ListBannerRequest $request, int $list): JsonResponse
+    {
+        $row = $this->owned($request, $list);
+        $this->lists->importBanner($row, $request->file('banner'));
+
+        return response()->json(['data' => $this->detail($request, $row->fresh())]);
+    }
+
+    /**
+     * Remove a list's imported banner.
+     *
+     * The automatic banner is shown again.
+     */
+    public function destroyBanner(Request $request, int $list): JsonResponse
+    {
+        $row = $this->owned($request, $list);
+        $this->lists->removeBanner($row);
+
+        return response()->json(['data' => $this->detail($request, $row->fresh())]);
+    }
+
+    /**
+     * A list's imported banner.
+     *
+     * Public (images are loaded without a bearer token), at the address `banner_url` gives; cached
+     * for a year: a new image has a new address.
+     *
+     * @unauthenticated
+     */
+    public function banner(string $name, ListBanners $banners): FileResponse
+    {
+        return $banners->response($name);
     }
 
     /**
