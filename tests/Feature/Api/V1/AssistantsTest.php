@@ -18,7 +18,6 @@ use Tests\Feature\Api\V1\Catalog\TmdbFixtures as Tmdb;
 
 beforeEach(function () {
     config([
-        'app.url' => 'https://api.vixeo.test',
         'vixeo.app_url' => 'https://vixeo.test',
         'services.tmdb.token' => 'test-token',
         'services.tmdb.api_key' => null,
@@ -136,6 +135,21 @@ it('says where to sign in, as MCP asks (RFC 9728 and 8414)', function () {
         ->assertJsonPath('token_endpoint_auth_methods_supported', ['none']);
 
     $this->getJson('/mcp')->assertStatus(405)->assertHeader('Allow', 'POST');
+});
+
+it('names the API host it was called on, never APP_URL (www.vixeo.app in production)', function () {
+    config(['app.url' => 'https://www.vixeo.test']);
+
+    $this->getJson('https://api.vixeo.test/.well-known/oauth-protected-resource')->assertOk()
+        ->assertJsonPath('resource', 'https://api.vixeo.test/mcp')
+        ->assertJsonPath('authorization_servers', ['https://api.vixeo.test']);
+    $this->getJson('https://api.vixeo.test/.well-known/oauth-authorization-server')->assertOk()
+        ->assertJsonPath('issuer', 'https://api.vixeo.test')
+        ->assertJsonPath('registration_endpoint', 'https://api.vixeo.test/oauth/register')
+        ->assertJsonPath('token_endpoint', 'https://api.vixeo.test/oauth/token');
+    $this->postJson('https://api.vixeo.test/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize'])
+        ->assertUnauthorized()
+        ->assertHeader('WWW-Authenticate', 'Bearer resource_metadata="https://api.vixeo.test/.well-known/oauth-protected-resource", scope="vixeo"');
 });
 
 it('connects an assistant once the member allows it in the app, then refreshes and disconnects it', function () {

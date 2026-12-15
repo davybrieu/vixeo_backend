@@ -295,10 +295,19 @@ class OAuthServer
         AssistantConnection::query()->where('refresh_token_hash', $hash)->orWhere('access_token_hash', $hash)->delete();
     }
 
-    /** The base address of the API: issuer of the authorization server. */
+    /**
+     * The base address of the API, as the assistant called it (https://api.vixeo.app): issuer of
+     * the authorization server and host of /mcp. Never APP_URL, which may name another host
+     * (www.vixeo.app in production on 15/12/2026: the assistants then registered on the web app).
+     * Proxies are trusted (bootstrap/app.php): the scheme is the client's.
+     */
     public static function issuer(): string
     {
-        return rtrim((string) config('app.url'), '/');
+        $request = request();
+
+        return $request->getHost() !== ''
+            ? $request->getSchemeAndHttpHost()
+            : rtrim((string) config('app.url'), '/');
     }
 
     /** The address of the MCP server, as the assistants are given it. */
