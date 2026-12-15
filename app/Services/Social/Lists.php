@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\DB;
  * The lists of a profile (docs/social.md): a title, a description and up to 100 titles in the
  * chosen order, with likes. A title is kept with what the list shows of it (TitleSnapshots), so
  * showing a list never asks TMDb. A list goes to the feed once it has a title.
+ *
+ * Its options (developer's request, 15/12/2026, like another app's lists): a banner (automatic: the
+ * backdrops of its first titles; or the backdrop of a chosen title), the type of titles it takes
+ * (`all`, `tv`, `movie`) and `open_to_all` (any member who sees it adds titles, and removes those
+ * they added).
  */
 class Lists
 {
@@ -25,15 +30,23 @@ class Lists
         private Audience $audience,
     ) {}
 
-    /** @param  list<string>  $itemIds  `movie:550`, in order */
-    public function create(Profile $profile, string $title, ?string $description, array $itemIds = []): ProfileList
+    /** The types of titles a list takes. */
+    public const TITLE_TYPES = ['all', 'tv', 'movie'];
+
+    /**
+     * @param  list<string>  $itemIds  `movie:550`, in order
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
+     */
+    public function create(Profile $profile, string $title, ?string $description, array $itemIds = [], array $options = []): ProfileList
     {
-        $list = DB::transaction(function () use ($profile, $title, $description, $itemIds) {
-            $list = ProfileList::query()->create([
+        $list = DB::transaction(function () use ($profile, $title, $description, $itemIds, $options) {
+            $list = new ProfileList([
                 'profile_id' => $profile->id,
                 'title' => $title,
                 'description' => $description,
             ]);
+            $this->applyOptions($list, $options);
+            $list->save();
             $this->replaceItems($list, $itemIds);
 
             return $list;
@@ -44,17 +57,21 @@ class Lists
     }
 
     /**
-     * Changes the title, the description and, when given, the titles (in their new order).
+     * Changes the title, the description, the options given and, when given, the titles (in their
+     * new order).
      *
      * @param  list<string>|null  $itemIds
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
      */
-    public function update(ProfileList $list, string $title, ?string $description, ?array $itemIds): ProfileList
+    public function update(ProfileList $list, string $title, ?string $description, ?array $itemIds, array $options = []): ProfileList
     {
-        DB::transaction(function () use ($list, $title, $description, $itemIds) {
+        DB::transaction(function () use ($list, $title, $description, $itemIds, $options) {
             $list->fill(['title' => $title, 'description' => $description]);
+            $this->applyOptions($list, $options);
             if ($itemIds !== null) {
                 $this->replaceItems($list, $itemIds);
             }
+            $list->save();
             $list->touch();
         });
         $this->published($list);
@@ -62,25 +79,81 @@ class Lists
         return $list;
     }
 
+    /**
+     * The type of titles, « ajouts de tous » and the banner (`movie:550`: its backdrop, kept so
+     * that showing the list never asks TMDb; null: automatic).
+     *
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
+     */
+    private function applyOptions(ProfileList $list, array $options): void
+    {
+        if (isset($options['title_type']) && in_array($options['title_type'], self::TITLE_TYPES, true)) {
+            $list->title_type = $options['title_type'];
+        }
+        if (array_key_exists('open_to_all', $options)) {
+            $list->open_to_all = (bool) $options['open_to_all'];
+        }
+        if (array_key_exists('banner', $options)) {
+            $banner = $options['banner'];
+            if ($banner === null) {
+                $list->banner_item = null;
+                $list->banner_path = null;
+            } elseif ($banner !== $list->banner_item) {
+                $snapshot = $this->snapshots->of([$banner])[$banner] ?? null;
+                abort_if($snapshot === null, 422, __('This title cannot be found.'));
+                $list->banner_item = $banner;
+                $list->banner_path = $snapshot['backdrop_path'] ?? $snapshot['poster_path'] ?? null;
+            }
+        }
+    }
+
+    /** Whether [list] takes [itemId] (its type of titles). */
+    public static function takes(ProfileList $list, string $itemId): bool
+    {
+        $type = (string) ($list->title_type ?? 'all');
+
+        return $type === 'all' || str_starts_with($itemId, "{$type}:");
+    }
+
     public function delete(ProfileList $list): void
     {
         $list->delete();
     }
 
-    /** Adds a title at the end; 422 when the list is full or TMDb doesn't know it. */
-    public function add(ProfileList $list, string $itemId): ProfileList
+    /**
+     * Adds a title at the end, by [by] (its author, or anyone when it is open to all); 422 when the
+     * list is full, takes another type of titles, or TMDb doesn't know it.
+     */
+    public function add(ProfileList $list, string $itemId, ?Profile $by = null): ProfileList
     {
+        abort_unless(self::takes($list, $itemId), 422, $list->title_type === 'movie'
+            ? __('This list only takes movies.')
+            : __('This list only takes TV shows.'));
         $current = $list->items()->get()->map(fn (ProfileListItem $item) => $item->itemId())->all();
         if (! in_array($itemId, $current, true)) {
             abort_if(count($current) >= ProfileList::MAX_ITEMS, 422, __('A list has 100 titles at most.'));
-            DB::transaction(function () use ($list, $current, $itemId) {
-                $this->replaceItems($list, [...$current, $itemId]);
+            $addedBy = $by !== null && (int) $by->id !== (int) $list->profile_id ? (int) $by->id : null;
+            DB::transaction(function () use ($list, $current, $itemId, $addedBy) {
+                $this->replaceItems($list, [...$current, $itemId], [$itemId => $addedBy]);
                 $list->touch();
             });
             $this->published($list);
         }
 
         return $list;
+    }
+
+    /** Whether [profile] may remove [itemId] from [list]: its author, or who added it. */
+    public function canRemove(ProfileList $list, string $itemId, Profile $profile): bool
+    {
+        if ((int) $list->profile_id === (int) $profile->id) {
+            return true;
+        }
+        $title = TitleSnapshots::parse($itemId);
+
+        return $title !== null && ProfileListItem::query()->where('profile_list_id', $list->id)
+            ->where('media_type', $title[0]->value)->where('tmdb_id', $title[1])
+            ->where('added_by', $profile->id)->exists();
     }
 
     public function remove(ProfileList $list, string $itemId): ProfileList
@@ -198,8 +271,9 @@ class Lists
      * Sets the titles of [list] in this order, keeping what is known of those already in it.
      *
      * @param  list<string>  $itemIds
+     * @param  array<string, int|null>  $addedBy  who added the new titles (null: the author)
      */
-    private function replaceItems(ProfileList $list, array $itemIds): void
+    private function replaceItems(ProfileList $list, array $itemIds, array $addedBy = []): void
     {
         $itemIds = array_values(array_unique(array_filter($itemIds, fn (string $id) => TitleSnapshots::parse($id) !== null)));
         abort_if(count($itemIds) > ProfileList::MAX_ITEMS, 422, __('A list has 100 titles at most.'));
@@ -207,6 +281,8 @@ class Lists
         $known = $list->exists
             ? ProfileListItem::query()->where('profile_list_id', $list->id)->get()->keyBy(fn (ProfileListItem $i) => $i->itemId())
             : collect();
+        // A new title of another type than the list takes is left out.
+        $itemIds = array_values(array_filter($itemIds, fn (string $id) => $known->has($id) || self::takes($list, $id)));
         $missing = array_values(array_filter($itemIds, fn (string $id) => ! $known->has($id)));
         $fetched = $this->snapshots->of($missing);
         abort_if($missing !== [] && $fetched === [] && $known->isEmpty() && $itemIds !== [], 503, __('The catalog is not available right now.'));
@@ -228,6 +304,7 @@ class Lists
                 'poster_path' => $snapshot['poster_path'] ?? null,
                 'backdrop_path' => $snapshot['backdrop_path'] ?? null,
                 'created_at' => $known->has($itemId) ? $known[$itemId]->created_at : now(),
+                'added_by' => $known->has($itemId) ? $known[$itemId]->added_by : ($addedBy[$itemId] ?? null),
             ];
         }
 

@@ -85,6 +85,7 @@ class ListController extends Controller
             (string) $request->validated('title'),
             $request->validated('description'),
             $request->items() ?? [],
+            $request->options(),
         );
 
         return response()->json(['data' => $this->detail($request, $list)], 201);
@@ -116,6 +117,7 @@ class ListController extends Controller
             (string) $request->validated('title'),
             $request->validated('description'),
             $request->items(),
+            $request->options(),
         );
 
         return response()->json(['data' => $this->detail($request, $row->fresh())]);
@@ -134,24 +136,47 @@ class ListController extends Controller
     /**
      * Add a title at the end of a list.
      *
-     * `item`: `movie:550` or `tv:1399`. 422 when the list is full.
+     * `item`: `movie:550` or `tv:1399`. Its author, or any member who sees it when it is open to
+     * all (`open_to_all`; 403 otherwise). 422 when the list is full or takes another type of titles.
      */
     public function addItem(Request $request, int $list): JsonResponse
     {
         $validated = $request->validate(['item' => ['required', 'string', 'regex:/^(movie|tv):\d{1,9}$/']]);
-        $row = $this->lists->add($this->owned($request, $list), (string) $validated['item']);
+        [$profile, $row] = $this->editable($request, $list);
+        $row = $this->lists->add($row, (string) $validated['item'], $profile);
 
         return response()->json(['data' => $this->detail($request, $row->fresh())]);
     }
 
     /**
      * Remove a title from a list.
+     *
+     * Its author, or the member who added the title (a list open to all; 403 otherwise).
      */
     public function removeItem(Request $request, int $list, string $type, int $id): JsonResponse
     {
-        $row = $this->lists->remove($this->owned($request, $list), "{$type}:{$id}");
+        [$profile, $row] = $this->editable($request, $list);
+        abort_unless($this->lists->canRemove($row, "{$type}:{$id}", $profile), 403, __('Only who added this title can remove it.'));
+        $row = $this->lists->remove($row, "{$type}:{$id}");
 
         return response()->json(['data' => $this->detail($request, $row->fresh())]);
+    }
+
+    /**
+     * A list the active profile adds titles to: its own, or one open to all that it sees.
+     *
+     * @return array{Profile, ProfileList}
+     */
+    private function editable(Request $request, int $list): array
+    {
+        $profile = $this->author($request);
+        $row = ProfileList::query()->with('profile')->findOrFail($list);
+        if ((int) $row->profile_id !== (int) $profile->id) {
+            $this->assertVisible($request, $row->profile, $row->hidden_at !== null);
+            abort_unless($row->open_to_all, 403, __('Only its author adds titles to this list.'));
+        }
+
+        return [$profile, $row];
     }
 
     /**
@@ -230,13 +255,16 @@ class ListController extends Controller
     private function detail(Request $request, ProfileList $list): array
     {
         $list->load(['profile', 'items']);
+        $viewer = $this->viewer($request);
+        $mine = $viewer !== null && (int) $list->profile_id === (int) $viewer->id;
 
         return [
-            ...$this->cards->lists(collect([$list]), $this->viewer($request))[0],
+            ...$this->cards->lists(collect([$list]), $viewer)[0],
             /**
-             * The titles, in order (`position` from 0).
+             * The titles, in order (`position` from 0); `can_remove`: the active profile may take it
+             * out (its list, or a title it added to a list open to all).
              *
-             * @var list<array{position: int, type: string, id: int, item_id: string, title: string, year: int|null, poster_url: string|null, backdrop_url: string|null}>
+             * @var list<array{position: int, type: string, id: int, item_id: string, title: string, year: int|null, poster_url: string|null, backdrop_url: string|null, can_remove: bool}>
              */
             'items' => $list->items->map(fn ($item) => [
                 'position' => (int) $item->position,
@@ -247,6 +275,7 @@ class ListController extends Controller
                 'year' => $item->year,
                 'poster_url' => F::image($item->poster_path, 'w342'),
                 'backdrop_url' => F::image($item->backdrop_path, 'w780'),
+                'can_remove' => $mine || ($viewer !== null && $item->added_by !== null && (int) $item->added_by === (int) $viewer->id),
             ])->values()->all(),
         ];
     }

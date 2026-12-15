@@ -8,9 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\FriendsWatchedRequest;
 use App\Http\Resources\V1\Catalog\MediaItemResource;
 use App\Models\DiaryEntry;
+use App\Models\Profile;
 use App\Services\Social\Audience;
+use App\Services\Social\SocialCards;
 use App\Services\Tmdb\TitleSummaries;
 use App\Services\Tmdb\TmdbCatalog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -84,14 +87,51 @@ class FriendsWatchedController extends Controller
             $counts["{$type->value}:{$id}"] = $friendsOf[$id] ?? 0;
         }
 
-        return $this->page($titles, $counts, $page, $total);
+        return $this->page($titles, $counts, $page, $total, $this->watchers($query, $type, $titles));
+    }
+
+    /** Friends shown under a poster, at most. */
+    public const WATCHERS = 3;
+
+    /**
+     * Who watched each title of the page (developer's request, 15/12/2026: their avatars under the
+     * poster): the friends who watched it the latest first, [WATCHERS] at most; one query.
+     *
+     * @param  Builder<DiaryEntry>  $friendsQuery
+     * @param  list<array<string, mixed>>  $titles
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function watchers($friendsQuery, MediaType $type, array $titles): array
+    {
+        $ids = array_map(fn (array $title) => (int) $title['id'], $titles);
+        if ($ids === []) {
+            return [];
+        }
+        $rows = (clone $friendsQuery)->whereIn('tmdb_id', $ids)
+            ->groupBy('tmdb_id', 'profile_id')
+            ->selectRaw('tmdb_id, profile_id, MAX(watched_at) AS last_watched')
+            ->orderByDesc('last_watched')
+            ->toBase()->get();
+        $profiles = Profile::query()->whereIn('id', $rows->pluck('profile_id')->unique()->all())->get()->keyBy('id');
+        $watchers = [];
+        foreach ($rows as $row) {
+            $key = "{$type->value}:{$row->tmdb_id}";
+            $profile = $profiles->get((int) $row->profile_id);
+            if ($profile === null || count($watchers[$key] ?? []) >= self::WATCHERS) {
+                continue;
+            }
+            $watchers[$key][] = SocialCards::identity($profile);
+        }
+
+        return $watchers;
     }
 
     /**
      * @param  list<array<string, mixed>>  $titles
      * @param  array<string, int>  $friends
+     * @param  array<string, list<array<string, mixed>>>  $watchers
      */
-    private function page(array $titles, array $friends, int $page, int $total): JsonResponse
+    private function page(array $titles, array $friends, int $page, int $total, array $watchers = []): JsonResponse
     {
         return response()->json([
             'data' => MediaItemResource::collection($titles),
@@ -101,6 +141,13 @@ class FriendsWatchedController extends Controller
                 'total_results' => $total,
                 /** @var array<string, int> */
                 'friends' => (object) $friends,
+                /**
+                 * Per title (`movie:550`), the friends who watched it, the latest first, 3 at most
+                 * (their avatars under the poster).
+                 *
+                 * @var array<string, list<array<string, mixed>>>
+                 */
+                'watched_by' => (object) $watchers,
             ],
         ]);
     }

@@ -176,6 +176,56 @@ describe('lists', function () {
         as_($lea)->getJson('/api/v1/social/lists?item=movie:550')->assertOk()->assertJsonPath('data.0.contains', false);
     });
 
+    it('has a banner, a type of titles, counts per type and « ajouts de tous » (developer\'s request, 15/12/2026)', function () {
+        $lea = socialMember('lea');
+        $max = socialMember('max');
+        $zoe = socialMember('zoe');
+
+        $list = as_($lea)->postJson('/api/v1/social/lists', [
+            'title' => 'Séries', 'title_type' => 'tv', 'items' => ['tv:1399', 'movie:550'],
+        ])->assertCreated()
+            ->assertJsonPath('data.title_type', 'tv')
+            ->assertJsonPath('data.open_to_all', false)
+            ->assertJsonPath('data.banner_url', null)
+            ->assertJsonPath('data.items.*.item_id', ['tv:1399'])
+            ->assertJsonPath('data.shows_count', 1)
+            ->assertJsonPath('data.movies_count', 0)
+            ->assertJsonCount(1, 'data.backdrops')
+            ->json('data');
+        as_($lea)->postJson("/api/v1/social/lists/{$list['id']}/items", ['item' => 'movie:550'])
+            ->assertUnprocessable()->assertJsonPath('message', 'Cette liste n’accepte que des séries.');
+
+        // Not open: nobody else adds.
+        as_($max)->postJson("/api/v1/social/lists/{$list['id']}/items", ['item' => 'tv:1400'])->assertForbidden();
+        as_($max)->getJson("/api/v1/social/lists/{$list['id']}")->assertOk()->assertJsonPath('data.can_add', false);
+
+        // A banner, both types, open to all.
+        as_($lea)->putJson("/api/v1/social/lists/{$list['id']}", [
+            'title' => 'Séries', 'title_type' => 'all', 'open_to_all' => true, 'banner' => 'movie:550',
+        ])->assertOk()
+            ->assertJsonPath('data.banner_item', 'movie:550')
+            ->assertJsonPath('data.open_to_all', true)
+            ->assertJsonPath('data.items.*.item_id', ['tv:1399']);
+        expect(ProfileList::query()->find($list['id'])->banner_path)->not->toBeNull();
+
+        $added = as_($max)->postJson("/api/v1/social/lists/{$list['id']}/items", ['item' => 'movie:551'])
+            ->assertOk()->assertJsonPath('data.can_add', true)->json('data.items');
+        expect(collect($added)->pluck('can_remove', 'item_id')->all())->toBe(['tv:1399' => false, 'movie:551' => true]);
+        as_($max)->getJson('/api/v1/social/profiles/lea/lists')->assertOk()
+            ->assertJsonPath('data.0.movies_count', 1)->assertJsonPath('data.0.shows_count', 1);
+
+        // Max removes his title, not Léa's; Zoé removes nothing.
+        as_($zoe)->deleteJson("/api/v1/social/lists/{$list['id']}/items/movie/551")->assertForbidden();
+        as_($max)->deleteJson("/api/v1/social/lists/{$list['id']}/items/tv/1399")->assertForbidden();
+        as_($max)->deleteJson("/api/v1/social/lists/{$list['id']}/items/movie/551")->assertOk()->assertJsonPath('data.items_count', 1);
+
+        // Automatic again.
+        as_($lea)->putJson("/api/v1/social/lists/{$list['id']}", ['title' => 'Séries', 'banner' => null])
+            ->assertOk()->assertJsonPath('data.banner_url', null)->assertJsonPath('data.open_to_all', true);
+        as_($lea)->putJson("/api/v1/social/lists/{$list['id']}", ['title' => 'Séries', 'title_type' => 'books'])
+            ->assertUnprocessable()->assertJsonValidationErrors('title_type');
+    });
+
     it('is seen by those who see the account, liked and commented', function () {
         $lea = socialMember('lea', ['is_private' => true]);
         $max = socialMember('max');

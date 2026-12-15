@@ -26,6 +26,7 @@ class ProfileList extends Model
     {
         return [
             'items_count' => 'integer',
+            'open_to_all' => 'boolean',
             'published_at' => 'datetime',
             'hidden_at' => 'datetime',
         ];

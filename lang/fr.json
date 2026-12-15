@@ -132,5 +132,10 @@
     "An import is already in progress.": "Un import est déjà en cours.",
     "The file of this import is no longer available.": "Le fichier de cet import n’est plus disponible.",
     "This file could not be read. Check that it is the export of the chosen app.": "Ce fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien de l’export de l’appli choisie.",
-    "This request has expired. Start again from your assistant.": "Cette demande a expiré. Recommencez depuis votre assistant."
+    "This request has expired. Start again from your assistant.": "Cette demande a expiré. Recommencez depuis votre assistant.",
+    "This list only takes movies.": "Cette liste n’accepte que des films.",
+    "This list only takes TV shows.": "Cette liste n’accepte que des séries.",
+    "This title cannot be found.": "Ce titre est introuvable.",
+    "Only its author adds titles to this list.": "Seul son auteur ajoute des titres à cette liste.",
+    "Only who added this title can remove it.": "Seul celui qui a ajouté ce titre peut le retirer."
 }

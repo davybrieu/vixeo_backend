@@ -20,6 +20,12 @@ class SaveListRequest extends FormRequest
              */
             'items' => ['sometimes', 'array', 'max:'.ProfileList::MAX_ITEMS],
             'items.*' => ['string', 'regex:/^(movie|tv):\d{1,9}$/'],
+            /** The titles it takes: both (`all`, by default), TV shows or movies. */
+            'title_type' => ['sometimes', 'string', 'in:all,tv,movie'],
+            /** « Autoriser les ajouts de tous »: any member who sees the list adds titles. */
+            'open_to_all' => ['sometimes', 'boolean'],
+            /** The banner: a title (`movie:550`), whose backdrop is shown; null: automatic. Left out: kept. */
+            'banner' => ['sometimes', 'nullable', 'string', 'regex:/^(movie|tv):\d{1,9}$/'],
         ];
     }
 
@@ -31,6 +37,24 @@ class SaveListRequest extends FormRequest
                 $this->merge([$field => $value === '' && $field === 'description' ? null : $value]);
             }
         }
+    }
+
+    /** @return array{title_type?: string, open_to_all?: bool, banner?: string|null} */
+    public function options(): array
+    {
+        $validated = $this->validated();
+        $options = [];
+        if (isset($validated['title_type'])) {
+            $options['title_type'] = (string) $validated['title_type'];
+        }
+        if (array_key_exists('open_to_all', $validated)) {
+            $options['open_to_all'] = (bool) $validated['open_to_all'];
+        }
+        if (array_key_exists('banner', $validated)) {
+            $options['banner'] = $validated['banner'] === null ? null : (string) $validated['banner'];
+        }
+
+        return $options;
     }
 
     /** @return list<string>|null */
