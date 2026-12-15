@@ -5,7 +5,7 @@ Demande du développeur, 15/12/2026, d'après Bingers : un membre branche Vixeo 
 ce qu'il a laissé en plein milieu, ou de marquer un épisode comme vu, directement dans le chat. C'est
 l'assistant du membre qui fait le travail (et le paie) : **Vixeo n'appelle aucun modèle d'IA**.
 
-L'adresse à donner à l'assistant : **`https://api.vixeo.app/mcp`** (`APP_URL` + `/mcp`).
+L'adresse à donner à l'assistant : **`https://api.vixeo.app/mcp`**. Toutes les adresses OAuth sont celles du domaine appelé (`OAuthServer::issuer`), **jamais `APP_URL`** (il valait `https://www.vixeo.app` en production le 15/12/2026 : Claude s'inscrivait sur l'appli web et échouait).
 
 ## Le protocole
 
