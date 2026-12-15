@@ -6,6 +6,7 @@ use App\Http\Resources\V1\Tmdb\RatedItemResource;
 use App\Models\ListLike;
 use App\Models\Profile;
 use App\Models\ProfileList;
+use App\Models\ProfileListItem;
 use App\Models\ReviewLike;
 use App\Models\SocialComment;
 use App\Models\TitleComment;
@@ -90,6 +91,13 @@ class SocialCards
         ]);
         $liked = $viewer === null ? [] : ListLike::query()->where('profile_id', $viewer->id)
             ->whereIn('profile_list_id', $lists->modelKeys())->pluck('profile_list_id')->map(intval(...))->all();
+        // Movies and TV shows of each list (« 5 séries • 1 film »), in one query.
+        $types = [];
+        foreach (ProfileListItem::query()->whereIn('profile_list_id', $lists->modelKeys())
+            ->groupBy('profile_list_id', 'media_type')->selectRaw('profile_list_id, media_type, COUNT(*) AS total')
+            ->toBase()->get() as $row) {
+            $types[(int) $row->profile_list_id][(string) $row->media_type] = (int) $row->total;
+        }
 
         return $lists->map(fn (ProfileList $list) => [
             'id' => (int) $list->id,
@@ -97,12 +105,31 @@ class SocialCards
             'title' => (string) $list->title,
             'description' => $list->description === null ? null : (string) $list->description,
             'items_count' => (int) $list->items_count,
+            'movies_count' => (int) ($types[(int) $list->id]['movie'] ?? 0),
+            'shows_count' => (int) ($types[(int) $list->id]['tv'] ?? 0),
             /**
              * Posters of the first 4 titles, w342.
              *
              * @var list<string>
              */
             'cover' => $list->items->take(4)->map(fn ($item) => F::image($item->poster_path, 'w342'))->filter()->values()->all(),
+            /**
+             * The automatic banner: the backdrops of the first 3 titles (their poster without one),
+             * w780, side by side on a slant.
+             *
+             * @var list<string>
+             */
+            'backdrops' => $list->items->take(3)->map(fn ($item) => F::image($item->backdrop_path ?? $item->poster_path, 'w780'))->filter()->values()->all(),
+            /** The banner chosen (the backdrop of `banner_item`), w1280; null: automatic. */
+            'banner_url' => F::image($list->banner_path, 'w1280'),
+            /** The title of the banner chosen (`movie:550`); null: automatic. */
+            'banner_item' => $list->banner_item === null ? null : (string) $list->banner_item,
+            /** The titles it takes: `all`, `tv` or `movie`. */
+            'title_type' => (string) ($list->title_type ?? 'all'),
+            /** « Autoriser les ajouts de tous ». */
+            'open_to_all' => (bool) $list->open_to_all,
+            /** The active profile may add titles: its list, or one open to all. */
+            'can_add' => $viewer !== null && ((int) $list->profile_id === (int) $viewer->id || ((bool) $list->open_to_all && $viewer->username !== null)),
             'likes_count' => (int) ($list->likes_count ?? 0),
             'liked' => in_array((int) $list->id, $liked, true),
             'comments_count' => (int) ($list->comments_count ?? 0),

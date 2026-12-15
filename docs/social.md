@@ -229,6 +229,16 @@ Routes : `GET /social/lists?item=movie:550&page=` (mes listes, 20 par page, `con
 siennes ni celles des comptes masqués, d'au moins 3 titres ; les J'aime (×3) et commentaires (×2) des
 30 derniers jours d'abord, puis tous les J'aime ; 20 par page, `meta.total`.
 
+**Bannière, type de titres et « ajouts de tous »** (demande du développeur, 15/12/2026, d'après les
+listes de Bingers ; migration `add_list_options`) : `title_type` (`all` par défaut, `tv`, `movie` :
+un titre d'un autre type est refusé à l'ajout, 422, et écarté d'un `items` envoyé), `open_to_all`
+(« Autoriser les ajouts de tous » : tout membre qui voit la liste y ajoute des titres par `POST
+…/items`, et retire ceux qu'il a ajoutés ; `profile_list_items.added_by`, `can_remove` de chaque
+titre, `can_add` de la liste ; 403 sinon), `banner` (`movie:550` : la bannière est l'image de fond de
+ce titre, gardée dans `banner_path`, `banner_url` ; null : automatique). Chaque carte de liste donne
+aussi `movies_count`, `shows_count` (« 5 séries • 1 film ») et `backdrops` (images de fond des 3
+premiers titres, la bannière automatique des applis, coupées en biais).
+
 ### Stories des comptes suivis
 
 `GET /social/stories` (`Feed::stories`, demande du développeur, 11/12/2026 : la rangée de stories de
@@ -461,7 +471,8 @@ développeur, 07/12/2026) : les applis le remplacent par l'onglet « Statistique
 `GET /social/friends/watched?type=movie|tv&page=` : les films ou les séries que les comptes suivis
 ont vus ces 180 derniers jours, ceux qu'ont vus le plus d'amis d'abord, puis les plus récents ;
 20 par page, avec résumé et notes comme toute liste de titres ; `meta.friends` : combien d'amis
-par titre (`movie:550`). Rangées « Films vus par tes amis » et « Séries vues par tes amis » de
+par titre (`movie:550`) ; `meta.watched_by` : qui l'a vu, le plus récent d'abord, 3 au plus
+(identité du profil : leurs avatars sous l'affiche, demande du développeur, 15/12/2026). Rangées « Films vus par tes amis » et « Séries vues par tes amis » de
 l'accueil des applis. Filtres et tri des autres « Voir tout » (`genre`, années, note, votants, `sort` sans `relevance` ; demande du développeur, 10/12/2026) : les 200 titres vus par le plus d'amis sont alors filtrés et triés, puis rendus 20 par 20.
 
 

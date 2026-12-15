@@ -331,7 +331,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `TitleSummaries`), `Activities` + `Feed` (`social_activities` : avis, visionnages, J'aime (`liked`,
   `profile_item_id`, écrits et retirés par `ProfileSync`) et listes ; « Fil d'actualité »
   `GET /social/feed` : visionnages et J'aime regroupés par titre ; « Activité » d'un profil
-  `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (triées par `sort` : `recent`, `oldest`, `title`, `items`, `likes`, `comments` sur `GET /social/lists` et `/social/profiles/{pseudo}/lists`, `ListsRequest`, 09/12/2026 ; titre,
+  `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (bannière `banner` choisie ou automatique, `title_type` all / tv / movie, `open_to_all` « Autoriser les ajouts de tous » avec `added_by`, `movies_count` / `shows_count` / `backdrops` des cartes, 15/12/2026 ; triées par `sort` : `recent`, `oldest`, `title`, `items`, `likes`, `comments` sur `GET /social/lists` et `/social/profiles/{pseudo}/lists`, `ListsRequest`, 09/12/2026 ; titre,
   description, 100 titres **dans l'ordre choisi** ; plus de `kind` top / liste depuis le 23/11/2026 :
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et
   listes, spoilers), `Diary` (visionnages **écrits par `ProfileSync`** quand un titre devient vu ; plus de bilan
@@ -480,7 +480,8 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   spectateur et leur « Top 3 % des utilisateurs de Vixeo » (`ViewerStyles`, `styles[].top_percent`,
   comme Bingers). **Plus de « Bilan de l'année »** (`…/stats` supprimé, 07/12/2026). **Vu par tes amis** :
   `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis ; filtres et tri des
-  « Voir tout » depuis le 10/12/2026, `FriendsWatchedRequest` : les 200 titres vus par le plus d'amis).
+  « Voir tout » depuis le 10/12/2026, `FriendsWatchedRequest` : les 200 titres vus par le plus d'amis ;
+  `meta.watched_by` : les 3 derniers amis qui l'ont vu, pour leurs avatars sous l'affiche, 15/12/2026).
 
 - **« Où regarder »** (25/11/2026) : `GET /catalog/{type}/{id}/watch-providers?country=FR`
   (fournisseurs de TMDb, données JustWatch : `flatrate`, `free`, `ads`, `rent`, `buy`, chacun avec

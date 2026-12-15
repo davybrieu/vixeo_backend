@@ -14,7 +14,7 @@ class ProfileListItem extends Model
 
     protected function casts(): array
     {
-        return ['position' => 'integer', 'tmdb_id' => 'integer', 'year' => 'integer'];
+        return ['position' => 'integer', 'tmdb_id' => 'integer', 'year' => 'integer', 'added_by' => 'integer'];
     }
 
     /** @return BelongsTo<ProfileList, $this> */

@@ -8611,12 +8611,51 @@
                                                 "items_count": {
                                                     "type": "integer"
                                                 },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
                                                 "cover": {
                                                     "type": "array",
                                                     "description": "Posters of the first 4 titles, w342.",
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
                                                 },
                                                 "likes_count": {
                                                     "type": "integer"
@@ -8638,7 +8677,7 @@
                                                 },
                                                 "items": {
                                                     "type": "array",
-                                                    "description": "The titles, in order (`position` from 0).",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -8674,6 +8713,9 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -8684,7 +8726,8 @@
                                                             "title",
                                                             "year",
                                                             "poster_url",
-                                                            "backdrop_url"
+                                                            "backdrop_url",
+                                                            "can_remove"
                                                         ]
                                                     }
                                                 }
@@ -8695,7 +8738,15 @@
                                                 "title",
                                                 "description",
                                                 "items_count",
+                                                "movies_count",
+                                                "shows_count",
                                                 "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
                                                 "likes_count",
                                                 "liked",
                                                 "comments_count",
@@ -8837,12 +8888,51 @@
                                                 "items_count": {
                                                     "type": "integer"
                                                 },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
                                                 "cover": {
                                                     "type": "array",
                                                     "description": "Posters of the first 4 titles, w342.",
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
                                                 },
                                                 "likes_count": {
                                                     "type": "integer"
@@ -8864,7 +8954,7 @@
                                                 },
                                                 "items": {
                                                     "type": "array",
-                                                    "description": "The titles, in order (`position` from 0).",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -8900,6 +8990,9 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -8910,7 +9003,8 @@
                                                             "title",
                                                             "year",
                                                             "poster_url",
-                                                            "backdrop_url"
+                                                            "backdrop_url",
+                                                            "can_remove"
                                                         ]
                                                     }
                                                 }
@@ -8921,7 +9015,15 @@
                                                 "title",
                                                 "description",
                                                 "items_count",
+                                                "movies_count",
+                                                "shows_count",
                                                 "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
                                                 "likes_count",
                                                 "liked",
                                                 "comments_count",
@@ -9512,12 +9614,51 @@
                                                 "items_count": {
                                                     "type": "integer"
                                                 },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
                                                 "cover": {
                                                     "type": "array",
                                                     "description": "Posters of the first 4 titles, w342.",
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
                                                 },
                                                 "likes_count": {
                                                     "type": "integer"
@@ -9539,7 +9680,7 @@
                                                 },
                                                 "items": {
                                                     "type": "array",
-                                                    "description": "The titles, in order (`position` from 0).",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -9575,6 +9716,9 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -9585,7 +9729,8 @@
                                                             "title",
                                                             "year",
                                                             "poster_url",
-                                                            "backdrop_url"
+                                                            "backdrop_url",
+                                                            "can_remove"
                                                         ]
                                                     }
                                                 }
@@ -9596,7 +9741,15 @@
                                                 "title",
                                                 "description",
                                                 "items_count",
+                                                "movies_count",
+                                                "shows_count",
                                                 "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
                                                 "likes_count",
                                                 "liked",
                                                 "comments_count",
@@ -9725,12 +9878,51 @@
                                                     "items_count": {
                                                         "type": "integer"
                                                     },
+                                                    "movies_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "shows_count": {
+                                                        "type": "integer"
+                                                    },
                                                     "cover": {
                                                         "type": "array",
                                                         "description": "Posters of the first 4 titles, w342.",
                                                         "items": {
                                                             "type": "string"
                                                         }
+                                                    },
+                                                    "backdrops": {
+                                                        "type": "array",
+                                                        "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "banner_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    },
+                                                    "banner_item": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                    },
+                                                    "title_type": {
+                                                        "type": "string",
+                                                        "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                    },
+                                                    "open_to_all": {
+                                                        "type": "boolean",
+                                                        "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                    },
+                                                    "can_add": {
+                                                        "type": "boolean",
+                                                        "description": "The active profile may add titles: its list, or one open to all."
                                                     },
                                                     "likes_count": {
                                                         "type": "integer"
@@ -9757,7 +9949,15 @@
                                                     "title",
                                                     "description",
                                                     "items_count",
+                                                    "movies_count",
+                                                    "shows_count",
                                                     "cover",
+                                                    "backdrops",
+                                                    "banner_url",
+                                                    "banner_item",
+                                                    "title_type",
+                                                    "open_to_all",
+                                                    "can_add",
                                                     "likes_count",
                                                     "liked",
                                                     "comments_count",
@@ -9823,7 +10023,7 @@
         "/v1/social/lists/{list}/items": {
             "post": {
                 "operationId": "v1.social.lists.items.store",
-                "description": "`item`: `movie:550` or `tv:1399`. 422 when the list is full.",
+                "description": "`item`: `movie:550` or `tv:1399`. Its author, or any member who sees it when it is open to\nall (`open_to_all`; 403 otherwise). 422 when the list is full or takes another type of titles.",
                 "summary": "Add a title at the end of a list",
                 "tags": [
                     "Listes",
@@ -9930,12 +10130,51 @@
                                                 "items_count": {
                                                     "type": "integer"
                                                 },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
                                                 "cover": {
                                                     "type": "array",
                                                     "description": "Posters of the first 4 titles, w342.",
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
                                                 },
                                                 "likes_count": {
                                                     "type": "integer"
@@ -9957,7 +10196,7 @@
                                                 },
                                                 "items": {
                                                     "type": "array",
-                                                    "description": "The titles, in order (`position` from 0).",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -9993,6 +10232,9 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -10003,7 +10245,8 @@
                                                             "title",
                                                             "year",
                                                             "poster_url",
-                                                            "backdrop_url"
+                                                            "backdrop_url",
+                                                            "can_remove"
                                                         ]
                                                     }
                                                 }
@@ -10014,7 +10257,15 @@
                                                 "title",
                                                 "description",
                                                 "items_count",
+                                                "movies_count",
+                                                "shows_count",
                                                 "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
                                                 "likes_count",
                                                 "liked",
                                                 "comments_count",
@@ -10063,6 +10314,7 @@
         "/v1/social/lists/{list}/items/{type}/{id}": {
             "delete": {
                 "operationId": "v1.social.lists.items.destroy",
+                "description": "Its author, or the member who added the title (a list open to all; 403 otherwise).",
                 "summary": "Remove a title from a list",
                 "tags": [
                     "Listes",
@@ -10166,12 +10418,51 @@
                                                 "items_count": {
                                                     "type": "integer"
                                                 },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
                                                 "cover": {
                                                     "type": "array",
                                                     "description": "Posters of the first 4 titles, w342.",
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
                                                 },
                                                 "likes_count": {
                                                     "type": "integer"
@@ -10193,7 +10484,7 @@
                                                 },
                                                 "items": {
                                                     "type": "array",
-                                                    "description": "The titles, in order (`position` from 0).",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -10229,6 +10520,9 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -10239,7 +10533,8 @@
                                                             "title",
                                                             "year",
                                                             "poster_url",
-                                                            "backdrop_url"
+                                                            "backdrop_url",
+                                                            "can_remove"
                                                         ]
                                                     }
                                                 }
@@ -10250,7 +10545,15 @@
                                                 "title",
                                                 "description",
                                                 "items_count",
+                                                "movies_count",
+                                                "shows_count",
                                                 "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
                                                 "likes_count",
                                                 "liked",
                                                 "comments_count",
@@ -10263,6 +10566,28 @@
                                     },
                                     "required": [
                                         "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Seul celui qui a ajout\u00e9 ce titre peut le retirer."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -12847,13 +13172,25 @@
                                                             "additionalProperties": {
                                                                 "type": "integer"
                                                             }
+                                                        },
+                                                        "watched_by": {
+                                                            "type": "object",
+                                                            "description": "Per title (`movie:550`), the friends who watched it, the latest first, 3 at most\n(their avatars under the poster).",
+                                                            "additionalProperties": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {}
+                                                                }
+                                                            }
                                                         }
                                                     },
                                                     "required": [
                                                         "page",
                                                         "total_pages",
                                                         "total_results",
-                                                        "friends"
+                                                        "friends",
+                                                        "watched_by"
                                                     ]
                                                 }
                                             },
@@ -12887,13 +13224,25 @@
                                                             "additionalProperties": {
                                                                 "type": "integer"
                                                             }
+                                                        },
+                                                        "watched_by": {
+                                                            "type": "object",
+                                                            "description": "Per title (`movie:550`), the friends who watched it, the latest first, 3 at most\n(their avatars under the poster).",
+                                                            "additionalProperties": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {}
+                                                                }
+                                                            }
                                                         }
                                                     },
                                                     "required": [
                                                         "page",
                                                         "total_pages",
                                                         "total_results",
-                                                        "friends"
+                                                        "friends",
+                                                        "watched_by"
                                                     ]
                                                 }
                                             },
@@ -18902,12 +19251,51 @@
                                                     "items_count": {
                                                         "type": "integer"
                                                     },
+                                                    "movies_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "shows_count": {
+                                                        "type": "integer"
+                                                    },
                                                     "cover": {
                                                         "type": "array",
                                                         "description": "Posters of the first 4 titles, w342.",
                                                         "items": {
                                                             "type": "string"
                                                         }
+                                                    },
+                                                    "backdrops": {
+                                                        "type": "array",
+                                                        "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "banner_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    },
+                                                    "banner_item": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                    },
+                                                    "title_type": {
+                                                        "type": "string",
+                                                        "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                    },
+                                                    "open_to_all": {
+                                                        "type": "boolean",
+                                                        "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                    },
+                                                    "can_add": {
+                                                        "type": "boolean",
+                                                        "description": "The active profile may add titles: its list, or one open to all."
                                                     },
                                                     "likes_count": {
                                                         "type": "integer"
@@ -18934,7 +19322,15 @@
                                                     "title",
                                                     "description",
                                                     "items_count",
+                                                    "movies_count",
+                                                    "shows_count",
                                                     "cover",
+                                                    "backdrops",
+                                                    "banner_url",
+                                                    "banner_item",
+                                                    "title_type",
+                                                    "open_to_all",
+                                                    "can_add",
                                                     "likes_count",
                                                     "liked",
                                                     "comments_count",
@@ -22964,6 +23360,27 @@
                             "type": "string",
                             "pattern": "^(movie|tv):\\d{1,9}$"
                         }
+                    },
+                    "title_type": {
+                        "type": "string",
+                        "description": "The titles it takes: both (`all`, by default), TV shows or movies.",
+                        "enum": [
+                            "all",
+                            "tv",
+                            "movie"
+                        ]
+                    },
+                    "open_to_all": {
+                        "type": "boolean",
+                        "description": "\u00ab Autoriser les ajouts de tous \u00bb: any member who sees the list adds titles."
+                    },
+                    "banner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The banner: a title (`movie:550`), whose backdrop is shown; null: automatic. Left out: kept.",
+                        "pattern": "^(movie|tv):\\d{1,9}$"
                     }
                 },
                 "required": [

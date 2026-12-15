@@ -189,6 +189,9 @@ return [
     */
 
     'attributes' => [
+        'banner' => 'bannière',
+        'open_to_all' => 'ajouts de tous',
+        'title_type' => 'type de titre',
         'request' => 'demande',
         'redirect_uri' => 'adresse de retour',
         'poster' => 'affiche',
