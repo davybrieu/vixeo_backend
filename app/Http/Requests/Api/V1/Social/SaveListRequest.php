@@ -26,6 +26,11 @@ class SaveListRequest extends FormRequest
             'open_to_all' => ['sometimes', 'boolean'],
             /** The banner: a title (`movie:550`), whose backdrop is shown; null: automatic. Left out: kept. */
             'banner' => ['sometimes', 'nullable', 'string', 'regex:/^(movie|tv):\d{1,9}$/'],
+            /**
+             * With `banner`: which of the title's images (a `file_path` of
+             * `GET /catalog/{type}/{id}/images`, `/abc.jpg`); left out: its usual backdrop.
+             */
+            'banner_image' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png)$/'],
         ];
     }
 
@@ -39,7 +44,7 @@ class SaveListRequest extends FormRequest
         }
     }
 
-    /** @return array{title_type?: string, open_to_all?: bool, banner?: string|null} */
+    /** @return array{title_type?: string, open_to_all?: bool, banner?: string|null, banner_image?: string|null} */
     public function options(): array
     {
         $validated = $this->validated();
@@ -52,6 +57,7 @@ class SaveListRequest extends FormRequest
         }
         if (array_key_exists('banner', $validated)) {
             $options['banner'] = $validated['banner'] === null ? null : (string) $validated['banner'];
+            $options['banner_image'] = isset($validated['banner_image']) ? (string) $validated['banner_image'] : null;
         }
 
         return $options;

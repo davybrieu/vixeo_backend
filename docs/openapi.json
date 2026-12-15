@@ -8520,6 +8520,73 @@
                 }
             }
         },
+        "/v1/list-banners/{name}": {
+            "get": {
+                "operationId": "v1.list-banners.show",
+                "description": "Public (images are loaded without a bearer token), at the address `banner_url` gives; cached\nfor a year: a new image has a new address.",
+                "summary": "A list's imported banner",
+                "tags": [
+                    "Listes",
+                    "List"
+                ],
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=31536000, immutable"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/social/lists/{list}": {
             "get": {
                 "operationId": "v1.social.lists.show",
@@ -8636,7 +8703,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                 },
                                                 "banner_item": {
                                                     "type": [
@@ -8743,6 +8818,8 @@
                                                 "cover",
                                                 "backdrops",
                                                 "banner_url",
+                                                "banner_imported",
+                                                "share_url",
                                                 "banner_item",
                                                 "title_type",
                                                 "open_to_all",
@@ -8913,7 +8990,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                 },
                                                 "banner_item": {
                                                     "type": [
@@ -9020,6 +9105,8 @@
                                                 "cover",
                                                 "backdrops",
                                                 "banner_url",
+                                                "banner_imported",
+                                                "share_url",
                                                 "banner_item",
                                                 "title_type",
                                                 "open_to_all",
@@ -9639,7 +9726,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                 },
                                                 "banner_item": {
                                                     "type": [
@@ -9746,6 +9841,8 @@
                                                 "cover",
                                                 "backdrops",
                                                 "banner_url",
+                                                "banner_imported",
+                                                "share_url",
                                                 "banner_item",
                                                 "title_type",
                                                 "open_to_all",
@@ -9903,7 +10000,15 @@
                                                             "string",
                                                             "null"
                                                         ],
-                                                        "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                        "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                    },
+                                                    "banner_imported": {
+                                                        "type": "boolean",
+                                                        "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                     },
                                                     "banner_item": {
                                                         "type": [
@@ -9954,6 +10059,8 @@
                                                     "cover",
                                                     "backdrops",
                                                     "banner_url",
+                                                    "banner_imported",
+                                                    "share_url",
                                                     "banner_item",
                                                     "title_type",
                                                     "open_to_all",
@@ -9990,6 +10097,575 @@
                                     "required": [
                                         "data",
                                         "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/social/lists/{list}/banner": {
+            "post": {
+                "operationId": "v1.social.lists.banner.store",
+                "description": "Multipart `banner` (JPEG, PNG or WebP): its central 1.8:1 part, re-encoded without the\nmetadata of the file, replaces the automatic banner or a title's image.",
+                "summary": "Import a banner for a list",
+                "tags": [
+                    "Listes",
+                    "List"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ListBannerRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "author": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "username": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "avatar": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "photo_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                        },
+                                                        "bio": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "is_private": {
+                                                            "type": "boolean",
+                                                            "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "username",
+                                                        "name",
+                                                        "avatar",
+                                                        "photo_url",
+                                                        "bio",
+                                                        "is_private"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "items_count": {
+                                                    "type": "integer"
+                                                },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
+                                                "cover": {
+                                                    "type": "array",
+                                                    "description": "Posters of the first 4 titles, w342.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
+                                                },
+                                                "likes_count": {
+                                                    "type": "integer"
+                                                },
+                                                "liked": {
+                                                    "type": "boolean"
+                                                },
+                                                "comments_count": {
+                                                    "type": "integer"
+                                                },
+                                                "is_mine": {
+                                                    "type": "boolean"
+                                                },
+                                                "created_at": {
+                                                    "type": "string"
+                                                },
+                                                "updated_at": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "position": {
+                                                                "type": "integer"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "year": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "poster_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "backdrop_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "position",
+                                                            "type",
+                                                            "id",
+                                                            "item_id",
+                                                            "title",
+                                                            "year",
+                                                            "poster_url",
+                                                            "backdrop_url",
+                                                            "can_remove"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "author",
+                                                "title",
+                                                "description",
+                                                "items_count",
+                                                "movies_count",
+                                                "shows_count",
+                                                "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_imported",
+                                                "share_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
+                                                "likes_count",
+                                                "liked",
+                                                "comments_count",
+                                                "is_mine",
+                                                "created_at",
+                                                "updated_at",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.social.lists.banner.destroy",
+                "description": "The automatic banner is shown again.",
+                "summary": "Remove a list's imported banner",
+                "tags": [
+                    "Listes",
+                    "List"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "author": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "username": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "avatar": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "photo_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Its own photo, shown instead of the avatar; null = the avatar."
+                                                        },
+                                                        "bio": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "is_private": {
+                                                            "type": "boolean",
+                                                            "description": "Private account: what it publishes is seen by its accepted followers only."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "username",
+                                                        "name",
+                                                        "avatar",
+                                                        "photo_url",
+                                                        "bio",
+                                                        "is_private"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "items_count": {
+                                                    "type": "integer"
+                                                },
+                                                "movies_count": {
+                                                    "type": "integer"
+                                                },
+                                                "shows_count": {
+                                                    "type": "integer"
+                                                },
+                                                "cover": {
+                                                    "type": "array",
+                                                    "description": "Posters of the first 4 titles, w342.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "backdrops": {
+                                                    "type": "array",
+                                                    "description": "The automatic banner: the backdrops of the first 3 titles (their poster without one),\nw780, side by side on a slant.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "banner_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
+                                                },
+                                                "banner_item": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The title of the banner chosen (`movie:550`); null: automatic."
+                                                },
+                                                "title_type": {
+                                                    "type": "string",
+                                                    "description": "The titles it takes: `all`, `tv` or `movie`."
+                                                },
+                                                "open_to_all": {
+                                                    "type": "boolean",
+                                                    "description": "\u00ab Autoriser les ajouts de tous \u00bb."
+                                                },
+                                                "can_add": {
+                                                    "type": "boolean",
+                                                    "description": "The active profile may add titles: its list, or one open to all."
+                                                },
+                                                "likes_count": {
+                                                    "type": "integer"
+                                                },
+                                                "liked": {
+                                                    "type": "boolean"
+                                                },
+                                                "comments_count": {
+                                                    "type": "integer"
+                                                },
+                                                "is_mine": {
+                                                    "type": "boolean"
+                                                },
+                                                "created_at": {
+                                                    "type": "string"
+                                                },
+                                                "updated_at": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "description": "The titles, in order (`position` from 0); `can_remove`: the active profile may take it\nout (its list, or a title it added to a list open to all).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "position": {
+                                                                "type": "integer"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "year": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "poster_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "backdrop_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "can_remove": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "position",
+                                                            "type",
+                                                            "id",
+                                                            "item_id",
+                                                            "title",
+                                                            "year",
+                                                            "poster_url",
+                                                            "backdrop_url",
+                                                            "can_remove"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "author",
+                                                "title",
+                                                "description",
+                                                "items_count",
+                                                "movies_count",
+                                                "shows_count",
+                                                "cover",
+                                                "backdrops",
+                                                "banner_url",
+                                                "banner_imported",
+                                                "share_url",
+                                                "banner_item",
+                                                "title_type",
+                                                "open_to_all",
+                                                "can_add",
+                                                "likes_count",
+                                                "liked",
+                                                "comments_count",
+                                                "is_mine",
+                                                "created_at",
+                                                "updated_at",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -10155,7 +10831,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                 },
                                                 "banner_item": {
                                                     "type": [
@@ -10262,6 +10946,8 @@
                                                 "cover",
                                                 "backdrops",
                                                 "banner_url",
+                                                "banner_imported",
+                                                "share_url",
                                                 "banner_item",
                                                 "title_type",
                                                 "open_to_all",
@@ -10443,7 +11129,15 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                    "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                },
+                                                "banner_imported": {
+                                                    "type": "boolean",
+                                                    "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                },
+                                                "share_url": {
+                                                    "type": "string",
+                                                    "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                 },
                                                 "banner_item": {
                                                     "type": [
@@ -10550,6 +11244,8 @@
                                                 "cover",
                                                 "backdrops",
                                                 "banner_url",
+                                                "banner_imported",
+                                                "share_url",
                                                 "banner_item",
                                                 "title_type",
                                                 "open_to_all",
@@ -19276,7 +19972,15 @@
                                                             "string",
                                                             "null"
                                                         ],
-                                                        "description": "The banner chosen (the backdrop of `banner_item`), w1280; null: automatic."
+                                                        "description": "The banner: the image imported, else the image of `banner_item` chosen (w1280); null:\nautomatic."
+                                                    },
+                                                    "banner_imported": {
+                                                        "type": "boolean",
+                                                        "description": "An image imported from the device (`POST /social/lists/{id}/banner`)."
+                                                    },
+                                                    "share_url": {
+                                                        "type": "string",
+                                                        "description": "Its page, to share (\u00ab Partager \u00bb)."
                                                     },
                                                     "banner_item": {
                                                         "type": [
@@ -19327,6 +20031,8 @@
                                                     "cover",
                                                     "backdrops",
                                                     "banner_url",
+                                                    "banner_imported",
+                                                    "share_url",
                                                     "banner_item",
                                                     "title_type",
                                                     "open_to_all",
@@ -21279,6 +21985,22 @@
                     "video"
                 ],
                 "title": "ItemType"
+            },
+            "ListBannerRequest": {
+                "type": "object",
+                "description": "A list's banner imported from the device, as a multipart field `banner`.",
+                "properties": {
+                    "banner": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "JPEG, PNG or WebP, 480 \u00d7 240 to 4,096 pixels a side, 8 MB at most. Its central 1.8:1 part is kept."
+                    }
+                },
+                "required": [
+                    "banner"
+                ],
+                "title": "ListBannerRequest"
             },
             "MediaItemResource": {
                 "type": "object",
@@ -23381,6 +24103,15 @@
                         ],
                         "description": "The banner: a title (`movie:550`), whose backdrop is shown; null: automatic. Left out: kept.",
                         "pattern": "^(movie|tv):\\d{1,9}$"
+                    },
+                    "banner_image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "With `banner`: which of the title's images (a `file_path` of\n`GET /catalog/{type}/{id}/images`, `/abc.jpg`); left out: its usual backdrop.",
+                        "pattern": "^\\/[A-Za-z0-9_-]+\\.(jpg|jpeg|png)$",
+                        "maxLength": 64
                     }
                 },
                 "required": [

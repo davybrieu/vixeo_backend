@@ -239,6 +239,15 @@ ce titre, gardée dans `banner_path`, `banner_url` ; null : automatique). Chaque
 aussi `movies_count`, `shows_count` (« 5 séries • 1 film ») et `backdrops` (images de fond des 3
 premiers titres, la bannière automatique des applis, coupées en biais).
 
+**Bannière choisie dans les images d'un titre ou importée** (demande du développeur, 15/12/2026) :
+avec `banner`, `banner_image` (un `file_path` de `GET /catalog/{type}/{id}/images`) choisit laquelle
+de ses images ; `POST /social/lists/{id}/banner` (multipart `banner`, JPEG / PNG / WebP) importe une
+image de l'appareil (`App\Services\Social\ListBanners` : partie centrale 1,8:1, 1 440 × 800,
+réencodée sans métadonnées, `profile_lists.banner_file`, servie par `GET /list-banners/{nom}`),
+`DELETE …/banner` la retire ; une image importée remplace celle d'un titre et inversement
+(`banner_imported`). Fichier supprimé avec la liste ou le compte. `share_url` :
+`VIXEO_APP_URL/lists/{id}` (« Partager » des applis).
+
 ### Stories des comptes suivis
 
 `GET /social/stories` (`Feed::stories`, demande du développeur, 11/12/2026 : la rangée de stories de

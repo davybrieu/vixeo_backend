@@ -9,6 +9,7 @@ use App\Models\ProfileListItem;
 use App\Models\SocialNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +29,7 @@ class Lists
         private Activities $activities,
         private SocialNotifications $notifications,
         private Audience $audience,
+        private ListBanners $banners,
     ) {}
 
     /** The types of titles a list takes. */
@@ -35,7 +37,7 @@ class Lists
 
     /**
      * @param  list<string>  $itemIds  `movie:550`, in order
-     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null, banner_image?: string|null}  $options
      */
     public function create(Profile $profile, string $title, ?string $description, array $itemIds = [], array $options = []): ProfileList
     {
@@ -61,7 +63,7 @@ class Lists
      * new order).
      *
      * @param  list<string>|null  $itemIds
-     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null, banner_image?: string|null}  $options
      */
     public function update(ProfileList $list, string $title, ?string $description, ?array $itemIds, array $options = []): ProfileList
     {
@@ -83,7 +85,7 @@ class Lists
      * The type of titles, « ajouts de tous » and the banner (`movie:550`: its backdrop, kept so
      * that showing the list never asks TMDb; null: automatic).
      *
-     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null}  $options
+     * @param  array{title_type?: string, open_to_all?: bool, banner?: string|null, banner_image?: string|null}  $options
      */
     private function applyOptions(ProfileList $list, array $options): void
     {
@@ -95,14 +97,21 @@ class Lists
         }
         if (array_key_exists('banner', $options)) {
             $banner = $options['banner'];
+            $image = $options['banner_image'] ?? null;
             if ($banner === null) {
+                // Automatic, unless an imported image stays (`banner_file`, changed by its own route).
                 $list->banner_item = null;
                 $list->banner_path = null;
-            } elseif ($banner !== $list->banner_item) {
-                $snapshot = $this->snapshots->of([$banner])[$banner] ?? null;
-                abort_if($snapshot === null, 422, __('This title cannot be found.'));
+            } elseif ($banner !== $list->banner_item || ($image !== null && $image !== $list->banner_path)) {
+                if ($image === null) {
+                    $snapshot = $this->snapshots->of([$banner])[$banner] ?? null;
+                    abort_if($snapshot === null, 422, __('This title cannot be found.'));
+                    $image = $snapshot['backdrop_path'] ?? $snapshot['poster_path'] ?? null;
+                }
                 $list->banner_item = $banner;
-                $list->banner_path = $snapshot['backdrop_path'] ?? $snapshot['poster_path'] ?? null;
+                $list->banner_path = $image;
+                // A title's image replaces an imported one.
+                $this->forgetFile($list);
             }
         }
     }
@@ -117,7 +126,32 @@ class Lists
 
     public function delete(ProfileList $list): void
     {
+        $file = $list->banner_file;
         $list->delete();
+        $this->banners->forget([$file]);
+    }
+
+    /** [file] becomes the banner of [list], instead of a title's image or the automatic one. */
+    public function importBanner(ProfileList $list, UploadedFile $file): void
+    {
+        $this->banners->store($list, $file);
+        $list->forceFill(['banner_item' => null, 'banner_path' => null])->save();
+        $list->touch();
+    }
+
+    /** The imported banner is removed: automatic again. */
+    public function removeBanner(ProfileList $list): void
+    {
+        $this->banners->remove($list);
+    }
+
+    private function forgetFile(ProfileList $list): void
+    {
+        $file = $list->banner_file;
+        if ($file !== null) {
+            $list->banner_file = null;
+            $this->banners->forget([$file]);
+        }
     }
 
     /**

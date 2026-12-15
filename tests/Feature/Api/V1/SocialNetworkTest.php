@@ -12,8 +12,10 @@ use App\Models\TmdbRating;
 use App\Models\User;
 use App\Services\Accounts;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Api\V1\Catalog\TmdbFixtures as Tmdb;
 
@@ -224,6 +226,40 @@ describe('lists', function () {
             ->assertOk()->assertJsonPath('data.banner_url', null)->assertJsonPath('data.open_to_all', true);
         as_($lea)->putJson("/api/v1/social/lists/{$list['id']}", ['title' => 'Séries', 'title_type' => 'books'])
             ->assertUnprocessable()->assertJsonValidationErrors('title_type');
+    });
+
+    it('takes a banner from a title\'s images or imported from the device, and gives its link (developer\'s request, 15/12/2026)', function () {
+        Storage::fake('local');
+        $lea = socialMember('lea');
+        $list = as_($lea)->postJson('/api/v1/social/lists', [
+            'title' => 'Mes films', 'banner' => 'movie:550', 'banner_image' => '/autre-image.jpg',
+        ])->assertCreated()
+            ->assertJsonPath('data.banner_url', 'https://image.tmdb.org/t/p/w1280/autre-image.jpg')
+            ->assertJsonPath('data.banner_imported', false)
+            ->json('data');
+        expect($list['share_url'])->toBe("https://vixeo.test/lists/{$list['id']}");
+        as_($lea)->putJson("/api/v1/social/lists/{$list['id']}", ['title' => 'Mes films', 'banner' => 'movie:550', 'banner_image' => 'javascript:x'])
+            ->assertUnprocessable()->assertJsonValidationErrors('banner_image');
+
+        // Imported: replaces the title's image, served publicly.
+        $url = as_($lea)->post("/api/v1/social/lists/{$list['id']}/banner", ['banner' => UploadedFile::fake()->image('b.jpg', 1800, 1000)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.banner_imported', true)->assertJsonPath('data.banner_item', null)
+            ->json('data.banner_url');
+        $this->get($url)->assertOk();
+        $file = ProfileList::query()->find($list['id'])->banner_file;
+        expect(Storage::disk('local')->exists("list-banners/{$file}"))->toBeTrue();
+
+        // Not someone else's list.
+        as_(socialMember('max'))->post("/api/v1/social/lists/{$list['id']}/banner", ['banner' => UploadedFile::fake()->image('b.jpg', 1800, 1000)], ['Accept' => 'application/json'])
+            ->assertNotFound();
+
+        // Removed: automatic again; deleting the list deletes the file.
+        as_($lea)->deleteJson("/api/v1/social/lists/{$list['id']}/banner")->assertOk()->assertJsonPath('data.banner_url', null);
+        expect(Storage::disk('local')->exists("list-banners/{$file}"))->toBeFalse();
+        as_($lea)->post("/api/v1/social/lists/{$list['id']}/banner", ['banner' => UploadedFile::fake()->image('b.jpg', 1800, 1000)], ['Accept' => 'application/json'])->assertOk();
+        $file = ProfileList::query()->find($list['id'])->banner_file;
+        as_($lea)->deleteJson("/api/v1/social/lists/{$list['id']}")->assertNoContent();
+        expect(Storage::disk('local')->exists("list-banners/{$file}"))->toBeFalse();
     });
 
     it('is seen by those who see the account, liked and commented', function () {
