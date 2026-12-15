@@ -23,6 +23,8 @@ final class Usernames
         'splash', 'profiles', 'profile', 'releases', 'reviews', 'comments', 'feed', 'lists', 'list',
         'member', 'members', 'person', 'people', 'title', 'titles', 'channel', 'channels', 'browse',
         'play', 'welcome', 'movies', 'shows', 'watchlist', 'notifications', 'messages', 'description',
+        // « Assistants IA » (15/12/2026): pages of the app and addresses of the MCP server.
+        'assistants', 'oauth', 'mcp',
         // App: its former French addresses.
         'demarrage', 'connexion', 'inscription', 'accueil', 'films', 'series', 'liste', 'recherche',
         'personne', 'personnes', 'titre', 'titres', 'chaine', 'chaines', 'lecture', 'membre',

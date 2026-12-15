@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AppUpdateController;
+use App\Http\Controllers\Api\V1\AssistantController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\CatalogController;
@@ -274,6 +275,15 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('lookup', [DeviceLoginController::class, 'lookup'])->name('lookup');
             Route::post('approve', [DeviceLoginController::class, 'approve'])->name('approve');
         });
+        // « Assistants IA » (docs/assistants-ia.md): allow or refuse an assistant that asks to use
+        // the account through the MCP server, then list and disconnect them.
+        Route::prefix('assistants/authorizations')->name('assistants.authorizations.')->middleware('throttle:device-approve')->group(function () {
+            Route::post('lookup', [AssistantController::class, 'lookup'])->name('lookup');
+            Route::post('approve', [AssistantController::class, 'approve'])->name('approve');
+            Route::post('deny', [AssistantController::class, 'deny'])->name('deny');
+        });
+        Route::get('me/assistants', [AssistantController::class, 'index'])->name('me.assistants.index');
+        Route::delete('me/assistants/{connection}', [AssistantController::class, 'destroy'])->whereNumber('connection')->name('me.assistants.destroy');
         Route::get('me', [AuthController::class, 'me'])->name('me');
         // Account data and devices (docs/compte.md).
         Route::prefix('me')->name('me.')->group(function () {

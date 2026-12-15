@@ -24,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // « Assistants IA » (docs/assistants-ia.md): the OAuth sign-in of an assistant, then its
+        // tool calls (by token: an assistant's servers share their addresses between members).
+        RateLimiter::for('assistants-oauth', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(120)
+            ->by($request->bearerToken() !== null ? 'mcp:'.hash('sha256', $request->bearerToken()) : 'mcp-ip:'.$request->ip()));
+
         // TV polls every 5 s; a little slack for clock drift.
         RateLimiter::for('device-poll', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         // Guessing a 6-character code from a signed-in account.

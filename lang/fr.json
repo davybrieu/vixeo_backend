@@ -131,5 +131,6 @@
     "A comment on a review cannot have a rating.": "Un commentaire sur un avis ne peut pas avoir de note.",
     "An import is already in progress.": "Un import est déjà en cours.",
     "The file of this import is no longer available.": "Le fichier de cet import n’est plus disponible.",
-    "This file could not be read. Check that it is the export of the chosen app.": "Ce fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien de l’export de l’appli choisie."
+    "This file could not be read. Check that it is the export of the chosen app.": "Ce fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien de l’export de l’appli choisie.",
+    "This request has expired. Start again from your assistant.": "Cette demande a expiré. Recommencez depuis votre assistant."
 }
