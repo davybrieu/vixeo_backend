@@ -21,18 +21,16 @@ final class SocialLinks
         'x' => ['label' => 'X', 'url' => 'https://x.com/%s', 'hosts' => ['x.com', 'twitter.com'], 'pattern' => '/^[A-Za-z0-9_]{1,15}$/'],
         'tiktok' => ['label' => 'TikTok', 'url' => 'https://www.tiktok.com/@%s', 'hosts' => ['tiktok.com'], 'pattern' => '/^[A-Za-z0-9._]{2,24}$/'],
         'youtube' => ['label' => 'YouTube', 'url' => 'https://www.youtube.com/@%s', 'hosts' => ['youtube.com'], 'pattern' => '/^[A-Za-z0-9._-]{3,30}$/'],
-        'threads' => ['label' => 'Threads', 'url' => 'https://www.threads.net/@%s', 'hosts' => ['threads.net', 'threads.com'], 'pattern' => '/^[A-Za-z0-9._]{1,30}$/'],
-        'bluesky' => ['label' => 'Bluesky', 'url' => 'https://bsky.app/profile/%s', 'hosts' => ['bsky.app'], 'pattern' => '/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
         'website' => ['label' => 'Site web', 'url' => null, 'hosts' => [], 'pattern' => ''],
     ];
 
     /**
-     * Networks removed (Letterboxd, developer's request, 11/12/2026): ignored when an app installed
-     * before still sends them, never kept nor shown.
+     * Networks removed (Letterboxd, developer's request, 11/12/2026; Threads and Bluesky, 16/12/2026):
+     * ignored when an app installed before still sends them, never kept nor shown.
      *
      * @var list<string>
      */
-    public const REMOVED = ['letterboxd'];
+    public const REMOVED = ['letterboxd', 'threads', 'bluesky'];
 
     /**
      * [links] (as sent by an app) without the removed networks.
@@ -66,9 +64,9 @@ final class SocialLinks
             $host = preg_replace('/^(www\.|m\.|vm\.)/i', '', mb_strtolower($parts[2]));
             if (in_array($host, $hosts, true)) {
                 $path = trim($parts[3] ?? '', '/');
-                // bsky.app/profile/handle; the others: the first segment of the path.
+                // The first segment of the path.
                 $segments = array_values(array_filter(explode('/', $path)));
-                $value = $network === 'bluesky' ? ($segments[1] ?? '') : ($segments[0] ?? '');
+                $value = $segments[0] ?? '';
             }
         }
 

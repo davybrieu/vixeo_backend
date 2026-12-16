@@ -91,7 +91,7 @@ class SocialProfileController extends Controller
             ...$this->summary($profile),
             'bio' => $profile->bio,
             /**
-             * Accounts on social networks (Instagram, Facebook, X, TikTok, YouTube, Threads, Bluesky, website).
+             * Accounts on social networks (Instagram, Facebook, X, TikTok, YouTube, website).
              *
              * @var list<array{network: string, label: string, handle: string, url: string}>
              */
