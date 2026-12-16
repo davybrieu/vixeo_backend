@@ -8130,20 +8130,6 @@
                                                 ],
                                                 "maxLength": 200
                                             },
-                                            "threads": {
-                                                "type": [
-                                                    "string",
-                                                    "null"
-                                                ],
-                                                "maxLength": 200
-                                            },
-                                            "bluesky": {
-                                                "type": [
-                                                    "string",
-                                                    "null"
-                                                ],
-                                                "maxLength": 200
-                                            },
                                             "website": {
                                                 "type": [
                                                     "string",
@@ -18788,7 +18774,7 @@
                                                 },
                                                 "social_links": {
                                                     "type": "array",
-                                                    "description": "Accounts on social networks (Instagram, Facebook, X, TikTok, YouTube, Threads, Bluesky, website).",
+                                                    "description": "Accounts on social networks (Instagram, Facebook, X, TikTok, YouTube, website).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -23658,20 +23644,6 @@
                                 "maxLength": 200
                             },
                             "youtube": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "threads": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "bluesky": {
                                 "type": [
                                     "string",
                                     "null"
