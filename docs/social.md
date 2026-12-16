@@ -177,6 +177,11 @@ une série devient aimé, supprimé quand il ne l'est plus ; aimé de nouveau, i
 regroupés dans une page (« Léa, Max et 1 autre ont vu… », « Léa et Max aiment… »), et omis quand le
 même profil a publié un avis du même titre dans la page.
 
+**Avis du fil** (demande du développeur, 16/12/2026 : « afficher les reviews ») : depuis le 09/12/2026, un
+avis de film ou de série s'écrit en commentaire noté du titre ; la carte de l'avis (`SocialCards::reviews`)
+prend alors **son texte** (`comment`) et ses spoilers, et donne `title_comment_id` (ce commentaire, qui
+porte les J'aime et les réponses ; null pour un avis d'épisode).
+
 **« Pour toi »** (`GET /social/feed/for-you?page=`, `Feed::forYou`) : les avis et les listes de
 tout le réseau que le profil peut voir (pas les siens, ni ceux des profils masqués ou bloqués ; les
 300 plus récents), plus les titres vus et aimés **des profils qu'il suit** (les 200 plus récents),

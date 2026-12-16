@@ -331,7 +331,7 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   liste, commentaire), `TitleSnapshots` (ce qu'on garde d'un titre, depuis le cache de
   `TitleSummaries`), `Activities` + `Feed` (`social_activities` : avis, visionnages, J'aime (`liked`,
   `profile_item_id`, écrits et retirés par `ProfileSync`) et listes ; « Fil d'actualité »
-  `GET /social/feed` : visionnages et J'aime regroupés par titre ; « Activité » d'un profil
+  `GET /social/feed` : visionnages et J'aime regroupés par titre ; un avis y montre le texte de son commentaire noté, `title_comment_id`, 16/12/2026 ; « Activité » d'un profil
   `GET /social/profiles/{pseudo}/activity`, chaque action avec sa date), `Lists` (bannière automatique, image d'un titre choisie `banner` + `banner_image`, ou importée `POST /social/lists/{id}/banner` (`ListBanners`, `GET /list-banners/{nom}`), `share_url`, `title_type` all / tv / movie, `open_to_all` « Autoriser les ajouts de tous » avec `added_by`, `movies_count` / `shows_count` / `backdrops` des cartes, 15/12/2026 ; triées par `sort` : `recent`, `oldest`, `title`, `items`, `likes`, `comments` sur `GET /social/lists` et `/social/profiles/{pseudo}/lists`, `ListsRequest`, 09/12/2026 ; titre,
   description, 100 titres **dans l'ordre choisi** ; plus de `kind` top / liste depuis le 23/11/2026 :
   un « Top 10 » est une liste comme les autres ; J'aime), `Comments` (avis et

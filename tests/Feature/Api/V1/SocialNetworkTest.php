@@ -345,6 +345,18 @@ describe('viewings', function () {
 });
 
 describe('the feed', function () {
+    it('shows a review written as a comment on the title, with its text (16/12/2026)', function () {
+        [$me, $lea] = [socialMember('me'), socialMember('lea')];
+        follows($me, $lea);
+        $comment = (int) as_($lea)->postJson('/api/v1/social/titles/movie/700/comments', ['body' => 'Une claque', 'rating' => 9, 'contains_spoilers' => true])
+            ->assertCreated()->json('data.id');
+
+        $feed = as_($me)->getJson('/api/v1/social/feed')->assertOk()->json('data');
+        expect(array_column($feed, 'kind'))->toBe(['review'])
+            ->and($feed[0]['review'])->toMatchArray(['comment' => 'Une claque', 'title_comment_id' => $comment, 'contains_spoilers' => true]);
+        expect(as_($me)->getJson('/api/v1/social/feed/for-you')->assertOk()->json('data.0.review.title_comment_id'))->toBe($comment);
+    });
+
     it('shows what the followed profiles did, groups the watched titles and leaves out the muted ones', function () {
         [$me, $lea, $max, $zoe] = [socialMember('me'), socialMember('lea'), socialMember('max'), socialMember('zoe')];
         follows($me, $lea);
