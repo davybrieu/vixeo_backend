@@ -431,10 +431,13 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   `User`** : elle faisait perdre à Scramble les formes des profils (`SocialCards::identity`) ;
   passer par `SocialAccount::query()` / `SocialAccount::providersOf`.
 - **Compte et profil unique** (doc : `docs/compte.md` ; demandes du développeur, 27-28/11/2026) :
-  **aucun mot de passe** (ni colonne ni API). Connexion e-mail par **code à six chiffres**
-  (`App\Services\EmailLogins`, `POST /auth/email/code` puis `/auth/email/verify` : 10 min, haché,
-  5 essais faux par adresse en 10 min) ; l'ancien lien de connexion (`auth/email/link`) est
-  supprimé (30/11/2026). **Le compte n'est créé qu'une fois l'adresse prouvée et le profil
+  **aucun mot de passe** (ni colonne ni API). Connexion e-mail par **lien** (demande du développeur,
+  16/12/2026 ; `App\Services\EmailLogins`, `POST /auth/email/link` avec un `code_challenge` PKCE,
+  lien `VIXEO_APP_URL/auth/email?token=` (Android App Link, web) ou, Windows, `GET /auth/email/open`
+  vers `http://127.0.0.1:{port}/auth` ; puis `POST /auth/email/link/verify` avec `code_verifier` :
+  15 min, une fois, **seulement sur l'appareil qui l'a demandé**) ; Android TV garde le **code à six
+  chiffres** (`POST /auth/email/code` puis `/auth/email/verify` : 10 min, haché, 5 essais faux par
+  adresse en 10 min). **Le compte n'est créé qu'une fois l'adresse prouvée et le profil
   rempli** : une adresse inconnue (ou une identité Google / Apple nouvelle) reçoit un
   `registration_ticket`, puis `POST /auth/register/profile` (nom, pseudo, avatar, couverture…)
   crée le compte (`App\Services\Accounts`, `registration_completed_at` posé, `onboarded_at` nul :

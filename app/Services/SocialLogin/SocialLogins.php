@@ -69,6 +69,12 @@ final class SocialLogins
             return true;
         }
 
+        return self::loopback($uri);
+    }
+
+    /** The app's little server on the device itself (Windows): `http://127.0.0.1:{port}/auth`. */
+    public static function loopback(string $uri): bool
+    {
         return preg_match(self::LOOPBACK_REDIRECT, $uri, $match) === 1 && (int) $match[1] <= 65535;
     }
 

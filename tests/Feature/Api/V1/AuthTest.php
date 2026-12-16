@@ -49,14 +49,6 @@ it('does not validate or create accounts through the legacy registration endpoin
     $this->postJson('/api/v1/auth/register', $payload)->assertNotFound();
 });
 
-it('no longer signs in with an e-mailed link: the app sends a code', function () {
-    User::factory()->create(['email' => 'davy@example.com']);
-    $this->postJson('/api/v1/auth/email/link', [
-        'email' => 'davy@example.com', 'redirect_uri' => SocialLogins::APP_REDIRECT, 'code_challenge' => str_repeat('a', 43),
-    ])->assertNotFound();
-    Notification::assertNothingSent();
-});
-
 it('lets the link of an e-mail change be used only once', function () {
     $user = User::factory()->create(['email' => 'davy@example.com']);
     $code = emailChangeCode($user);

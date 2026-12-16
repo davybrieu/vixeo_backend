@@ -1,10 +1,35 @@
 # Compte : connexion par e-mail, appareils, suppression et export
 
-Vixeo n'utilise pas de mot de passe. La connexion par e-mail repose sur un **code à six chiffres**
-envoyé à l'adresse (depuis le 27/11/2026 ; l'ancien lien de connexion `auth/email/link` a été
-supprimé le 30/11/2026, l'appli ne l'appelait plus).
+Vixeo n'utilise pas de mot de passe. La connexion par e-mail repose sur un **lien de connexion**
+envoyé à l'adresse (demande du développeur, 16/12/2026 : « uniquement avec une URL ») ; l'appli
+Android TV, où l'on ne peut pas ouvrir un lien, garde le **code à six chiffres**.
 
-## Connexion et inscription par code
+## Connexion par lien
+
+Le lien ne sert **que sur l'appareil qui l'a demandé** (PKCE, RFC 7636) : sans cela, quelqu'un qui
+demanderait un lien pour l'adresse d'un autre serait connecté dès que cet autre l'ouvrirait.
+
+1. `POST /api/v1/auth/email/link` avec `{email, code_challenge, redirect_uri?}` : l'appli garde un
+   secret (`code_verifier`) et envoie son empreinte S256. L'e-mail (`EmailLoginLink`) contient un
+   lien valable 15 minutes (`EmailLogins::LINK_TTL`), à usage unique, gardé haché dans le cache. La
+   réponse est la même que l'adresse ait un compte ou non ; codes et liens partagent la limite :
+   3 par adresse et 10 par adresse IP toutes les 10 minutes.
+   - Android et le web : le lien est `VIXEO_APP_URL/auth/email?token=…`, une page de l'appli
+     (Android App Link : le lien ouvre l'appli directement ; le web : la même page).
+   - Windows : `redirect_uri` = `http://127.0.0.1:{port}/auth` (le petit serveur de l'appli sur
+     l'appareil, rien d'autre n'est accepté) ; le lien passe par `GET /api/v1/auth/email/open?token=`,
+     qui renvoie le navigateur (303) vers ce serveur avec le jeton. Il ne consomme pas le lien.
+2. `POST /api/v1/auth/email/link/verify` avec `{token, code_verifier, device_name}` : même réponse
+   que `auth/email/verify` (compte : `{token, user, created: false, needs_profile_setup}` ; adresse
+   inconnue : `registration_ticket`, aucun compte créé). Un `code_verifier` qui ne correspond pas
+   (lien ouvert sur un autre appareil) répond 422 « Ouvrez ce lien sur l’appareil où vous avez
+   demandé la connexion. » **sans consommer le lien** ; 20 échecs au plus par adresse IP en
+   15 minutes.
+
+Le jeton est dans l'adresse du lien (c'est le principe d'un lien de connexion), mais il ne sert à
+rien sans le secret de l'appareil.
+
+## Connexion et inscription par code (Android TV)
 
 1. `POST /api/v1/auth/email/code` avec `{email}` : envoie un code valable 10 minutes
    (`EmailLogins::OTP_TTL`), haché dans le cache, remplacé par une nouvelle demande. La réponse est la

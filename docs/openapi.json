@@ -7576,7 +7576,7 @@
         "/v1/auth/email/code": {
             "post": {
                 "operationId": "v1.auth.email.code",
-                "summary": "Send a six-digit code without opening a browser or an API web page",
+                "summary": "Send a six-digit code (Android TV: no link can be opened there)",
                 "tags": [
                     "EmailLogin"
                 ],
@@ -7759,6 +7759,253 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/email/link": {
+            "post": {
+                "operationId": "v1.auth.email.link",
+                "summary": "Send a one-time sign-in link: tapped in the e-mail, it signs in on the device that asked\nfor it, which keeps the PKCE secret of `code_challenge` (docs/compte.md). `redirect_uri`\nonly on Windows: the app's little server on the device (`http://127.0.0.1:{port}/auth`)",
+                "tags": [
+                    "EmailLogin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "code_challenge": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_-]{43}$"
+                                    },
+                                    "redirect_uri": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "code_challenge"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Si cette adresse peut \u00eatre utilis\u00e9e, un lien de connexion vient de lui \u00eatre envoy\u00e9."
+                                        },
+                                        "expires_in_seconds": {
+                                            "type": "integer",
+                                            "const": 900
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "expires_in_seconds"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/email/link/verify": {
+            "post": {
+                "operationId": "v1.auth.email.link.verify",
+                "summary": "Sign in with the e-mailed link: its `token` and the device's `code_verifier`. Same answer as\n`auth/email/verify`; a link opened on another device than the one that asked is refused\n(and stays usable on the right one)",
+                "tags": [
+                    "EmailLogin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "code_verifier": {
+                                        "type": "string",
+                                        "minLength": 43,
+                                        "maxLength": 128
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "token",
+                                    "code_verifier",
+                                    "device_name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "token": {
+                                                    "type": "string"
+                                                },
+                                                "user": {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                },
+                                                "created": {
+                                                    "type": "boolean"
+                                                },
+                                                "needs_profile_setup": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "token",
+                                                "user",
+                                                "created",
+                                                "needs_profile_setup"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "registration_required": {
+                                                    "type": "boolean"
+                                                },
+                                                "registration_ticket": {},
+                                                "created": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "registration_required",
+                                                "registration_ticket",
+                                                "created"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/email/open": {
+            "get": {
+                "operationId": "v1.auth.email.open",
+                "summary": "The link of the e-mail on Windows: sends the browser to the app on that device, with its token",
+                "tags": [
+                    "EmailLogin"
+                ],
+                "responses": {
+                    "303": {
+                        "description": ""
+                    },
+                    "410": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "Ce lien est invalide, expir\u00e9 ou d\u00e9j\u00e0 utilis\u00e9. Demandez-en un nouveau dans Vixeo."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -53,6 +53,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(function () {
         Route::post('email/code', [EmailLoginController::class, 'sendCode'])->name('email.code');
         Route::post('email/verify', [EmailLoginController::class, 'verifyCode'])->name('email.verify');
+        // The one-time sign-in link (docs/compte.md): sent, opened (Windows), then traded.
+        Route::post('email/link', [EmailLoginController::class, 'sendLink'])->name('email.link');
+        Route::post('email/link/verify', [EmailLoginController::class, 'verifyLink'])->name('email.link.verify');
+        Route::get('email/open', [EmailLoginController::class, 'open'])->name('email.open');
         Route::post('register/profile', [EmailLoginController::class, 'completeRegistration'])->name('register.profile');
         Route::get('email/waiting', [EmailLoginController::class, 'waiting'])->name('email.waiting');
         Route::get('email/consume', [EmailLoginController::class, 'consume'])->name('email.consume');
