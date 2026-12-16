@@ -61,12 +61,33 @@ class SocialCards
         $liked = $viewer === null ? [] : ReviewLike::query()->where('profile_id', $viewer->id)
             ->whereIn('tmdb_rating_id', $reviews->modelKeys())->pluck('tmdb_rating_id')->map(intval(...))->all();
         $request = request();
+        // Since 09/12/2026 a review of a film or a show is written as a comment on the title with a
+        // rating (TitleComments): its text and spoilers, read in one query (feed, developer's
+        // request, 16/12/2026: « afficher les reviews »).
+        $written = [];
+        $titled = $reviews->filter(fn (TmdbRating $r) => $r->season_number === null);
+        if ($titled->isNotEmpty()) {
+            TitleComment::query()->whereIn('profile_id', $titled->pluck('profile_id')->unique()->values())
+                ->whereIn('tmdb_id', $titled->pluck('tmdb_id')->unique()->values())
+                ->whereNull('parent_id')->whereNull('tmdb_rating_id')->whereNotNull('rating')->whereNull('hidden_at')
+                ->orderBy('id')->get(['id', 'profile_id', 'media_type', 'tmdb_id', 'body', 'contains_spoilers'])
+                ->each(function (TitleComment $c) use (&$written) {
+                    $written["{$c->profile_id}:{$c->media_type}:{$c->tmdb_id}"] = $c;
+                });
+        }
+        $commentOf = fn (TmdbRating $r): ?TitleComment => $r->season_number === null
+            ? ($written["{$r->profile_id}:".($r->type->value === 'movie' ? 'movie' : 'tv').":{$r->tmdb_id}"] ?? null)
+            : null;
 
         return $reviews->map(fn (TmdbRating $review) => [
             ...(new RatedItemResource($review))->toArray($request),
+            ...(($c = $commentOf($review)) !== null && trim((string) $c->body) !== '' && trim((string) $review->comment) === ''
+                ? ['comment' => (string) $c->body] : []),
+            /** The comment on the title that holds this review (since 09/12/2026), null: none. */
+            'title_comment_id' => ($c = $commentOf($review)) === null ? null : (int) $c->id,
             'author' => self::identity($review->profile),
             /** Hidden behind « Afficher » until the reader asks. */
-            'contains_spoilers' => (bool) $review->contains_spoilers,
+            'contains_spoilers' => (bool) $review->contains_spoilers || (bool) ($commentOf($review)?->contains_spoilers),
             'liked' => in_array((int) $review->id, $liked, true),
             'comments_count' => (int) ($review->comments_count ?? 0),
             'is_mine' => $viewer !== null && (int) $review->profile_id === (int) $viewer->id,

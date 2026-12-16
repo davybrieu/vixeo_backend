@@ -14331,98 +14331,195 @@
                                             "type": "object",
                                             "properties": {
                                                 "review_id": {
-                                                    "type": "integer",
-                                                    "description": "The review itself (likes: PUT /social/reviews/{review_id}/like)."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "description": "The review itself (likes: PUT /social/reviews/{review_id}/like)."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "type": {
-                                                    "$ref": "#/components/schemas/RatedType"
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/RatedType"
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "id": {
-                                                    "type": "integer",
-                                                    "description": "TMDb id of the movie or TV show (the page to open), also for an episode."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "description": "TMDb id of the movie or TV show (the page to open), also for an episode."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "title": {
-                                                    "type": "string",
-                                                    "description": "Movie or TV show title."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "Movie or TV show title."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "date": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Release, first air or episode air date, YYYY-MM-DD."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Release, first air or episode air date, YYYY-MM-DD."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "year": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
                                                     ]
                                                 },
                                                 "season_number": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
                                                     ]
                                                 },
                                                 "episode_number": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
                                                     ]
                                                 },
                                                 "episode_name": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
                                                     ]
                                                 },
                                                 "poster_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Poster of the movie or TV show, w342."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Poster of the movie or TV show, w342."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "backdrop_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Backdrop, w1280."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Backdrop, w1280."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "still_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Episode image, w300."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Episode image, w300."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "value": {
-                                                    "type": "number",
-                                                    "description": "The profile's rating, 0.5 to 10."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number",
+                                                            "description": "The profile's rating, 0.5 to 10."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "comment": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "The profile's comment (null without one)."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "The profile's comment (null without one)."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "rated_at": {
-                                                    "type": "string",
-                                                    "description": "When it was rated, ISO 8601."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "When it was rated, ISO 8601."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "vote_average": {
-                                                    "type": "number",
-                                                    "description": "TMDb average rating, out of 10."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number",
+                                                            "description": "TMDb average rating, out of 10."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "likes_count": {
-                                                    "type": "integer",
-                                                    "description": "Likes of other profiles (\u00ab J'aime \u00bb)."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "description": "Likes of other profiles (\u00ab J'aime \u00bb)."
+                                                        },
+                                                        {}
+                                                    ]
                                                 },
                                                 "contains_spoilers": {
-                                                    "type": "boolean",
-                                                    "description": "Hidden behind \u00ab Afficher \u00bb until the reader asks."
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "boolean",
+                                                            "description": "Hidden behind \u00ab Afficher \u00bb until the reader asks."
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "title_comment_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "The comment on the title that holds this review (since 09/12/2026), null: none."
                                                 },
                                                 "author": {
                                                     "type": "object",
@@ -14499,11 +14596,13 @@
                                                 "vote_average",
                                                 "likes_count",
                                                 "contains_spoilers",
+                                                "title_comment_id",
                                                 "author",
                                                 "liked",
                                                 "comments_count",
                                                 "is_mine"
-                                            ]
+                                            ],
+                                            "additionalProperties": {}
                                         }
                                     },
                                     "required": [
@@ -15257,98 +15356,195 @@
                                                 "type": "object",
                                                 "properties": {
                                                     "review_id": {
-                                                        "type": "integer",
-                                                        "description": "The review itself (likes: PUT /social/reviews/{review_id}/like)."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "description": "The review itself (likes: PUT /social/reviews/{review_id}/like)."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "type": {
-                                                        "$ref": "#/components/schemas/RatedType"
+                                                        "anyOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/RatedType"
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "id": {
-                                                        "type": "integer",
-                                                        "description": "TMDb id of the movie or TV show (the page to open), also for an episode."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "description": "TMDb id of the movie or TV show (the page to open), also for an episode."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "title": {
-                                                        "type": "string",
-                                                        "description": "Movie or TV show title."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "description": "Movie or TV show title."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "date": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "Release, first air or episode air date, YYYY-MM-DD."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Release, first air or episode air date, YYYY-MM-DD."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "year": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
                                                         ]
                                                     },
                                                     "season_number": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
                                                         ]
                                                     },
                                                     "episode_number": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
                                                         ]
                                                     },
                                                     "episode_name": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
                                                         ]
                                                     },
                                                     "poster_url": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "Poster of the movie or TV show, w342."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Poster of the movie or TV show, w342."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "backdrop_url": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "Backdrop, w1280."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Backdrop, w1280."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "still_url": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "Episode image, w300."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Episode image, w300."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "value": {
-                                                        "type": "number",
-                                                        "description": "The profile's rating, 0.5 to 10."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "number",
+                                                                "description": "The profile's rating, 0.5 to 10."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "comment": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The profile's comment (null without one)."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "The profile's comment (null without one)."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "rated_at": {
-                                                        "type": "string",
-                                                        "description": "When it was rated, ISO 8601."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "description": "When it was rated, ISO 8601."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "vote_average": {
-                                                        "type": "number",
-                                                        "description": "TMDb average rating, out of 10."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "number",
+                                                                "description": "TMDb average rating, out of 10."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "likes_count": {
-                                                        "type": "integer",
-                                                        "description": "Likes of other profiles (\u00ab J'aime \u00bb)."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "description": "Likes of other profiles (\u00ab J'aime \u00bb)."
+                                                            },
+                                                            {}
+                                                        ]
                                                     },
                                                     "contains_spoilers": {
-                                                        "type": "boolean",
-                                                        "description": "Hidden behind \u00ab Afficher \u00bb until the reader asks."
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "boolean",
+                                                                "description": "Hidden behind \u00ab Afficher \u00bb until the reader asks."
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "title_comment_id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "The comment on the title that holds this review (since 09/12/2026), null: none."
                                                     },
                                                     "author": {
                                                         "type": "object",
@@ -15425,11 +15621,13 @@
                                                     "vote_average",
                                                     "likes_count",
                                                     "contains_spoilers",
+                                                    "title_comment_id",
                                                     "author",
                                                     "liked",
                                                     "comments_count",
                                                     "is_mine"
-                                                ]
+                                                ],
+                                                "additionalProperties": {}
                                             }
                                         },
                                         "meta": {
