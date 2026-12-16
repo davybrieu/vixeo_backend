@@ -192,6 +192,53 @@ it('gives the statistics of a profile and the viewer they draw', function () {
         ->assertJsonPath('data.personality', null);
 });
 
+it('gives the statistics of this week, this month or this year, of films or shows only', function () {
+    // Wednesday 16 December 2026, 20:00 in Paris.
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 20:00:00', 'Europe/Paris'));
+    $me = importer_member('lea');
+    Sanctum::actingAs($me->user);
+    $log = fn (string $type, int $id, ?int $episode, string $at, int $runtime) => DiaryEntry::query()->create([
+        'profile_id' => $me->id, 'media_type' => $type, 'tmdb_id' => $id, 'season_number' => $episode === null ? null : 1,
+        'episode_number' => $episode, 'title' => "Titre {$id}", 'year' => 2020,
+        'watched_at' => CarbonImmutable::parse($at, 'Europe/Paris')->utc(), 'runtime' => $runtime, 'genres' => ['Drame'], 'created_at' => now(),
+    ]);
+    $log('movie', 550, null, '2026-12-15 21:00:00', 120);   // this week (Tuesday)
+    $log('tv', 1399, 1, '2026-12-14 21:00:00', 50);          // this week (Monday)
+    $log('tv', 1399, 2, '2026-12-03 21:00:00', 50);          // this month
+    $log('movie', 13, null, '2026-03-02 21:00:00', 140);     // this year
+    $log('movie', 680, null, '2025-06-01 21:00:00', 150);    // last year
+    $statistics = fn (string $query) => $this->getJson('/api/v1/social/profiles/lea/statistics'.$query)->assertOk()->json('data');
+
+    $week = $statistics('?period=week');
+    expect($week['period'])->toBe('week')
+        ->and($week['figures'])->toMatchArray(['movies' => 1, 'shows' => 1, 'episodes' => 1, 'minutes' => 170])
+        ->and($week['timeline_unit'])->toBe('day')
+        ->and(array_column($week['timeline'], 'date'))->toBe(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+        ->and(array_column($week['timeline'], 'count'))->toBe([1, 1, 0, 0, 0, 0, 0]);
+
+    $month = $statistics('?period=month');
+    expect($month['figures'])->toMatchArray(['movies' => 1, 'episodes' => 2, 'minutes' => 220])
+        ->and($month['timeline'])->toHaveCount(31);
+
+    $year = $statistics('?period=year');
+    expect($year['figures'])->toMatchArray(['movies' => 2, 'episodes' => 2])
+        ->and($year['timeline_unit'])->toBe('month')
+        ->and($year['timeline'][0])->toBe(['date' => '2026-01', 'count' => 0])
+        ->and($year['timeline'][2])->toBe(['date' => '2026-03', 'count' => 1]);
+
+    expect($statistics('')['figures'])->toMatchArray(['movies' => 3, 'episodes' => 2]);
+    expect($statistics('?year=2025')['figures'])->toMatchArray(['movies' => 1, 'episodes' => 0]);
+
+    $films = $statistics('?type=movie');
+    expect($films['type'])->toBe('movie')
+        ->and($films['figures'])->toMatchArray(['movies' => 3, 'shows' => 0, 'episodes' => 0, 'minutes' => 410]);
+    $shows = $statistics('?type=tv&period=month');
+    expect($shows['figures'])->toMatchArray(['movies' => 0, 'shows' => 1, 'episodes' => 2, 'minutes' => 100]);
+
+    $this->getJson('/api/v1/social/profiles/lea/statistics?period=decade')->assertUnprocessable()->assertJsonValidationErrors('period');
+    $this->getJson('/api/v1/social/profiles/lea/statistics?type=episode')->assertUnprocessable()->assertJsonValidationErrors('type');
+});
+
 it('gives the styles of a viewer, with where it stands among the viewers of Vixeo', function () {
     $entry = fn ($profile, string $type, int $id, ?int $episode, string $at) => DiaryEntry::query()->create([
         'profile_id' => $profile->id, 'media_type' => $type, 'tmdb_id' => $id, 'season_number' => $episode === null ? null : 1,

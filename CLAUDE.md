@@ -479,7 +479,9 @@ Dans un conteneur Claude Code cloud, PostgreSQL et Redis ne tournent pas par dé
   par `ProfileSync` / `TmdbRatings` **sans rien envoyer au fil** (`Activities::quietly`) ;
   `GET /me/imports/{id}` donne où il en est. Tests : `ImportsAndStatisticsTest.php`.
 - **Statistiques et personnalité** (07/12/2026 ; `docs/social.md`) :
-  `GET /social/profiles/{pseudo}/statistics?year=` (`ProfileStatistics`), avec les **styles** du
+  `GET /social/profiles/{pseudo}/statistics?period=week|month|year|all&type=movie|tv&year=`
+  (`ProfileStatistics` ; période et type le 16/12/2026, demande du développeur : une page des
+  statistiques dans les applis ; `timeline` jour par jour ou mois par mois), avec les **styles** du
   spectateur et leur « Top 3 % des utilisateurs de Vixeo » (`ViewerStyles`, `styles[].top_percent`,
   comme Bingers). **Plus de « Bilan de l'année »** (`…/stats` supprimé, 07/12/2026). **Vu par tes amis** :
   `GET /social/friends/watched?type=movie|tv` (rangées de l'accueil des applis ; filtres et tri des

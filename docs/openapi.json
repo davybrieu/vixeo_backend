@@ -13583,7 +13583,7 @@
         "/v1/social/profiles/{username}/statistics": {
             "get": {
                 "operationId": "v1.social.profiles.statistics",
-                "description": "All time, or one `year`: figures, genres, months, days of the week, hours, decades, spread of\nthe ratings, top shows, best rated, and the viewer these figures draw (`personality`, null\nbelow 5 entries).",
+                "description": "Ever, this week, this month, this year (`period`) or one past `year`; films, shows or both\n(`type`): figures, the period day by day or month by month (`timeline`), genres, days of the\nweek, hours, decades, spread of the ratings, top shows, best rated, and the viewer these\nfigures draw (`styles` over every type of the period; `personality`, null below 5 entries).",
                 "summary": "A member's \u00ab Statistiques \u00bb and \u00ab personnalit\u00e9 \u00bb of viewer",
                 "tags": [
                     "Social",
@@ -13596,6 +13596,53 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "description": "A past year (`2025`): its 12 months.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1990,
+                            "maximum": 2026
+                        }
+                    },
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "description": "This week (from Monday), this month, this year or ever (default).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "week",
+                                "month",
+                                "year",
+                                "all",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Only films or only shows (default: both).",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "movie",
+                                "tv",
+                                null
+                            ]
                         }
                     }
                 ],
@@ -13615,6 +13662,20 @@
                                                         "integer",
                                                         "null"
                                                     ]
+                                                },
+                                                "period": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "`week`, `month`, `year`, `all`; null for a past year."
+                                                },
+                                                "type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "`movie`, `tv`; null: both."
                                                 },
                                                 "figures": {
                                                     "type": "object",
@@ -13718,6 +13779,33 @@
                                                             "count"
                                                         ]
                                                     }
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "Entries over the period, oldest first: a day each this week (Monday to Sunday) or this\nmonth, else a month each (the 12 months of this or a past year, else the last 12).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string"
+                                                            },
+                                                            "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "date",
+                                                            "count"
+                                                        ]
+                                                    }
+                                                },
+                                                "timeline_unit": {
+                                                    "type": "string",
+                                                    "description": "`day` or `month`: what each point of the `timeline` is.",
+                                                    "enum": [
+                                                        "day",
+                                                        "month"
+                                                    ]
                                                 },
                                                 "weekdays": {
                                                     "type": "array",
@@ -13907,9 +13995,13 @@
                                             },
                                             "required": [
                                                 "year",
+                                                "period",
+                                                "type",
                                                 "figures",
                                                 "genres",
                                                 "months",
+                                                "timeline",
+                                                "timeline_unit",
                                                 "weekdays",
                                                 "hours",
                                                 "decades",
@@ -13923,28 +14015,6 @@
                                     },
                                     "required": [
                                         "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "An error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Choisissez une ann\u00e9e."
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
@@ -13968,6 +14038,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
  * Viewings (the history of what a profile watched, behind its « Activité ») and the « Statistiques »
@@ -28,17 +29,29 @@ class DiaryController extends Controller
     /**
      * A member's « Statistiques » and « personnalité » of viewer.
      *
-     * All time, or one `year`: figures, genres, months, days of the week, hours, decades, spread of
-     * the ratings, top shows, best rated, and the viewer these figures draw (`personality`, null
-     * below 5 entries).
+     * Ever, this week, this month, this year (`period`) or one past `year`; films, shows or both
+     * (`type`): figures, the period day by day or month by month (`timeline`), genres, days of the
+     * week, hours, decades, spread of the ratings, top shows, best rated, and the viewer these
+     * figures draw (`styles` over every type of the period; `personality`, null below 5 entries).
      */
     public function statistics(Request $request, string $username, ProfileStatistics $statistics): JsonResponse
     {
         $member = $this->visibleMember($request, $username);
-        $year = $request->integer('year') ?: null;
-        abort_if($year !== null && ($year < 1990 || $year > (int) now()->year), 422, __('Choose a year.'));
+        $validated = $request->validate([
+            /** A past year (`2025`): its 12 months. */
+            'year' => ['nullable', 'integer', 'min:1990', 'max:'.now()->year],
+            /** This week (from Monday), this month, this year or ever (default). */
+            'period' => ['nullable', 'string', Rule::in(ProfileStatistics::PERIODS)],
+            /** Only films or only shows (default: both). */
+            'type' => ['nullable', 'string', Rule::in(ProfileStatistics::TYPES)],
+        ]);
 
-        return response()->json(['data' => $statistics->for($member, $year)]);
+        return response()->json(['data' => $statistics->for(
+            $member,
+            isset($validated['year']) ? (int) $validated['year'] : null,
+            $validated['period'] ?? null,
+            $validated['type'] ?? null,
+        )]);
     }
 
     /**

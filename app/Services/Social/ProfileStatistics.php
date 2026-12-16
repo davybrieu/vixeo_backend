@@ -12,10 +12,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * The « Statistiques » tab of a profile (developer's request, 07/12/2026): what a profile watched
- * (all time, or one year), how, when, what it likes, and its « personnalité » of viewer drawn from
- * these figures (docs/social.md). Read from the diary (`diary_entries`), the reviews and the synced
- * items: a fixed number of queries.
+ * The statistics of a profile (developer's request, 07/12/2026; their own page since 16/12/2026):
+ * what a profile watched (this week, this month, this year, one past year or ever; films, shows or
+ * both), how, when, what it likes, and its « personnalité » of viewer drawn from these figures
+ * (docs/social.md). Read from the diary (`diary_entries`), the reviews and the synced items: a fixed
+ * number of queries.
  */
 class ProfileStatistics
 {
@@ -24,22 +25,61 @@ class ProfileStatistics
     /** Where the hours and days of the week are counted. */
     public const TIMEZONE = 'Europe/Paris';
 
+    /** The periods: this week (from Monday), this month, this year, ever. */
+    public const PERIODS = ['week', 'month', 'year', 'all'];
+
+    /** Only films or only shows (default: both). */
+    public const TYPES = ['movie', 'tv'];
+
+    /**
+     * Where a period starts (null: ever) and ends (null: now): a past [year], else [period] in
+     * Paris, from the start of this week (Monday), month or year.
+     *
+     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
+     */
+    public static function range(?int $year, ?string $period): array
+    {
+        if ($year !== null) {
+            return [CarbonImmutable::create($year, 1, 1, 0, 0, 0, self::TIMEZONE)->utc(),
+                CarbonImmutable::create($year + 1, 1, 1, 0, 0, 0, self::TIMEZONE)->utc()];
+        }
+        $now = CarbonImmutable::now(self::TIMEZONE);
+
+        return match ($period) {
+            'week' => [$now->startOfWeek(CarbonImmutable::MONDAY)->utc(), null],
+            'month' => [$now->startOfMonth()->utc(), null],
+            'year' => [$now->startOfYear()->utc(), null],
+            default => [null, null],
+        };
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public function for(Profile $profile, ?int $year = null): array
+    public function for(Profile $profile, ?int $year = null, ?string $period = null, ?string $type = null): array
     {
-        $entries = DiaryEntry::query()->where('profile_id', $profile->id)
-            ->when($year !== null, fn ($query) => $query
-                ->where('watched_at', '>=', CarbonImmutable::create($year, 1, 1, 0, 0, 0, 'UTC'))
-                ->where('watched_at', '<', CarbonImmutable::create($year + 1, 1, 1, 0, 0, 0, 'UTC')))
+        $period = $year !== null ? null : (in_array($period, self::PERIODS, true) ? $period : 'all');
+        $type = in_array($type, self::TYPES, true) ? $type : null;
+        [$from, $to] = self::range($year, $period);
+        $within = fn ($query, string $column) => $query
+            ->when($from !== null, fn ($q) => $q->where($column, '>=', $from))
+            ->when($to !== null, fn ($q) => $q->where($column, '<', $to));
+
+        // Every entry of the period: the styles describe the viewer, whatever the type shown.
+        $all = $within(DiaryEntry::query()->where('profile_id', $profile->id), 'watched_at')
             ->orderBy('watched_at')
             ->get(['media_type', 'tmdb_id', 'season_number', 'episode_number', 'title', 'year', 'poster_url', 'watched_at', 'rewatch', 'runtime', 'genres']);
-        $reviews = TmdbRating::query()->where('profile_id', $profile->id)
-            ->when($year !== null, fn ($query) => $query->whereYear('rated_at', $year))
+        $entries = $type === null ? $all : $all->where('media_type', $type)->values();
+        $allReviews = $within(TmdbRating::query()->where('profile_id', $profile->id), 'rated_at')
             ->get(['type', 'tmdb_id', 'title', 'poster_path', 'value', 'comment', 'rated_at']);
+        $reviews = match ($type) {
+            'movie' => $allReviews->filter(fn (TmdbRating $r) => $r->type === RatedType::Movie)->values(),
+            'tv' => $allReviews->filter(fn (TmdbRating $r) => $r->type !== RatedType::Movie)->values(),
+            default => $allReviews,
+        };
         $items = ProfileItem::query()->where('profile_id', $profile->id)->where('source', 'tmdb')
             ->where(fn ($query) => $query->where('is_liked', true)->orWhere('is_favorite', true))
+            ->when($type !== null, fn ($query) => $query->where('item_id', 'like', $type.':%'))
             ->get(['is_liked', 'is_favorite']);
 
         $movies = $entries->where('media_type', 'movie')->whereNull('episode_number');
@@ -72,6 +112,18 @@ class ProfileStatistics
 
         return [
             'year' => $year,
+            /**
+             * `week`, `month`, `year`, `all`; null for a past year.
+             *
+             * @var string|null
+             */
+            'period' => $period === null ? null : (string) $period,
+            /**
+             * `movie`, `tv`; null: both.
+             *
+             * @var string|null
+             */
+            'type' => $type === null ? null : (string) $type,
             'figures' => $figures,
             /** @var list<array{name: string, count: int, share: float}> */
             'genres' => $genres,
@@ -81,6 +133,15 @@ class ProfileStatistics
              * @var list<array{month: string, count: int}>
              */
             'months' => $this->months($entries, $year),
+            /**
+             * Entries over the period, oldest first: a day each this week (Monday to Sunday) or this
+             * month, else a month each (the 12 months of this or a past year, else the last 12).
+             *
+             * @var list<array{date: string, count: int}>
+             */
+            'timeline' => $this->timeline($entries, $year, $period),
+            /** `day` or `month`: what each point of the `timeline` is. */
+            'timeline_unit' => in_array($period, ['week', 'month'], true) ? 'day' : 'month',
             /**
              * Entries per day of the week, Monday first.
              *
@@ -124,7 +185,7 @@ class ProfileStatistics
              *
              * @var list<array{key: string, name: string, emoji: string, description: string, top_percent: int}>
              */
-            'styles' => $this->styles->for($entries, (int) $reviews->count(), $year),
+            'styles' => $this->styles->for($all, (int) $allReviews->count(), $from, $to),
         ];
     }
 
@@ -206,6 +267,36 @@ class ProfileStatistics
         ksort($decades);
 
         return array_values(array_map(fn (int $decade, int $count) => ['decade' => $decade, 'count' => $count], array_keys($decades), $decades));
+    }
+
+    /**
+     * @param  Collection<int, DiaryEntry>  $entries
+     * @return list<array{date: string, count: int}>
+     */
+    private function timeline(Collection $entries, ?int $year, ?string $period): array
+    {
+        if (! in_array($period, ['week', 'month'], true)) {
+            $start = $year === null && $period === 'year'
+                ? CarbonImmutable::now(self::TIMEZONE)->startOfYear()->year
+                : $year;
+
+            return array_map(fn (array $m) => ['date' => $m['month'], 'count' => $m['count']], $this->months($entries, $start));
+        }
+        $now = CarbonImmutable::now(self::TIMEZONE);
+        $start = $period === 'week' ? $now->startOfWeek(CarbonImmutable::MONDAY) : $now->startOfMonth();
+        $length = $period === 'week' ? 7 : $now->daysInMonth;
+        $days = [];
+        for ($i = 0; $i < $length; $i++) {
+            $days[$start->addDays($i)->toDateString()] = 0;
+        }
+        foreach ($entries as $entry) {
+            $key = $entry->watched_at->setTimezone(self::TIMEZONE)->toDateString();
+            if (isset($days[$key])) {
+                $days[$key]++;
+            }
+        }
+
+        return array_values(array_map(fn (string $date, int $count) => ['date' => $date, 'count' => $count], array_keys($days), $days));
     }
 
     /**
