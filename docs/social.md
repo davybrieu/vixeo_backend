@@ -442,9 +442,15 @@ et les couvertures de profil sont des fichiers : supprimés par `ProfilePhotos::
 
 ## Statistiques et personnalité
 
-`GET /social/profiles/{pseudo}/statistics?year=` (`App\Services\Social\ProfileStatistics`,
-onglet « Statistiques » de la page d'un profil, demande du développeur, 07/12/2026) : de tout
-temps, ou d'une année. `figures` (titres, films, séries, épisodes, minutes, revus, avis,
+`GET /social/profiles/{pseudo}/statistics?period=&type=&year=` (`App\Services\Social\ProfileStatistics`,
+demande du développeur, 07/12/2026 ; **page à part des applis** depuis le 16/12/2026, ouverte par
+une carte de la page du profil) : **`period`** = `week` (cette semaine, depuis lundi), `month` (ce
+mois-ci), `year` (cette année) ou `all` (de tout temps, par défaut), heure de Paris ; ou **`year`**
+(une année passée) ; **`type`** = `movie` ou `tv` (films ou séries seulement ; par défaut les deux :
+figures, genres, heures… ne comptent que ce type ; `styles`, eux, décrivent le spectateur sur tous
+les types de la période). `timeline` : la période jour par jour (semaine : lundi à dimanche ; mois :
+chaque jour) ou mois par mois (année, année passée ; de tout temps : les 12 derniers mois),
+`timeline_unit` = `day` ou `month` ; `months` reste pour les anciennes applis. `figures` (titres, films, séries, épisodes, minutes, revus, avis,
 commentaires, note moyenne, J'aime, « À voir », jours actifs, plus longue série de jours),
 `genres` (8, avec leur part), `months` (12), `weekdays` (lundi d'abord), `hours` (heure de Paris ;
 les entrées sans heure d'un import sont écartées), `decades`, `ratings` (répartition des notes 1 à

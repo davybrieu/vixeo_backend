@@ -67,13 +67,13 @@ class ViewerStyles
      * @param  Collection<int, DiaryEntry>  $entries
      * @return list<array{key: string, name: string, emoji: string, description: string, top_percent: int}>
      */
-    public function for(Collection $entries, int $reviews, ?int $year): array
+    public function for(Collection $entries, int $reviews, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): array
     {
         if ($entries->count() < self::MINIMUM_ENTRIES) {
             return [];
         }
         $mine = self::metrics($entries, $reviews);
-        $everyone = $this->distribution($year);
+        $everyone = $this->distribution($from, $to);
 
         $styles = [];
         foreach (self::rules() as $key => [$metric, $applies]) {
@@ -210,11 +210,14 @@ class ViewerStyles
      *
      * @return array<string, list<float>>
      */
-    private function distribution(?int $year): array
+    private function distribution(?CarbonImmutable $from, ?CarbonImmutable $to): array
     {
-        return Cache::remember('viewer-styles:'.($year ?? 'all'), self::CACHE_SECONDS, function () use ($year) {
+        $key = 'viewer-styles:'.($from?->format('YmdHi') ?? 'all').':'.($to?->format('YmdHi') ?? 'now');
+
+        return Cache::remember($key, self::CACHE_SECONDS, function () use ($from, $to) {
             $reviews = TmdbRating::query()
-                ->when($year !== null, fn ($query) => $query->whereYear('rated_at', $year))
+                ->when($from !== null, fn ($query) => $query->where('rated_at', '>=', $from))
+                ->when($to !== null, fn ($query) => $query->where('rated_at', '<', $to))
                 ->selectRaw('profile_id, count(*) as aggregate')->groupBy('profile_id')
                 ->pluck('aggregate', 'profile_id');
             $values = [];
@@ -233,9 +236,8 @@ class ViewerStyles
             $current = null;
             $group = collect();
             $query = DiaryEntry::query()->select(self::COLUMNS)
-                ->when($year !== null, fn ($q) => $q
-                    ->where('watched_at', '>=', CarbonImmutable::create($year, 1, 1, 0, 0, 0, 'UTC'))
-                    ->where('watched_at', '<', CarbonImmutable::create($year + 1, 1, 1, 0, 0, 0, 'UTC')))
+                ->when($from !== null, fn ($q) => $q->where('watched_at', '>=', $from))
+                ->when($to !== null, fn ($q) => $q->where('watched_at', '<', $to))
                 ->orderBy('profile_id')->orderBy('id');
             foreach ($query->lazy(2000) as $entry) {
                 if ($current !== null && $entry->profile_id !== $current) {
