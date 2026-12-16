@@ -25,6 +25,8 @@ final class Usernames
         'play', 'welcome', 'movies', 'shows', 'watchlist', 'notifications', 'messages', 'description',
         // « Assistants IA » (15/12/2026): pages of the app and addresses of the MCP server.
         'assistants', 'oauth', 'mcp',
+        // The page the e-mail's sign-in link opens (vixeo.app/auth/email, 16/12/2026).
+        'auth',
         // App: its former French addresses.
         'demarrage', 'connexion', 'inscription', 'accueil', 'films', 'series', 'liste', 'recherche',
         'personne', 'personnes', 'titre', 'titres', 'chaine', 'chaines', 'lecture', 'membre',

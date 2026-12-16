@@ -22,26 +22,85 @@ use Illuminate\Validation\ValidationException;
 
 class EmailLoginController extends Controller
 {
-    /** Send a six-digit code without opening a browser or an API web page. */
+    /** Send a six-digit code (Android TV: no link can be opened there). */
     public function sendCode(Request $request, EmailLogins $logins): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
         $email = mb_strtolower(trim($data['email']));
-        $emailKey = 'email-login-send:'.hash('sha256', $email);
-        $ipKey = 'email-login-send-ip:'.hash('sha256', (string) $request->ip());
-
-        if (RateLimiter::tooManyAttempts($emailKey, 3) || RateLimiter::tooManyAttempts($ipKey, 10)) {
-            throw ValidationException::withMessages(['email' => ['Trop de demandes. Réessayez dans quelques minutes.']]);
-        }
-
-        RateLimiter::hit($emailKey, EmailLogins::OTP_TTL);
-        RateLimiter::hit($ipKey, EmailLogins::OTP_TTL);
+        $this->limitSending($request, $email);
         $logins->sendCode($email);
 
         return response()->json([
             'message' => 'Si cette adresse peut être utilisée, un code de connexion vient de lui être envoyé.',
             'expires_in_seconds' => EmailLogins::OTP_TTL,
         ]);
+    }
+
+    /**
+     * Send a one-time sign-in link: tapped in the e-mail, it signs in on the device that asked
+     * for it, which keeps the PKCE secret of `code_challenge` (docs/compte.md). `redirect_uri`
+     * only on Windows: the app's little server on the device (`http://127.0.0.1:{port}/auth`).
+     */
+    public function sendLink(Request $request, EmailLogins $logins): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'code_challenge' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{43}$/'],
+            'redirect_uri' => ['nullable', 'string', 'max:100'],
+        ]);
+        $redirect = $data['redirect_uri'] ?? null;
+        if ($redirect !== null && ! SocialLogins::loopback($redirect)) {
+            throw ValidationException::withMessages(['redirect_uri' => ['Adresse de retour invalide.']]);
+        }
+        $email = mb_strtolower(trim($data['email']));
+        $this->limitSending($request, $email);
+        $logins->sendLink($email, $data['code_challenge'], $redirect);
+
+        return response()->json([
+            'message' => 'Si cette adresse peut être utilisée, un lien de connexion vient de lui être envoyé.',
+            'expires_in_seconds' => EmailLogins::LINK_TTL,
+        ]);
+    }
+
+    /** The link of the e-mail on Windows: sends the browser to the app on that device, with its token. */
+    public function open(Request $request, EmailLogins $logins): Response
+    {
+        $token = (string) $request->query('token', '');
+        $redirect = $token === '' ? null : $logins->open($token);
+        if ($redirect === null) {
+            return response('Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau dans Vixeo.', 410)
+                ->header('Content-Type', 'text/plain; charset=UTF-8');
+        }
+
+        return response('', Response::HTTP_SEE_OTHER)->header('Location', $redirect);
+    }
+
+    /**
+     * Sign in with the e-mailed link: its `token` and the device's `code_verifier`. Same answer as
+     * `auth/email/verify`; a link opened on another device than the one that asked is refused
+     * (and stays usable on the right one).
+     */
+    public function verifyLink(Request $request, EmailLogins $logins): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:100'],
+            'code_verifier' => ['required', 'string', 'min:43', 'max:128'],
+            'device_name' => ['required', 'string', 'max:100'],
+        ]);
+        $ipKey = 'email-login-link-ip:'.hash('sha256', (string) $request->ip());
+        if (RateLimiter::tooManyAttempts($ipKey, 20)) {
+            throw ValidationException::withMessages(['token' => ['Trop de tentatives. Réessayez dans 10 minutes.']]);
+        }
+
+        $result = $logins->verifyLink($data['token'], $data['code_verifier']);
+        if (! is_array($result)) {
+            RateLimiter::hit($ipKey, EmailLogins::LINK_TTL);
+            throw ValidationException::withMessages(['token' => [$result === 'device'
+                ? 'Ouvrez ce lien sur l’appareil où vous avez demandé la connexion.'
+                : 'Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau.']]);
+        }
+
+        return $this->signedIn($result, $data['device_name']);
     }
 
     /** Browser waiting page used only for confirming a changed account e-mail address. */
@@ -88,6 +147,31 @@ class EmailLoginController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        return $this->signedIn($result, $data['device_name']);
+    }
+
+    /** At most 3 codes or links per address and 10 per IP address every 10 minutes. */
+    private function limitSending(Request $request, string $email): void
+    {
+        $emailKey = 'email-login-send:'.hash('sha256', $email);
+        $ipKey = 'email-login-send-ip:'.hash('sha256', (string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($emailKey, 3) || RateLimiter::tooManyAttempts($ipKey, 10)) {
+            throw ValidationException::withMessages(['email' => ['Trop de demandes. Réessayez dans quelques minutes.']]);
+        }
+
+        RateLimiter::hit($emailKey, EmailLogins::OTP_TTL);
+        RateLimiter::hit($ipKey, EmailLogins::OTP_TTL);
+    }
+
+    /**
+     * The answer once the address is proven: the token of its account, or a ticket to create it.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function signedIn(array $result, string $deviceName): JsonResponse
+    {
         if (isset($result['registration_ticket'])) {
             return response()->json([
                 'registration_required' => true,
@@ -96,10 +180,11 @@ class EmailLoginController extends Controller
             ]);
         }
 
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->json([
-            'token' => (string) $user->createToken($data['device_name'])->plainTextToken,
+            'token' => (string) $user->createToken($deviceName)->plainTextToken,
             'user' => new UserResource($user),
             'created' => false,
             'needs_profile_setup' => $user->profiles()->first()?->registration_completed_at === null,
